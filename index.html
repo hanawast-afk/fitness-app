@@ -70,12 +70,47 @@ input[type=text],input[type=number],input[type=date]{width:100%;min-height:46px;
 .ch rect.b{fill:var(--pri)}.ch rect.cur{fill:var(--acc)}.ch rect.z{fill:var(--h0)}
 .pb{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
 .pb:first-of-type{border-top:0}.pb span{color:var(--sub)}
-@media(prefers-reduced-motion:reduce){.bt,.bt.show{transition:none;transform:translate(-50%,0)}.bt.show .ck,.praise.show{animation:none}.xpf{animation:none;transform:translate(-50%,-40px)}.pc i{animation:none}.bar i{transition:none}}
+.chara{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.chara img{width:140px;height:140px;max-width:38vw;max-height:38vw;object-fit:cover;border-radius:24px;border:1px solid var(--line);background:var(--card);flex:none;transition:box-shadow .3s,border-color .3s}
+.chara .say{font-size:14px;font-weight:700;min-height:20px}
+.chara.t1 img{border-color:var(--line)}
+.chara.t2 img{border-color:#4ade80;box-shadow:0 0 14px 2px rgba(74,222,128,.45)}
+.chara.t3 img{border:2px solid #f5c542;box-shadow:0 0 16px 3px rgba(245,197,66,.5)}
+.chara.t4 img{border:2px solid #c084fc;box-shadow:0 0 18px 4px rgba(168,85,247,.55),0 0 0 4px rgba(147,197,253,.35)}
+.chara.lvup img{border:2px solid #fbbf24;box-shadow:0 0 28px 8px rgba(251,191,36,.75);animation:glow 1s ease-in-out 3}
+.chara.joy img{animation:pop .4s}
+@keyframes glow{50%{box-shadow:0 0 40px 14px rgba(251,191,36,.9)}}
+@media(prefers-reduced-motion:reduce){.chara img,.chara.lvup img,.chara.joy img{animation:none;transition:none}.bt,.bt.show{transition:none;transform:translate(-50%,0)}.bt.show .ck,.praise.show{animation:none}.xpf{animation:none;transform:translate(-50%,-40px)}.pc i{animation:none}.bar i{transition:none}}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cd{aspect-ratio:3/4;border-radius:10px;border:1px solid var(--line);overflow:hidden;position:relative;background:#0b0f0d;padding:0;cursor:default;display:block;width:100%}
+.cd img{width:100%;height:100%;object-fit:cover;display:block}
+.cd.got{border:2px solid #c0c8d4;box-shadow:0 0 10px rgba(192,200,212,.5);cursor:pointer}
+.cd.lock::after{content:"？";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;color:#3a4540}
+.cd .rar{position:absolute;top:4px;left:4px;font-size:11px;font-weight:800;color:#1a1a1a;background:linear-gradient(135deg,#f5f7fa,#aeb7c4);padding:0 6px;border-radius:6px}
+.cov{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.78);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;padding:20px}
+.cov.show{display:flex}
+.cflip{width:min(62vw,260px);aspect-ratio:3/4;perspective:900px}
+.cflip .in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateY(180deg)}
+.cov.anim .cflip .in{animation:flip 1s ease-out .2s both}
+.cflip .f,.cflip .b{position:absolute;inset:0;border-radius:16px;backface-visibility:hidden;overflow:hidden}
+.cflip .f{border:3px solid #d5dbe5;box-shadow:0 0 30px 6px rgba(200,210,230,.6)}
+.cflip .f img{width:100%;height:100%;object-fit:cover;display:block}
+.cflip .b{transform:rotateY(180deg);background:repeating-linear-gradient(45deg,#1e293b,#1e293b 10px,#334155 10px,#334155 20px);border:3px solid #94a3b8;transform:rotateY(0)}
+.cflip .f{transform:rotateY(180deg)}
+.cflip .f::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%);transform:translateX(-120%)}
+.cov.anim .cflip .f::after{animation:shine .9s ease-out 1s both}
+@keyframes flip{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
+@keyframes shine{to{transform:translateX(120%)}}
+.cov .sr{font-size:28px;font-weight:900;letter-spacing:.1em;background:linear-gradient(135deg,#fff,#aeb7c4,#fff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cov.anim .sr{animation:pop .5s 1.1s both}
+.cov .cn{font-size:16px;font-weight:700}.cov .ch2{font-size:12px;opacity:.7}
+@media(prefers-reduced-motion:reduce){.cov.anim .cflip .in,.cov.anim .cflip .f::after,.cov.anim .sr{animation:none}}
 </style>
 </head>
 <body>
 <main>
 <h1>🔥 BURN UP!</h1>
+<div class="chara t1" id="chara"><img id="charaImg" src="chara/home.webp" alt="トレーナー" width="140" height="140" decoding="async"><div class="say" id="charaSay"></div></div>
 <div class="hello" id="hello"></div>
 
 <div class="card praise" id="praise" role="status"></div>
@@ -128,6 +163,7 @@ input[type=text],input[type=number],input[type=date]{width:100%;min-height:46px;
 </div>
 
 <div class="card"><h2>バッジ</h2><div class="badges" id="badges"></div></div>
+<div class="card"><h2>カード図鑑 <span class="small" id="cardCnt"></span></h2><div class="cards" id="cards"></div></div>
 
 <div class="card"><h2>カレンダー（11月〜）</h2>
   <div class="heat" id="heatHead"></div>
@@ -148,6 +184,7 @@ input[type=text],input[type=number],input[type=date]{width:100%;min-height:46px;
 </div>
 </main>
 <div class="pc" id="pc"></div>
+<div class="cov" id="cov" role="dialog" aria-label="カード入手"></div>
 <div class="bt" id="bt" role="status" aria-live="polite"></div>
 
 <script>
@@ -424,7 +461,10 @@ function onSave(){
   if(nb.length)msg+="\n🎉 バッジ獲得："+nb.map(function(i){return BADGES.filter(function(b){return b.id===i})[0].name}).join("、");
   if(mission)msg+="\n🏁 今週のミッション達成！";
   if(backMsg)msg=backMsg+"\n"+msg;
-  confetti(big?120:30);
+  var lvUp=lvAfter>lvBefore;
+  confetti(big?120:30,lvUp);
+  if(lvUp)charaEvent("levelup","レベルアップ！ Lv"+lvAfter);
+  else charaEvent("joy",CHARA_JOY[Math.floor(Math.random()*CHARA_JOY.length)]);
   showBT("✓ "+ex+" "+recMinStr(rec)+" きつさ"+(rec.feeling||"不明")+" を記録",lines);
   floatXP("+"+gain+" XP");
   praise(msg);
@@ -446,9 +486,9 @@ function floatXP(t){
 }
 function praise(msg){var p=$("praise");p.textContent=msg;p.style.whiteSpace="pre-line";p.classList.remove("show");void p.offsetWidth;p.classList.add("show");p.scrollIntoView({behavior:"smooth",block:"nearest"})}
 function toast(t){$("toast").textContent=t;setTimeout(function(){$("toast").textContent=""},3000)}
-function confetti(n){
+function confetti(n,gold){
   if(reduced())return;
-  var pc=$("pc"),cols=["#f59e0b","#22c55e","#3b82f6","#ef4444","#a855f7"];
+  var pc=$("pc"),cols=gold?["#fbbf24","#f59e0b","#fde68a","#f5c542","#fff3b0"]:["#f59e0b","#22c55e","#3b82f6","#ef4444","#a855f7"];
   for(var i=0;i<(n||60);i++){
     var s=document.createElement("i");
     s.style.left=Math.random()*100+"%";s.style.background=cols[i%5];
@@ -456,6 +496,74 @@ function confetti(n){
     pc.appendChild(s);
   }
   setTimeout(function(){pc.textContent=""},3500);
+}
+
+// ---------- trainer character ----------
+// tiers by level: 1-4 faint, 5-9 green aura, 10-14 gold frame, 15+ max (max.webp + purple/crystal)
+var UIKEY="fitness-app-ui-v1";
+var charaMode="idle",charaTimer=null,charaSayText="";
+function charaTier(lv){return lv>=15?4:lv>=10?3:lv>=5?2:1}
+function firstOpenToday(){
+  var t=today(),prev=null;
+  try{prev=localStorage.getItem(UIKEY);localStorage.setItem(UIKEY,t)}catch(e){}
+  return prev!==t;
+}
+var CHARA_JOY=["ナイス！","いいね、その調子！","1歩ずつ、ちゃんと前進！","記録できたね！"];
+function renderChara(){
+  var c=$("chara");if(!c)return;
+  var lv=levelInfo(computeXP(state.records)).lv,tier=charaTier(lv);
+  var f={welcome:"welcome",joy:"joy",levelup:"levelup"}[charaMode]||(tier>=4?"max":"home");
+  var src="chara/"+f+".webp",img=$("charaImg");
+  if(img.getAttribute("src")!==src)img.setAttribute("src",src);
+  c.className="chara t"+tier+(charaMode==="levelup"?" lvup":"")+(charaMode==="joy"?" joy":"");
+  $("charaSay").textContent=charaMode==="welcome"?"おかえり！1分だけでもOK":charaSayText;
+}
+function charaEvent(mode,say){
+  charaMode=mode;charaSayText=say||"";renderChara();
+  clearTimeout(charaTimer);
+  charaTimer=setTimeout(function(){charaMode="idle";charaSayText="";renderChara()},mode==="levelup"?5000:3500);
+}
+
+
+// ---------- reward cards ----------
+// Add a card: push {id,name,rarity,img,need,t}. need(lv) -> true when unlocked (derived from records).
+// Placeholder slots: {id,locked:true} (silhouette, never unlocked).
+var CARDS_KEY="fitness-app-cards-v1";
+var CARDS=[
+  {id:"silver",name:"シルバー",rarity:"SR",img:"chara/card-silver.webp",t:"レベル5に到達",need:function(lv){return lv>=5}},
+  {id:"slot2",locked:true,rarity:"?",t:"？？？"},
+  {id:"slot3",locked:true,rarity:"?",t:"？？？"}
+];
+function cardOwned(cd){return !cd.locked&&cd.need(levelInfo(computeXP(state.records)).lv)}
+function cardsSeen(){try{var o=JSON.parse(localStorage.getItem(CARDS_KEY));return o&&o.seen instanceof Array?o.seen:[]}catch(e){return[]}}
+function cardsMarkSeen(id){var a=cardsSeen();if(a.indexOf(id)<0)a.push(id);try{localStorage.setItem(CARDS_KEY,JSON.stringify({seen:a}))}catch(e){}}
+function showCard(cd,fresh){
+  var o=$("cov");o.textContent="";
+  o.className="cov show"+(fresh&&!reduced()?" anim":"");
+  var fl=el("div","cflip"),inn=el("div","in"),b=el("div","b"),f=el("div","f"),im=document.createElement("img");
+  im.src=cd.img;im.alt=cd.name;f.appendChild(im);inn.appendChild(b);inn.appendChild(f);fl.appendChild(inn);
+  o.appendChild(fl);o.appendChild(el("div","sr",cd.rarity));o.appendChild(el("div","cn",(fresh?"カードゲット！ ":"")+cd.name));
+  o.appendChild(el("div","ch2","タップで閉じる"));
+  var done=function(){clearTimeout(o._t);o.className="cov";o.textContent="";cardsCheck()};
+  o.onclick=done;
+  clearTimeout(o._t);if(fresh)o._t=setTimeout(done,6000);
+  if(fresh)cardsMarkSeen(cd.id);
+}
+function cardsCheck(){
+  if($("cov").classList.contains("show"))return;
+  var seen=cardsSeen();
+  for(var i=0;i<CARDS.length;i++){if(cardOwned(CARDS[i])&&seen.indexOf(CARDS[i].id)<0){showCard(CARDS[i],true);return}}
+}
+function renderCards(){
+  var box=$("cards");if(!box)return;box.textContent="";var n=0;
+  CARDS.forEach(function(cd){
+    var got=cardOwned(cd);if(got)n++;
+    var b=el("button","cd "+(got?"got":"lock"));b.type="button";
+    if(got){var im=document.createElement("img");im.src=cd.img;im.alt=cd.name;b.appendChild(im);b.appendChild(el("span","rar",cd.rarity));b.onclick=function(){showCard(cd,false)}}
+    else{b.disabled=true;b.setAttribute("aria-label","未所持")}
+    box.appendChild(b);
+  });
+  $("cardCnt").textContent=n+" / "+CARDS.length;
 }
 
 // ---------- render ----------
@@ -485,7 +593,8 @@ function render(){
     d.appendChild(el("em",null,got?b.icon:"🔒"));d.appendChild(el("b",null,b.name));d.appendChild(el("div","small",b.t));
     bd.appendChild(d);
   });
-  renderHeat(c);renderList();
+  renderHeat(c);renderList();renderChara();renderCards();
+  setTimeout(cardsCheck,state.records.length?900:0);
 }
 function renderHeat(c){
   var hh=$("heatHead");hh.textContent="";
@@ -612,6 +721,8 @@ if(typeof document!=="undefined"&&document.getElementById("save")){
     var f=this.files[0];if(!f)return;
     var fr=new FileReader();fr.onload=function(){importJSON(fr.result)};fr.readAsText(f);this.value="";
   };
+  var hint0=showWelcomeHint(state.records,today());
+  if(firstOpenToday()||hint0)charaMode="welcome";
   render();
 }
 </script>
