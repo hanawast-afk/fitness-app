@@ -78,36 +78,94 @@ function leaderFace(c, size) {
 function renderHeader() {
   var c = ctx(), dg = dungeon(today()), seg = "";
   for (var i = 0; i < 3; i++) seg += '<circle cx="21" cy="21" r="17" fill="none" stroke-width="4.5" stroke-linecap="round" stroke="' + (i < dg.cleared ? "var(--pri)" : "var(--h0)") + '" stroke-dasharray="30 76.8" stroke-dashoffset="' + (-i * 35.6) + '"/>';
-  var left = c.lv.need - c.lv.cur, m = state.mon;
+  var left = c.lv.need - c.lv.cur, m = state.mon, nm = mailCount(), pct = Math.round(c.lv.cur / c.lv.need * 100);
+  // 前回から変わった数字だけ「ぴょこっ」と跳ねさせる（初回は動かさない）
+  var now = { lv: c.lv.lv, pct: pct, ring: dg.cleared, stones: m.stones, streak: c.st.current, mail: nm }, p = ui._hdr;
+  function bump(k) { return p && p[k] !== now[k] ? " bump" : "" }
+  var pct0 = p && p.lv === now.lv && p.pct !== pct ? p.pct : pct;
   $("hdr").innerHTML =
     '<div class="hl"><button class="leader" data-act="tab" data-v="box" aria-label="リーダー（BOXを開く）">' + leaderFace(c, 44) + '</button>' +
-    '<div class="rk"><b>Rank ' + c.lv.lv + '</b><div class="gauge" role="progressbar" aria-label="次のRankまで" aria-valuemin="0" aria-valuemax="' + c.lv.need + '" aria-valuenow="' + c.lv.cur + '"><i style="width:' + Math.round(c.lv.cur / c.lv.need * 100) + '%"></i></div><small>次まで ' + left + ' XP</small></div></div>' +
-    '<div class="hc"><div class="ring" role="img" aria-label="今週のミッション ' + dg.cleared + '/3日"><svg viewBox="0 0 42 42"><g transform="rotate(-90 21 21)">' + seg + '</g></svg><span>' + dg.cleared + '/3</span></div>' +
+    '<div class="rk"><b class="num' + bump("lv") + '">Rank ' + c.lv.lv + '</b><div class="gauge" role="progressbar" aria-label="次のRankまで" aria-valuemin="0" aria-valuemax="' + c.lv.need + '" aria-valuenow="' + c.lv.cur + '"><i id="xpbar" style="width:' + pct0 + '%"></i></div><small>次まで ' + left + ' XP</small></div></div>' +
+    '<div class="hc"><div class="ring" role="img" aria-label="今週のミッション ' + dg.cleared + '/3日"><svg viewBox="0 0 42 42"><g transform="rotate(-90 21 21)">' + seg + '</g></svg><span class="num' + bump("ring") + '">' + dg.cleared + '/3</span></div>' +
     '<div class="tk">🎫 ×' + (c.st.ticketUsedThisWeek ? 0 : 1) + '</div></div>' +
-    '<div class="hr"><div title="バーンストーン">' + stoneSVG(16) + '<span>' + m.stones + '</span></div><div class="st" title="連続日数">🔥 <span>' + c.st.current + '</span></div></div>';
+    '<div class="hr"><div title="バーンストーン">' + stoneSVG(16) + '<span class="num' + bump("stones") + '">' + m.stones + '</span></div><div class="st" title="連続日数">🔥 <span class="num' + bump("streak") + '">' + c.st.current + '</span></div></div>' +
+    '<button class="mailbtn' + (nm ? " has" : "") + bump("mail") + '" data-act="mail" aria-label="プレゼントBOX' + (nm ? "（未受取 " + nm + "）" : "") + '"><span aria-hidden="true">📮</span>' + (nm ? '<i class="dot">' + nm + '</i>' : '') + '</button>';
+  ui._hdr = now;
+  if (pct0 !== pct) requestAnimationFrame(function () { requestAnimationFrame(function () { var b = $("xpbar"); if (b) b.style.width = pct + "%" }) });
 }
+var TABS = ["home", "record", "box", "stats"];
 function renderTabs() {
+  var T = $("tabs"), eggs = eggTotal() + (state.mon.stones >= 5 ? 1 : 0);
+  if (!T.firstChild) buildTabs();
+  T.style.setProperty("--t", TABS.indexOf(ui.tab));
+  TABS.forEach(function (k) {
+    var b = $("tab-" + k); if (!b) return;
+    b.setAttribute("aria-selected", String(ui.tab === k));
+    if (k === "box") {
+      var d = b.querySelector(".dot"), was = d.hidden ? 0 : +d.textContent;
+      d.hidden = !eggs; d.textContent = eggs; d.setAttribute("aria-label", "卵 " + eggs);
+      if (eggs > was && ui._tabsBuilt) { d.classList.remove("bump"); void d.offsetWidth; d.classList.add("bump") }
+    }
+  });
+  ui._tabsBuilt = true;
+}
+function buildTabs() {
   var ic = {
     home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
     record: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"/></svg>',
     box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3C8 3 5 9 5 14a7 7 0 0 0 14 0c0-5-3-11-7-11z"/><path d="M8 13l2 2 2-2 2 2 2-2"/></svg>',
     stats: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'
   };
-  var names = { home: "ホーム", record: "記録", box: "BOX・図鑑", stats: "分析" }, h = "", eggs = eggTotal() + (state.mon.stones >= 5 ? 1 : 0);
-  ["home", "record", "box", "stats"].forEach(function (k) {
-    h += '<button role="tab" data-act="tab" data-v="' + k + '" aria-selected="' + (ui.tab === k) + '" aria-label="' + names[k] + '">' + ic[k] + '<span>' + names[k] + '</span>' + (k === "box" && eggs ? '<i class="dot" aria-label="卵 ' + eggs + '">' + eggs + '</i>' : '') + '</button>';
+  var names = { home: "ホーム", record: "記録", box: "BOX・図鑑", stats: "分析" }, h = "";
+  TABS.forEach(function (k) {
+    h += '<button role="tab" id="tab-' + k + '" data-act="tab" data-v="' + k + '" aria-selected="false" aria-label="' + names[k] + '">' + ic[k] + '<span>' + names[k] + '</span>' + (k === "box" ? '<i class="dot" hidden></i>' : '') + '</button>';
   });
   $("tabs").innerHTML = h;
 }
 function render() { renderHeader(); renderTabs(); renderView(); }
 function renderView() {
   var v = $("view"), st = v.scrollTop;
+  v.classList.remove("enter-l", "enter-r"); // 入場演出は go() の直後の1回だけ（チップを押すたびに再生しない）
   v.innerHTML = { home: viewHome, record: viewRecord, box: viewBox, stats: viewStats }[ui.tab]();
   v.scrollTop = st;
   document.title = "BURN UP!";
 }
+// タブ切り替え：いまの画面が横にすべって消える → 一瞬の間 → 新しい画面のカードが時間差ですべり込む
 function go(tab, top) {
-  ui.tab = tab; render(); if (top !== false) $("view").scrollTop = 0;
+  var v = $("view"), from = TABS.indexOf(ui.tab), to = TABS.indexOf(tab);
+  clearTimeout(ui._goT); clearTimeout(ui._enT);
+  v.classList.remove("leave-l", "leave-r", "enter-l", "enter-r");
+  if (tab === ui.tab || reduced()) { ui.tab = tab; render(); if (top !== false) v.scrollTop = 0; return }
+  var dir = to > from ? "r" : "l";
+  ui.tab = tab; renderTabs();
+  v.classList.add("leave-" + dir);
+  ui._goT = setTimeout(function () {
+    v.classList.remove("leave-l", "leave-r");
+    renderHeader(); renderView(); if (top !== false) v.scrollTop = 0;
+    enterAnim(dir);
+  }, 130);
+}
+function enterAnim(dir) {
+  var v = $("view");
+  if (reduced()) return;
+  Array.prototype.forEach.call(v.children, function (c, i) { c.style.setProperty("--i", Math.min(i, 8)) });
+  Array.prototype.forEach.call(v.querySelectorAll(".bgrid,.tiers,.egrow,.floors"), function (g) {
+    Array.prototype.forEach.call(g.children, function (c, i) { c.style.setProperty("--j", Math.min(i, 24)) });
+  });
+  v.classList.remove("enter-l", "enter-r"); void v.offsetWidth; v.classList.add("enter-" + (dir || "r"));
+  clearTimeout(ui._enT); ui._enT = setTimeout(function () { v.classList.remove("enter-l", "enter-r") }, 1500);
+}
+// 押したボタンを「ぷにっ」と弾ませる（描き直しで要素が入れ替わっても、同じボタンを探して弾ませる）
+var POP_SEL = ".chip,.mt,.egbtn,.quick,.seg button,.ok,.floor,.mail,.mailbtn";
+function popTapped(el, act, v, i) {
+  if (reduced()) return;
+  var t = el;
+  if (!document.contains(el)) {
+    var q = '[data-act="' + act + '"]' + (v != null ? '[data-v="' + (window.CSS && CSS.escape ? CSS.escape(v) : v) + '"]' : '') + (i != null ? '[data-i="' + i + '"]' : '');
+    try { t = document.querySelector(q) } catch (e) { t = null }
+  }
+  if (!t || !t.matches(POP_SEL)) return;
+  t.classList.remove("pop"); void t.offsetWidth; t.classList.add("pop");
 }
 
 // ---------- ホーム ----------
@@ -133,7 +191,8 @@ function viewHome() {
   var c = ctx(), t = today(), tier = charaTier(c.lv.lv), lm = leaderMon(), ln = leaderLine(c), dg = dungeon(t), h = "";
   var fig = lm ? '<div class="fig' + (chara.mode === "levelup" ? " lvup" : "") + '">' + monArt(lm.id, { evo: state.mon.owned[lm.id].evo, mood: chara.mode === "joy" ? "happy" : moodNow(c) }) + '</div>'
     : '<div class="fig t' + tier + (chara.mode === "levelup" ? " lvup" : "") + '"><img src="' + trainerSrc(c) + '" alt="トレーナー" width="132" height="132" decoding="async"></div>';
-  h += '<div class="hero">' + fig + '<div class="bubble" role="status">' + esc(ln[0]) + (ln[1] ? '<small>' + esc(ln[1]) + '</small>' : '') + '</div></div>';
+  var say = ui._say !== ln[0]; ui._say = ln[0]; // セリフが変わったときだけ吹き出しがポンと出る
+  h += '<div class="hero">' + fig + '<div class="bubble' + (say ? " say" : "") + '" role="status">' + esc(ln[0]) + (ln[1] ? '<small>' + esc(ln[1]) + '</small>' : '') + '</div></div>';
 
   // 曜日イベント
   if (isWed(t)) h += '<div class="banner wed">🌊 水曜ブースト開催中！ 獲得XP ×1.5・レア卵が出やすい</div>';
@@ -145,6 +204,10 @@ function viewHome() {
     var sum = lr.mode === "sets" ? setsSummary(lr.sets) : recMinStr(lr);
     h += '<button class="quick" data-act="quickLog"><span class="ic">⚡</span><span><b>前回のメニューを1タップで記録</b><span>' + esc(lr.exercise) + '・' + esc(sum) + '・きつさ' + (lr.feeling || "—") + ' を今日の記録に</span></span></button>';
   } else h += '<button class="quick" data-act="tab" data-v="record"><span class="ic">✏️</span><span><b>最初の1回を記録しよう</b><span>1分でもOK。記録タブへ</span></span></button>';
+
+  // プレゼントBOX
+  var nm = mailCount();
+  if (nm) h += '<button class="quick mailq" data-act="mail"><span class="ic">📮</span><span><b>プレゼントが届いています（' + nm + '）</b><span>タップして開けよう</span></span></button>';
 
   // 今週のダンジョン
   h += '<div class="card"><h2>今週のダンジョン（週3日・1分でもOK）</h2><div class="floors">';
@@ -161,7 +224,7 @@ function viewHome() {
   // 卵・ストーン
   var e = state.mon.eggs;
   if (eggTotal() || state.mon.stones >= 5) {
-    h += '<button class="quick" style="border-color:var(--acc)" data-act="tab" data-v="box"><span class="ic" style="background:var(--acc);color:var(--acc-fg)">🥚</span><span><b>卵が届いています</b><span>★' + e.star + ' 金' + e.gold + ' ダイヤ' + e.diamond + '　💎' + state.mon.stones + '（5個でレアガチャ）→ BOXで開ける</span></span></button>';
+    h += '<button class="quick eggq" style="border-color:var(--acc)" data-act="tab" data-v="box"><span class="ic" style="background:var(--acc);color:var(--acc-fg)">🥚</span><span><b>卵が届いています</b><span>★' + e.star + ' 金' + e.gold + ' ダイヤ' + e.diamond + '　💎' + state.mon.stones + '（5個でレアガチャ）→ BOXで開ける</span></span></button>';
   }
   var recent = state.records.filter(function (r) { return r.feeling }).sort(function (a, b) { return a.date < b.date ? -1 : 1 }).slice(-3);
   if (recent.length === 3 && recent.every(function (r) { return r.feeling >= 8 })) h += '<div class="banner">きつさが高い日が続いています。軽めの日もOKです 🍃</div>';
@@ -278,9 +341,18 @@ function afterRecord(res) {
   showResult(res);
 }
 function layer(html, cls) {
+  if (ui._closing) { clearTimeout(ui._closeT); ui._closing = false }
   var L = $("layer"); L.innerHTML = '<div class="scrim ' + (cls || "") + '" id="scrim">' + html + '</div>'; return L.firstChild;
 }
-function closeLayer() { $("layer").innerHTML = ""; clearTimeout(ui._eggT); clearTimeout(ui._eggT2); nextOverlay() }
+// 閉じるときも、すっと下がって消える（いきなり消さない）
+function closeLayer() {
+  var L = $("layer"), s = L.firstChild;
+  clearTimeout(ui._eggT); clearTimeout(ui._eggT2);
+  if (ui._closing) return;
+  if (!s || reduced()) { L.innerHTML = ""; nextOverlay(); return }
+  ui._closing = true; s.classList.add("closing");
+  ui._closeT = setTimeout(function () { ui._closing = false; L.innerHTML = ""; nextOverlay() }, 190);
+}
 function queueOverlay(fn) { ui.queue.push(fn) }
 function nextOverlay() { var f = ui.queue.shift(); if (f) setTimeout(f, 220); else cardsCheck() }
 function showResult(res) {
@@ -434,6 +506,50 @@ function evoShow(id) {
   sfx("win"); confetti(100, true); buzz(80);
 }
 
+// ---------- プレゼントBOX（届く → 開く → 受け取る） ----------
+// パズドラのメールBOXの「型」：開いた窓がすべって消える → 一瞬の間 → 一覧が上から時間差ですべり込む。
+function mailOwner(from) { var o = state.mon.owned[from]; return from !== "trainer" && monById(from) && o ? o : null }
+function mailAvatar(from) { var o = mailOwner(from); return o ? monArt(from, { evo: o.evo, mood: "happy" }) : '<img src="chara/home.webp" alt="" width="44" height="44" decoding="async">' }
+function mailFrom(from) { var o = mailOwner(from); return o ? monName(from, o.evo) : "トレーナー" }
+function giftIcon(g, sz) {
+  if (!g) return '<span class="gi" style="font-size:' + Math.round(sz * .8) + 'px">💌</span>';
+  if (g.egg) return '<span class="gi" style="width:' + sz + 'px;height:' + Math.round(sz * 1.1) + 'px">' + eggArt(g.egg) + '</span>';
+  return '<span class="gi">' + stoneSVG(sz) + '</span>';
+}
+function swapLayer(html, cls) {
+  var p = document.querySelector("#layer .panel");
+  if (!p || reduced()) { layer(html, cls); return }
+  p.classList.add("out"); clearTimeout(ui._swT);
+  ui._swT = setTimeout(function () { layer(html, cls) }, 150);
+}
+function openMail(fresh) {
+  var a = state.mon.mail, n = mailCount(), rows = "";
+  a.forEach(function (x, i) {
+    rows += '<button class="mail' + (x.got ? " got" : " new") + '" style="--i:' + Math.min(i, 10) + '" data-act="mailOpen" data-v="' + esc(x.id) + '"><span class="av">' + mailAvatar(x.from) + '</span><span class="tx"><b>' + esc(x.title) + '</b><small>' + esc(mailFrom(x.from)) + 'より・' + md(x.at) + '</small></span><span class="gf">' + giftIcon(x.gift, 26) + '<em>' + (x.got ? (x.gift ? "受取済" : "既読") : (x.gift ? "未受取" : "未読")) + '</em></span></button>';
+  });
+  if (!rows) rows = '<div class="small" style="text-align:center;padding:30px 0">まだ何も届いていません。<br>やった日の節目や、毎週のふりかえりが届きます。</div>';
+  var canAll = a.some(function (x) { return !x.got && x.gift });
+  var h = '<div class="panel ' + (fresh ? "anim" : "back") + '" role="dialog" aria-modal="true" aria-label="プレゼントBOX"><div class="ph"><span>📮 プレゼントBOX</span><span class="pn">未受取 ' + n + '</span></div><div class="pl">' + rows + '</div>' +
+    '<div class="pf"><button class="btn gold grow" data-act="mailAll"' + (canAll ? "" : " disabled") + '>一括受取</button><button class="btn sec2 grow" data-act="closeLayer">とじる</button></div></div>';
+  if (fresh) { layer(h, "center"); sfx("tap") } else swapLayer(h, "center still");
+}
+function mailRead(id) {
+  var x = mailById(id); if (!x) return;
+  if (!x.gift && !x.got) { x.got = true; save(); renderHeader() }
+  var h = '<div class="panel letter" role="dialog" aria-modal="true" aria-label="' + esc(x.title) + '"><div class="ph"><span>' + esc(mailFrom(x.from)) + 'より</span><span class="pn">' + md(x.at) + '</span></div>' +
+    '<div class="lb"><div class="lav">' + mailAvatar(x.from) + '</div><h3>' + esc(x.title) + '</h3><p>' + esc(x.body) + '</p>' +
+    (x.gift ? '<div class="giftbox' + (x.got ? " done" : "") + '">' + giftIcon(x.gift, 38) + '<div><b>' + giftLabel(x.gift) + '</b><span>' + (x.got ? "受け取り済み" : "が届いています") + '</span></div></div>' : '') + '</div>' +
+    '<div class="pf">' + (x.gift && !x.got ? '<button class="btn gold grow" data-act="mailGet" data-v="' + esc(x.id) + '">🎁 受け取る</button>' : '') + '<button class="btn sec2 grow" data-act="mailBack">もどる</button></div></div>';
+  swapLayer(h, "center still"); sfx("tap");
+}
+function showGet(list) {
+  var eggs = list.some(function (x) { return x.gift && x.gift.egg }), main = list[0].gift;
+  var rows = list.map(function (x, i) { return '<div class="gt" style="--i:' + Math.min(i, 8) + '">' + giftIcon(x.gift, 26) + '<b>' + giftLabel(x.gift) + '</b></div>' }).join("");
+  layer('<div class="getfx" role="alertdialog" aria-label="プレゼントを受け取りました"><div class="rays" aria-hidden="true"></div><div class="big">' + giftIcon(main, 92) + '</div><div class="getlab">GET!</div><div class="gts">' + rows + '</div>' +
+    '<div class="row" style="justify-content:center;margin-top:16px;position:relative">' + (eggs ? '<button class="btn gold" data-act="getToBox">🥚 BOXで開ける</button>' : '') + '<button class="btn sec2" data-act="mailBack">OK</button></div></div>', "center still");
+  sfx("egg"); buzz([30, 40, 60]); confetti(list.length > 1 ? 90 : 50, true);
+}
+
 // ---------- 分析 ----------
 function svgBodies(bh) {
   function p(part, shape, attrs) { return '<' + shape + ' class="bp l' + bh.lv[part] + '" ' + attrs + '><title>' + PART_LABEL[part] + '</title></' + shape + '>' }
@@ -462,7 +578,7 @@ function viewStats() {
   var svg = '<svg class="ch" viewBox="0 0 320 140" role="img" aria-label="直近8週の' + ({ min: "合計分", days: "実施日数", vol: "総ボリューム" }[ui.metric]) + '：' + wt.map(function (w) { return md(w.ws) + "の週 " + w[key] + unit }).join("、") + '">';
   wt.forEach(function (w, i) {
     var x = i * 40 + 6, hh = Math.round(w[key] / max * 72), y = 104 - hh, cur = i === wt.length - 1;
-    svg += '<rect class="' + (w[key] ? (cur ? "cur" : "b") : "z") + '" x="' + x + '" y="' + (w[key] ? y : 102) + '" width="28" height="' + (w[key] ? hh : 2) + '" rx="4"/><text class="v" x="' + (x + 14) + '" y="' + ((w[key] ? y : 102) - 4) + '">' + (key === "volume" && w[key] >= 1000 ? Math.round(w[key] / 100) / 10 + "k" : w[key]) + '</text><text x="' + (x + 14) + '" y="118">' + md(w.ws) + '</text><text x="' + (x + 14) + '" y="132">' + (key === "days" ? w.minutes + "分" : w.days + "日") + '</text>';
+    svg += '<rect style="--k:' + i + '" class="' + (w[key] ? (cur ? "cur" : "b") : "z") + '" x="' + x + '" y="' + (w[key] ? y : 102) + '" width="28" height="' + (w[key] ? hh : 2) + '" rx="4"/><text class="v" x="' + (x + 14) + '" y="' + ((w[key] ? y : 102) - 4) + '">' + (key === "volume" && w[key] >= 1000 ? Math.round(w[key] / 100) / 10 + "k" : w[key]) + '</text><text x="' + (x + 14) + '" y="118">' + md(w.ws) + '</text><text x="' + (x + 14) + '" y="132">' + (key === "days" ? w.minutes + "分" : w.days + "日") + '</text>';
   });
   svg += '</svg>';
   h += '<div class="card"><h2>8週間の推移</h2><div class="row">' + [["min", "合計分"], ["days", "実施日数"], ["vol", "総ボリューム"]].map(function (o) { return '<button class="chip sm" data-act="metric" data-v="' + o[0] + '" aria-pressed="' + (ui.metric === o[0]) + '">' + o[1] + '</button>' }).join("") + '</div>' + svg +
@@ -581,7 +697,13 @@ var ACT = {
   monDetail: function (el) { monDetail(el.dataset.v) },
   trainerDetail: function () { trainerDetail() },
   srCard: function () { showSRCard(CARDS[0], false) },
-  setLeader: function (el) { if (setLeader(el.dataset.v)) { snack("👑 リーダーを変更しました"); render(); $("layer").innerHTML = "" } },
+  setLeader: function (el) { if (setLeader(el.dataset.v)) { snack("👑 リーダーを変更しました"); render(); closeLayer() } },
+  mail: function () { openMail(true) },
+  mailOpen: function (el) { mailRead(el.dataset.v) },
+  mailBack: function () { openMail(false) },
+  mailGet: function (el) { var x = mailReceive(el.dataset.v); if (!x) return; render(); showGet([x]) },
+  mailAll: function () { var a = mailReceiveAll(); if (!a.length) { snack("受け取れるプレゼントはありません"); return } render(); showGet(a) },
+  getToBox: function () { closeLayer(); go("box") },
   evolve: function (el) { var id = el.dataset.v; if (evolve(id)) { render(); evoShow(id) } },
   metric: function (el) { ui.metric = el.dataset.v; renderView() },
   sound: function () { state.settings.sound = !state.settings.sound; save(); renderView(); sfx("ok") },
@@ -612,7 +734,8 @@ function boot() {
   initState(); applyTheme(); ui.rec = newRec(); ui.timer.preset = state.settings.timerSec; ui.timer.total = ui.timer.left = ui.timer.preset;
   document.addEventListener("click", function (e) {
     var el = e.target.closest("[data-act]"); if (!el || el.disabled) return;
-    var f = ACT[el.dataset.act]; if (f) f(el, e);
+    var f = ACT[el.dataset.act], a = el.dataset.act, v = el.dataset.v, i = el.dataset.i;
+    if (f) { f(el, e); popTapped(el, a, v, i) }
   });
   document.addEventListener("input", function (e) { var el = e.target.closest("[data-in]"); if (el) onInput(el) });
   document.addEventListener("change", function (e) {
@@ -630,7 +753,9 @@ function boot() {
   $("layer").addEventListener("click", function (e) { if (e.target.id === "scrim" && !e.target.querySelector(".stage")) closeLayer() });
   var hint = showWelcomeHint(state.records, today());
   if (firstOpenToday() || hint) chara.mode = "welcome";
-  render();
+  var arrived = mailSync(today());
+  render(); enterAnim("r");
+  if (arrived.length) setTimeout(function () { snack("📮 プレゼントが " + arrived.length + "件 届いています") }, 1300);
   if (chara.mode === "welcome") setTimeout(function () { if (chara.mode === "welcome") { chara.mode = "idle"; renderHeader(); if (ui.tab === "home") renderView() } }, 5000);
   setTimeout(cardsCheck, state.records.length ? 900 : 0);
 }

@@ -61,6 +61,7 @@ function normState() {
   if ([30, 60, 90].indexOf(+st.timerSec) < 0) st.timerSec = 60;
   if (st.mode !== "quick" && st.mode !== "sets") st.mode = "quick";
   if (!m.migrated) migrate();
+  normMail(m);
   d.schema = SCHEMA;
 }
 // 一度だけ走る移行：v1（旧カード・旧パック）→ v2（モンスター・卵）
@@ -470,6 +471,8 @@ function recordWorkout(input) {
   if (rec.minutes && hadPrev && rec.minutes > prevBest) res.lines.push({ t: "🏆 自己ベスト更新！（" + rec.exercise + " " + rec.minutes + "分）", hi: 1 });
   var mw = maxWeekDays(d.records);
   if (mw > maxBefore && maxBefore > 0) res.lines.push({ t: "📈 週の最多記録！（" + mw + "日）", hi: 1 });
+  res.mails = mailSync(today());
+  if (res.mails.length) res.lines.push({ t: "📮 プレゼントBOXにお祝いが届いたよ", hi: 1 });
   res.big = firstToday || isBack || res.levelUp || res.tierUps.length || res.mission || res.bossDefeated;
   res.praise = PRAISES[Math.floor(Math.random() * PRAISES.length)];
   save();
@@ -501,6 +504,85 @@ function rwValue(type, c) {
   return 0;
 }
 function rwReadyIds() { var c = ctx(); return state.rewards.filter(function (w) { return !w.claimed && rwValue(w.type, c) >= w.target }).map(function (w) { return w.id }) }
+
+// ---------- プレゼントBOX（届いたメッセージを開けると特典がもらえる） ----------
+// mon.mail = [{ id, from, title, body, gift:{stones:n}|{egg:"star"|"gold"|"diamond"}|null, at, got }]
+// mon.mailSent = { "welcome":1, "ms:7":1, "wk:2026-11-23":1, init:1 } … 同じお知らせを二度出さないための印。
+var MAIL_MS = [1, 3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 300, 365];
+var EGG_NAME = { star: "星卵", gold: "金卵", diamond: "ダイヤ卵" };
+function cleanGift(g) {
+  if (!g || typeof g !== "object") return null;
+  if (EGG_NAME[g.egg]) return { egg: g.egg };
+  var n = Math.floor(+g.stones || 0);
+  return n > 0 ? { stones: Math.min(n, 10) } : null;
+}
+function normMail(m) {
+  if (!Array.isArray(m.mail)) m.mail = [];
+  m.mail = m.mail.filter(function (x) { return x && typeof x.id === "string" && typeof x.title === "string" }).map(function (x) {
+    return { id: x.id, from: typeof x.from === "string" ? x.from : "trainer", title: x.title.slice(0, 40), body: String(x.body || "").slice(0, 300), gift: cleanGift(x.gift), at: typeof x.at === "string" ? x.at : today(), got: !!x.got };
+  });
+  if (!m.mailSent || typeof m.mailSent !== "object") m.mailSent = {};
+  if (!m.mailSent.init) { // 初回：すでに達成していた節目のお祝いはまとめて出さない
+    var days = Object.keys(daysSet(state.records)).length;
+    MAIL_MS.forEach(function (n) { if (days >= n) m.mailSent["ms:" + n] = 1 });
+    m.mailSent.init = 1;
+  }
+}
+function giftLabel(g) { return !g ? "" : g.egg ? EGG_NAME[g.egg] + " ×1" : "バーンストーン ×" + g.stones }
+function mailAdd(key, o, t) {
+  var m = state.mon;
+  if (m.mailSent[key]) return null;
+  m.mailSent[key] = 1;
+  o.id = "m" + Date.now() + Math.floor(Math.random() * 1000) + m.mail.length;
+  o.at = t; o.got = false; o.gift = cleanGift(o.gift);
+  m.mail.unshift(o);
+  while (m.mail.length > 40) { var i = -1; for (var j = m.mail.length - 1; j >= 0; j--) if (m.mail[j].got) { i = j; break } if (i < 0) break; m.mail.splice(i, 1) }
+  return o;
+}
+function mailSync(t) {
+  var m = state.mon, added = [], o;
+  // 先週のふりかえり（やった日があった週だけ。休んだ週には何も送らない）
+  var lw = addDays(weekStart(t), -7), key = "wk:" + lw;
+  if (!m.mailSent[key]) {
+    var wd = weekDays(state.records, lw), mins = 0;
+    state.records.forEach(function (r) { if (weekStart(r.date) === lw) mins += r.minutes || 0 });
+    if (wd > 0) {
+      o = mailAdd(key, { from: m.leader, title: "先週のふりかえり（" + md(lw) + "〜）", body: "先週は " + wd + "日・合計 " + mins + "分 やったね。" + (wd >= 3 ? bossFor(lw).n + " も倒せた！" : "1日でも動けたのがえらい！") + " 今週も1分からでOKだよ。", gift: { stones: wd >= 3 ? 2 : 1 } }, t);
+      if (o) added.push(o);
+    } else m.mailSent[key] = 1;
+  }
+  // やった日の節目
+  var days = Object.keys(daysSet(state.records)).length;
+  MAIL_MS.forEach(function (n) {
+    if (days < n) return;
+    var g = n >= 100 ? "diamond" : n >= 30 ? "gold" : "star";
+    o = mailAdd("ms:" + n, { from: "trainer", title: n === 1 ? "はじめての記録、おめでとう！" : "やった日 " + n + "日 達成！", body: n === 1 ? "最初の1回がいちばんえらい。ここから全部はじまるよ。お祝いの卵を受け取ってね。" : "やった日が " + n + "日 になったよ！ 積み重ねてきた自分をほめよう。お祝いの" + EGG_NAME[g] + "を受け取ってね。", gift: { egg: g } }, t);
+    if (o) added.push(o);
+  });
+  // プレゼントBOX開設のお知らせ（一度だけ）
+  o = mailAdd("welcome", { from: "trainer", title: "プレゼントBOXができたよ！", body: "ここには、やった日の節目のお祝いや、毎週のふりかえりが届くよ。開けると卵やバーンストーンがもらえる。まずは開設記念の星卵をどうぞ！", gift: { egg: "star" } }, t);
+  if (o) added.push(o);
+  if (added.length) save();
+  return added;
+}
+function mailCount() { return state.mon.mail.filter(function (x) { return !x.got }).length }
+function mailById(id) { var a = state.mon.mail; for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null }
+function applyGift(g) {
+  if (!g) return;
+  if (g.egg) state.mon.eggs[g.egg]++;
+  else if (g.stones) state.mon.stones += g.stones;
+}
+function mailReceive(id) {
+  var x = mailById(id); if (!x || x.got) return null;
+  x.got = true; applyGift(x.gift); save();
+  return x;
+}
+function mailReceiveAll() {
+  var got = [];
+  state.mon.mail.forEach(function (x) { if (!x.got && x.gift) { x.got = true; applyGift(x.gift); got.push(x) } });
+  if (got.length) save();
+  return got;
+}
 
 // ---------- バックアップ（v1 互換。version:2 だが records の形式は同じ） ----------
 function exportData() {
