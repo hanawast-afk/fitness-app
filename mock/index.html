@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BURN UP 見本">
+<meta name="theme-color" content="#0a1020">
+<meta name="color-scheme" content="dark light">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23233a6b'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle'%3E🧪%3C/text%3E%3C/svg%3E">
+<title>BURN UP! 見本（ホーム）</title>
+<!-- 見本（モック）：design.md の UI を iPhone で触って確かめるためのページ。
+     今のアプリ（../index.html）と保存データ（fitness-app-v1）には触れない。保存キーは burnup-mock-v1。 -->
+<link rel="stylesheet" href="../css/app.css?v=3">
+<style>
+/* ---- header（リーダーと Rank・XP だけ） ---- */
+#mh{flex:none;display:flex;gap:10px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg2);border-bottom:1px solid var(--line);z-index:3}
+#mh .rk{flex:1;min-width:0}
+#mh .rk b{font-size:14px}
+#mh .gauge{height:10px;border-radius:5px}
+#mh .tag{flex:none;font-size:11px;font-weight:900;border-radius:999px;padding:2px 9px;background:var(--card2);border:1px dashed var(--line);color:var(--sub)}
+.rankup{color:var(--acc-t)}
+
+/* ---- セリフ ---- */
+.say1{display:flex;gap:8px;align-items:flex-end;margin-bottom:8px}
+.say1 .fig{flex:none;width:44px;height:44px;border-radius:14px;background:var(--card);border:2px solid var(--line);animation:bob 3.2s ease-in-out infinite}
+.say1 .fig svg{padding:4px}
+.say1 .bubble{padding:8px 12px;font-size:14px;border-radius:16px 16px 16px 4px}
+.say1 .bubble.anim{animation:say .32s cubic-bezier(.3,1.5,.5,1)}
+
+/* ---- 今日の番 ---- */
+.today{--c:#4aa8ff;--cd:#1f6fc2;position:relative;border-radius:22px;border:2px solid var(--c);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 16%,var(--card)),var(--card) 70%);box-shadow:0 4px 0 var(--cd);padding:12px 14px;margin-bottom:12px}
+.today.fire{--c:#ff7a59;--cd:#c2412a}.today.water{--c:#4aa8ff;--cd:#1f6fc2}.today.wood{--c:#3ecf84;--cd:#1e8a54}
+.today .lab{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:900;color:var(--sub);letter-spacing:.04em}
+.today .lab .lv{margin-left:auto;background:var(--c);color:#06101f;border-radius:999px;padding:1px 10px;font-size:12px}
+.today .ex{display:flex;align-items:center;gap:10px;margin:6px 0 2px}
+.today .ex .em{flex:none;width:42px;height:42px;border-radius:14px;background:var(--c);display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 3px 0 var(--cd)}
+.today .ex b{font-size:20px;display:block;line-height:1.2}
+.today .ex small{font-size:12.5px;color:var(--sub);font-weight:700}
+.today .step{font-size:12px;color:var(--sub);margin:4px 0 10px;font-weight:700}
+.today .play{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;font-size:19px;text-decoration:none;width:100%}
+.today .play .tri{font-size:22px}
+.today .sub{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:8px;font-size:13px}
+.linkb{border:0;background:none;color:var(--sub);font-weight:800;text-decoration:underline;text-underline-offset:3px;padding:6px 2px;min-height:36px}
+.others{display:flex;gap:6px;align-items:center;color:var(--sub);font-weight:800}
+.others button{min-height:36px;border-radius:10px;border:2px solid var(--line);background:var(--card2);font-weight:800;padding:0 10px;box-shadow:0 2px 0 var(--line)}
+.others button:active{transform:translateY(2px);box-shadow:none}
+.today h3{margin:4px 0 10px;font-size:20px;text-align:center}
+.faces{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.faces button{min-width:0;min-height:78px;border-radius:16px;border:2px solid var(--line);background:var(--card2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0;box-shadow:0 4px 0 var(--line);transition:transform .08s,box-shadow .08s}
+.faces button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.faces button i{font-style:normal;font-size:32px;line-height:1.1}
+.faces button span{font-size:11.5px;font-weight:800;color:var(--sub);white-space:nowrap}
+.faces button.f10{border-color:#ff8a9a55}
+.today .back{display:block;margin:6px auto 0}
+.today.done{text-align:center}
+.today.done .big{font-size:22px;font-weight:900;margin:4px 0}
+.today.done .got{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;font-weight:800;font-size:13px;color:var(--sub)}
+.today.done .more{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.today.done .more button{flex:1;max-width:150px}
+
+/* ---- 力だめしの帯 ---- */
+.test{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:2px solid #e0456a;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,#e0456a 18%,var(--card)),var(--card));box-shadow:0 3px 0 #7d1530;padding:6px 12px;margin-bottom:12px;font-weight:800;font-size:14px}
+.test .en{flex:none;width:34px;height:34px}
+.test small{display:block;color:var(--sub);font-size:12px}
+
+/* ---- 今週と🌙 ---- */
+.wk{padding:10px 14px}
+.wk .hd{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.wk .hd h2{margin:0}
+.wtxt{font-weight:800;font-size:14px}
+.week{display:flex;gap:10px;align-items:center}
+.fl{position:relative;flex:none;width:36px;height:36px;border-radius:50%;border:2px dashed var(--line);background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;color:#06101f}
+.fl.on{border-style:solid;border-color:transparent;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.fl.on.fire{background:#ff7a59}.fl.on.water{background:#4aa8ff}.fl.on.wood{background:#3ecf84}
+.fl .mk{position:absolute;bottom:-7px;right:-7px;font-size:14px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.fl.next{border-color:var(--acc);border-style:solid;animation:ready 1.6s ease-in-out infinite}
+.fl.newly{animation:popin .5s cubic-bezier(.3,1.6,.5,1)}
+.moon{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-weight:800;font-size:13.5px}
+.moon .mi{font-size:22px;line-height:1}
+.moon small{color:var(--sub);font-weight:700;font-size:12px}
+
+/* ---- お知らせ1行 ---- */
+.news{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.news button{flex:1 1 auto;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:800;font-size:13px;padding:0 10px;box-shadow:0 2px 0 var(--line)}
+.news button.hot{border-color:var(--acc);box-shadow:0 2px 0 var(--acc-d)}
+.news button.wed{border-color:var(--acc);background:linear-gradient(135deg,#3b2a05,#5a3d07);color:#ffe9ad}
+:root[data-theme=light] .news button.wed{background:linear-gradient(135deg,#fff3cf,#ffe39a);color:#4a2f00}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]):not([data-theme=light]) .news button.wed{background:linear-gradient(135deg,#fff3cf,#ffe39a);color:#4a2f00}}
+
+/* ---- 見本の操作 ---- */
+.demo{border:2px dashed var(--line);border-radius:16px;padding:10px 12px;margin-top:8px;font-size:12.5px;color:var(--sub)}
+.demo b{color:var(--fg)}
+.demo .row{margin-top:8px}
+.demo button{flex:1;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:800;font-size:13px}
+
+/* ---- 記録の結果（ふだんは短く） ---- */
+.res{width:min(330px,90vw);border-radius:24px;background:var(--sheet);border:2px solid var(--line);padding:12px;box-shadow:var(--shadow);animation:trophy .45s cubic-bezier(.2,1.2,.3,1);text-align:center}
+.res .stage{height:130px}
+.res .stage .enemy{width:90px;height:90px}
+.res .stamp{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;color:var(--acc);text-shadow:0 3px 0 #7d1530,0 0 18px rgba(0,0,0,.5);z-index:4;animation:getlab .4s cubic-bezier(.3,1.6,.5,1) both}
+.res.big .stamp{font-size:46px}
+.res .gain{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.res .gain span{display:inline-flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 10px;font-weight:900;opacity:0;animation:popin .35s cubic-bezier(.3,1.6,.5,1) forwards}
+.res .gain .egg{width:18px;height:20px}
+.res .tap{font-size:11.5px;color:var(--sub);margin-top:8px}
+.res.big{border-color:var(--acc);box-shadow:0 0 40px rgba(255,203,71,.45)}
+.res.big h3{font-size:24px;margin:10px 0 2px;animation:getlab .5s 1.9s cubic-bezier(.3,1.6,.5,1) both}
+.res.big .sub2{animation:fadein .3s 2.1s both}
+.res.big .sub2{font-weight:800;color:var(--sub);font-size:13px}
+.res.big .btn{margin-top:12px}
+.res .bonus{font-size:28px;margin:10px 0 0;font-weight:900}
+
+/* ---- ほかのタブ ---- */
+.soon{text-align:center;padding:28px 16px}
+.soon .ic{font-size:44px}
+
+#tabs button .ti{font-size:22px;line-height:24px}
+@media(prefers-reduced-motion:reduce){
+  .say1 .fig,.fl.next{animation:none!important}
+  .res,.res *{animation-duration:.01s!important;animation-delay:0s!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="mh" aria-label="ステータス"></header>
+  <main id="view" tabindex="-1"></main>
+  <nav id="tabs" role="tablist" aria-label="メインメニュー"></nav>
+  <div id="layer"></div>
+  <div class="snack" id="snack" role="status" aria-live="polite"></div>
+  <div class="pc" id="pc" aria-hidden="true"></div>
+</div>
+<script src="../js/monsters.js?v=3"></script>
+<script>
+(function () {
+  "use strict";
+  var KEY = "burnup-mock-v1"; // 今のアプリのキー（fitness-app-v1）とは別
+  var EX = {
+    push:  { n: "腕立て", em: "🔥", el: "fire",  video: "たった2分・大胸筋", min: 2, url: "https://www.youtube.com/watch?v=sfNwsNq4ycM", step: "動画どおり。止まってもOK" },
+    abs:   { n: "腹筋",   em: "💧", el: "water", video: "4分で限界突破腹筋", min: 4, url: "https://www.youtube.com/watch?v=7E-JAyzbj7o", step: "動画どおり。止まってもOK" },
+    glute: { n: "お尻",   em: "🌱", el: "wood",  video: "3分集中！お尻ピラダンス", min: 3, url: "https://www.youtube.com/watch?v=ZBZw0stRF1k", step: "動画どおり（アンクルウェイトつき）" }
+  };
+  var ORDER = ["push", "abs", "glute"];
+  var FACES = [["😊", "ラク", 2], ["🙂", "ふつう", 4], ["😐", "きつい", 6], ["😣", "かなり", 8], ["🥵", "限界", 10]];
+  var LEADER = "c01";
+  var WD = ["日", "月", "火", "水", "木", "金", "土"];
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---- 日付（見本の「今日」は今週の水曜から始まる） ----
+  function ymd(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function parse(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function add(s, n) { var d = parse(s); d.setDate(d.getDate() + n); return ymd(d); }
+  function monday(s) { var d = parse(s), w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return ymd(d); }
+  function label(s) { var d = parse(s); return (d.getMonth() + 1) + "月" + d.getDate() + "日（" + WD[d.getDay()] + "）"; }
+
+  function fresh() {
+    var wed = add(monday(ymd(new Date())), 2);
+    // 直近の記録（ふだんどおり3種目を回している想定。月=腕立て、火=腹筋）
+    var seed = { "-1": "abs", "-2": "push", "-3": "glute", "-5": "abs", "-6": "push", "-7": "glute", "-8": "abs", "-10": "push", "-11": "glute", "-13": "abs" };
+    var recs = Object.keys(seed).map(function (k) { return { date: add(wed, +k), ex: seed[k], feel: 8 }; });
+    return { day: wed, recs: recs, opened: null, pick: null, xp: 900, rank: 12, eggs: 1, mail: 1, stones: 4 };
+  }
+  var S;
+  function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; } if (!S || !S.day || !S.recs) S = fresh(); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* プライベートモード等では保存しない */ } }
+
+  // ---- 計算 ----
+  function recsOn(d) { return S.recs.filter(function (r) { return r.date === d; }); }
+  function lastDate(ex) { var l = ""; S.recs.forEach(function (r) { if (r.ex === ex && r.date > l) l = r.date; }); return l; }
+  function turn() { // 3種目のうち、いちばん前にやったもの
+    var best = null, bd = "9999";
+    ORDER.forEach(function (k) { var l = lastDate(k) || "0000"; if (l < bd) { bd = l; best = k; } });
+    return best;
+  }
+  function weekDays() { // 今週やった日（その日の最初の種目の色）
+    var m = monday(S.day), out = [];
+    for (var i = 0; i < 7; i++) { var d = add(m, i); if (d > S.day) break; var rs = recsOn(d); if (rs.length) out.push(rs[0].ex); }
+    return out;
+  }
+  function moonDays() { var n = 0; for (var i = 0; i < 15; i++) if (recsOn(add(S.day, -i)).length) n++; return n; }
+  function moonIcon(n) { return n >= 15 ? "🌕" : n >= 11 ? "🌔" : n >= 7 ? "🌓" : n >= 3 ? "🌒" : "🌑"; }
+  function isWed() { return parse(S.day).getDay() === 3; }
+  function current() { return S.pick || turn(); }
+
+  // ---- 描画 ----
+  var $ = function (id) { return document.getElementById(id); };
+  var tab = "home", lastSay = "";
+
+  function header(bumpXp) {
+    var pct = Math.min(100, Math.round(S.xp / 10));
+    $("mh").innerHTML =
+      '<div class="leader" aria-hidden="true">' + monArt(LEADER) + '</div>' +
+      '<div class="rk"><b>Rank <span id="rkn" class="num">' + S.rank + '</span></b>' +
+      '<div class="gauge"><i id="xpbar" style="width:' + (bumpXp != null ? bumpXp : pct) + '%"></i></div>' +
+      '<small>あと ' + (1000 - S.xp) + ' XP で Rank ' + (S.rank + 1) + '</small></div>' +
+      '<span class="tag">見本</span>';
+    if (bumpXp != null) requestAnimationFrame(function () { requestAnimationFrame(function () { var b = $("xpbar"); if (b) b.style.width = pct + "%"; }); });
+  }
+
+  function sayText(ex, state) {
+    var e = EX[ex];
+    if (state === "done") return "えらい！ 今日はクリア。また明日ね";
+    if (state === "back") return "おかえり！ どうだった？";
+    return "今日は" + e.em + e.n + "の番！" + (isWed() ? " 水曜ブーストでXP1.5倍" : "");
+  }
+
+  function todayCard(ex, state) {
+    var e = EX[ex];
+    if (state === "done") {
+      var rs = recsOn(S.day), last = rs[rs.length - 1], f = FACES.filter(function (x) { return x[2] === last.feel; })[0];
+      var left = ORDER.filter(function (k) { return !rs.some(function (r) { return r.ex === k; }); });
+      return '<section class="today done ' + EX[last.ex].el + '">' +
+        '<div class="lab">今日の番</div>' +
+        '<div class="big">今日はクリア！</div>' +
+        '<div class="got">' + rs.map(function (r) { var ff = FACES.filter(function (x) { return x[2] === r.feel; })[0]; return EX[r.ex].em + EX[r.ex].n + " " + ff[0]; }).join("　") + '</div>' +
+        (left.length ? '<div class="small" style="margin-top:12px">もう1種目やる？</div><div class="more">' +
+          left.map(function (k) { return '<button class="btn sec2" data-act="more" data-ex="' + k + '">' + EX[k].em + " " + EX[k].n + '</button>'; }).join("") + '</div>' : '<div class="small" style="margin-top:10px">3種目ぜんぶ！ すごい</div>') +
+        '</section>';
+    }
+    if (state === "back") {
+      return '<section class="today ' + e.el + '">' +
+        '<div class="lab">今日の番<span class="lv">' + e.em + " " + e.n + '</span></div>' +
+        '<h3>おつかれ！ きつさは？</h3>' +
+        '<div class="faces">' + FACES.map(function (f) { return '<button class="f' + f[2] + '" data-act="feel" data-v="' + f[2] + '" aria-label="' + f[1] + '"><i>' + f[0] + '</i><span>' + f[1] + '</span></button>'; }).join("") + '</div>' +
+        '<button class="linkb back" data-act="undo">まだやってない（戻る）</button>' +
+        '</section>';
+    }
+    var others = ORDER.filter(function (k) { return k !== ex; });
+    return '<section class="today ' + e.el + '">' +
+      '<div class="lab">今日の番<span class="lv">Lv.1</span></div>' +
+      '<div class="ex"><span class="em">' + e.em + '</span><span><b>' + e.n + '</b><small>' + e.video + '（' + e.min + '分）</small></span></div>' +
+      '<div class="step">Lv.1「' + e.step + '」</div>' +
+      '<a class="btn play" data-act="open" href="' + e.url + '" target="_blank" rel="noopener"><span class="tri">▶</span>動画を開く</a>' +
+      '<div class="sub"><button class="linkb" data-act="novideo">動画なしで記録</button>' +
+      '<span class="others">ほか：' + others.map(function (k) { return '<button data-act="pick" data-ex="' + k + '" aria-label="' + EX[k].n + 'に変える">' + EX[k].em + '</button>'; }).join("") + '</span></div>' +
+      '</section>';
+  }
+
+  function home(anim) {
+    var ex = current(), todayRecs = recsOn(S.day);
+    var state = S.opened && S.opened.date === S.day ? "back" : (todayRecs.length && !S.pick ? "done" : "step1");
+    var said = sayText(ex, state);
+    var wk = weekDays(), n = wk.length, mn = moonDays();
+    var wtxt = n >= 5 ? "ボス撃破！ 今週クリア" : n >= 3 ? "中ボス撃破！ あと" + (5 - n) + "日でボス" : "あと" + (3 - n) + "日で中ボス";
+    var fl = "";
+    for (var i = 0; i < 5; i++) {
+      var on = i < n, mk = i === 2 ? "👹" : i === 4 ? "👑" : "";
+      fl += '<div class="fl' + (on ? " on " + EX[wk[i]].el : "") + (!on && i === n && !todayRecs.length ? " next" : "") + (anim === "floor" && i === n - 1 ? " newly" : "") + '">' +
+        (on && (i === 2 || i === 4) ? "✓" : "") + (mk ? '<span class="mk">' + mk + '</span>' : "") + '</div>';
+    }
+    var news = [];
+    if (S.mail) news.push('<button class="hot" data-act="soon" data-m="プレゼントBOX">📮 プレゼント ' + S.mail + '</button>');
+    if (S.eggs) news.push('<button class="hot" data-act="soon" data-m="卵（BOXタブ）">🥚 卵が' + S.eggs + 'つ</button>');
+    if (isWed()) news.push('<button class="wed" data-act="soon" data-m="水曜ブーストの説明">⚡ 水曜ブースト</button>');
+    $("view").innerHTML =
+      '<div class="say1"><div class="fig" aria-hidden="true">' + monArt(LEADER, { mood: state === "done" ? "happy" : "normal" }) + '</div><div class="bubble' + (said !== lastSay ? " anim" : "") + '">' + said + '</div></div>' +
+      todayCard(ex, state) +
+      '<button class="test" data-act="soon" data-m="力だめし（成長タブで作る予定）"><span class="en">' + enemyArt(ENEMIES[4]) + '</span><span>力だめし：先月の自分に挑戦<small>12月はまだ。好きな日にどうぞ</small></span></button>' +
+      '<section class="card wk"><div class="hd"><h2>今週</h2><span class="wtxt">' + wtxt + '</span></div><div class="week">' + fl + '</div>' +
+      '<div class="moon"><span class="mi">' + moonIcon(mn) + '</span><span>直近15日で' + mn + '日 <small>（15日ぜんぶで満月）</small></span></div></section>' +
+      (news.length ? '<div class="news">' + news.join("") + '</div>' : "") +
+      '<button class="linkb" data-act="soon" data-m="詳しく記録（時間・セット×回数×kg）">詳しく記録（時間・セット）</button>' +
+      '<div class="demo"><b>🧪 見本の操作</b>　いまは ' + label(S.day) + '<br>見本の記録はこのページだけに残ります（今のアプリの記録には入りません）。' +
+      '<div class="row"><button data-act="next">次の日へ ▶</button><button data-act="reset">最初から</button></div></div>';
+    lastSay = said;
+  }
+
+  function soon(name) {
+    var n = { growth: ["📈", "成長"], box: ["🥚", "BOX"], set: ["⚙️", "設定"] }[name];
+    $("view").innerHTML = '<section class="card soon"><div class="ic">' + n[0] + '</div><h3>' + n[1] + '</h3><p class="small">この見本はホームだけです。<br>' + n[1] + 'タブはこれから作ります。</p></section>';
+  }
+
+  var TABS = [["home", "🏠", "ホーム"], ["growth", "📈", "成長"], ["box", "🥚", "BOX"], ["set", "⚙️", "設定"]];
+  function tabs() {
+    var nav = $("tabs"), idx = 0;
+    nav.innerHTML = TABS.map(function (t, i) { if (t[0] === tab) idx = i; return '<button role="tab" aria-selected="' + (t[0] === tab) + '" data-tab="' + t[0] + '"><span class="ti">' + t[1] + '</span>' + t[2] + '</button>'; }).join("");
+    nav.style.setProperty("--t", idx);
+  }
+
+  function render(anim, bumpXp) {
+    header(bumpXp);
+    tabs();
+    if (tab === "home") home(anim); else soon(tab);
+  }
+
+  function snack(t) { var s = $("snack"); s.textContent = t; s.classList.add("show"); clearTimeout(snack._t); snack._t = setTimeout(function () { s.classList.remove("show"); }, 2000); }
+
+  function confetti() {
+    if (reduce) return;
+    var pc = $("pc"), cols = ["#ffcb47", "#2ee59d", "#ff7a59", "#4aa8ff", "#c084fc"], h = "";
+    for (var i = 0; i < 36; i++) h += '<i style="left:' + Math.random() * 100 + '%;background:' + cols[i % 5] + ';animation-delay:' + (Math.random() * .6).toFixed(2) + 's"></i>';
+    pc.innerHTML = h; setTimeout(function () { pc.innerHTML = ""; }, 3200);
+  }
+
+  // ---- 記録 → 結果 ----
+  function record(feel) {
+    var ex = current(), first = !recsOn(S.day).length, oldPct = Math.min(100, Math.round(S.xp / 10));
+    var gain = Math.round((10 + (first ? 30 : 0)) * (isWed() ? 1.5 : 1));
+    S.recs.push({ date: S.day, ex: ex, feel: feel });
+    S.opened = null; S.pick = null;
+    S.xp += gain;
+    var rankUp = false;
+    if (S.xp >= 1000) { S.xp -= 1000; S.rank++; rankUp = true; oldPct = 0; }
+    if (first) S.eggs++;
+    var n = weekDays().length, special = first && (n === 3 || n === 5);
+    if (special && n === 3) S.stones += 1;
+    if (special && n === 5) S.eggs++;
+    save();
+    showResult(ex, gain, first, n, special, rankUp, function () { render(first ? "floor" : null, oldPct); });
+  }
+
+  function showResult(ex, gain, first, n, special, rankUp, done) {
+    var e = EX[ex], layer = $("layer");
+    var enemy = special ? ENEMIES[n === 5 ? 3 : 2] : ENEMIES[(n + 1) % 2];
+    var d0 = special ? 2.1 : .9;
+    function dl(k) { return ' style="animation-delay:' + (d0 + k * .15).toFixed(2) + 's"'; }
+    var gains = '<span' + dl(0) + '>+' + gain + ' XP</span>' +
+      (first ? '<span' + dl(1) + '>' + eggArt("star") + ' 星卵</span>' : "") +
+      (rankUp ? '<span class="rankup"' + dl(2) + '>Rank UP!</span>' : "");
+    var closed = false;
+    function close() { if (closed) return; closed = true; clearTimeout(t); var sc = layer.firstChild; if (sc) { sc.classList.add("closing"); } setTimeout(function () { layer.innerHTML = ""; done(); }, reduce ? 0 : 180); }
+    var t;
+    if (!special) {
+      layer.innerHTML = '<div class="scrim center" data-act="skip"><div class="res">' +
+        (first ? '<div class="stage hit ko"><span class="name">' + n + 'F ' + enemy.n + '</span><div class="fx fx-' + e.el + '"></div><div class="enemy">' + enemyArt(enemy) + '</div><div class="dmg">' + e.em + '</div><div class="stamp" style="animation-delay:1.05s">撃破！</div></div>'
+          : '<div class="stage"><span class="name">もう1種目ボーナス</span><div class="enemy">' + monArt(LEADER, { mood: "happy" }) + '</div></div>') +
+        '<div class="gain">' + gains + '</div><div class="tap">タップで閉じる</div></div></div>';
+      t = setTimeout(close, reduce ? 1200 : (first ? 2100 : 1500));
+    } else {
+      var boss = n === 5;
+      layer.innerHTML = '<div class="scrim center" data-act="skip"><div class="res big">' +
+        '<div class="stage hit" id="bstage"><span class="name">' + (boss ? "5F ボス" : "3F 中ボス") + '：' + enemy.n + '</span><div class="fx fx-' + e.el + '"></div><div class="enemy">' + enemyArt(enemy) + '</div><div class="dmg">' + e.em + e.em + '</div><div class="stamp" style="animation-delay:1.65s">K.O.!</div></div>' +
+        '<h3>' + (boss ? "👑 ボス撃破！" : "👹 中ボス撃破！") + '</h3><div class="sub2">' + (boss ? "今週クリア。週5日やりきった！" : "今週3日目。最低ラインはクリア！") + '</div>' +
+        '<div class="gain">' + gains + (boss ? '<span' + dl(3) + '>' + eggArt("gold") + ' 金卵</span>' : '<span' + dl(3) + '>' + stoneSVG(16) + ' 石 +1</span>') + '</div>' +
+        '<button class="btn gold block" data-act="skip">やったね！</button></div></div>';
+      setTimeout(function () { var st = $("bstage"); if (st) st.classList.add("ko"); }, reduce ? 0 : 700);
+      setTimeout(confetti, reduce ? 0 : 1700);
+    }
+    layer.firstChild.addEventListener("click", function () { close(); });
+  }
+
+  // ---- 操作 ----
+  document.addEventListener("click", function (ev) {
+    var tb = ev.target.closest("[data-tab]");
+    if (tb) { tab = tb.getAttribute("data-tab"); render(); $("view").scrollTop = 0; return; }
+    var b = ev.target.closest("[data-act]"); if (!b || b.closest("#layer")) return;
+    var act = b.getAttribute("data-act");
+    if (act === "open") { // リンクはそのまま開く。戻ってきたら2ステップ目
+      S.opened = { ex: current(), date: S.day }; save();
+      setTimeout(function () { render(); }, 600);
+      return;
+    }
+    if (act === "novideo") { S.opened = { ex: current(), date: S.day }; save(); render(); return; }
+    if (act === "undo") { S.opened = null; save(); render(); return; }
+    if (act === "pick") { S.pick = b.getAttribute("data-ex"); save(); render(); return; }
+    if (act === "more") { S.pick = b.getAttribute("data-ex"); save(); render(); return; }
+    if (act === "feel") { b.classList.add("pop"); record(+b.getAttribute("data-v")); return; }
+    if (act === "soon") { snack(b.getAttribute("data-m") + "は、見本では開きません"); return; }
+    if (act === "next") { S.day = add(S.day, 1); S.opened = null; S.pick = null; S.mail = 0; save(); render(); $("view").scrollTop = 0; snack(label(S.day) + "になりました"); return; }
+    if (act === "reset") { S = fresh(); save(); render(); $("view").scrollTop = 0; snack("最初からにしました"); return; }
+  });
+  // YouTube から戻ったとき（読み込み直さずに戻る場合）にも2ステップ目を出す
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { load(); if (tab === "home" && !$("layer").firstChild) render(); } });
+  window.addEventListener("pageshow", function () { load(); render(); });
+
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
