@@ -250,6 +250,7 @@ input[type=text],input[type=number],select{width:100%;min-height:46px;border-rad
 .mt.r1{border-color:#4aa8ff}.mt.r2{border-color:#c084fc}
 .mt.lock{opacity:.5}.mt.lock .pic{filter:brightness(0) opacity(.35)}
 .mt.leader::before{content:"👑";position:absolute;top:1px;left:3px;font-size:12px;z-index:2}
+.mt.leader{height:auto} /* ヘッダーの .leader（44px）の高さを打ち消す */
 .mt .lv{position:absolute;right:3px;top:2px;font-size:10px;background:var(--bg);border-radius:6px;padding:0 4px;color:var(--fg);z-index:2}
 .mt .el{position:absolute;left:3px;bottom:2px;font-size:11px}
 .mt.sr{border-color:#c0c8d4;background:#0b0f0d;padding:0}

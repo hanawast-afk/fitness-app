@@ -11,11 +11,15 @@
 <meta name="color-scheme" content="dark light">
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23233a6b'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle'%3E🧪%3C/text%3E%3C/svg%3E">
-<title>BURN UP! 見本（ホーム）</title>
+<title>BURN UP! 見本</title>
 <!-- 見本（モック）：design.md の UI を iPhone で触って確かめるためのページ。
      今のアプリ（../index.html）と保存データ（fitness-app-v1）には触れない。保存キーは burnup-mock-v1。 -->
-<link rel="stylesheet" href="../css/app.css?v=3">
+<link rel="stylesheet" href="../css/app.css?v=4">
 <style>
+/* ---- 紋章の色（種目） ---- */
+.ec{--c:#4aa8ff;--cd:#1f6fc2}
+.ec.fire{--c:#ff7a59;--cd:#c2412a}.ec.water{--c:#4aa8ff;--cd:#1f6fc2}.ec.wood{--c:#3ecf84;--cd:#1e8a54}
+
 /* ---- header（リーダーと Rank・XP だけ） ---- */
 #mh{flex:none;display:flex;gap:10px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg2);border-bottom:1px solid var(--line);z-index:3}
 #mh .rk{flex:1;min-width:0}
@@ -26,20 +30,25 @@
 
 /* ---- セリフ ---- */
 .say1{display:flex;gap:8px;align-items:flex-end;margin-bottom:8px}
-.say1 .fig{flex:none;width:44px;height:44px;border-radius:14px;background:var(--card);border:2px solid var(--line);animation:bob 3.2s ease-in-out infinite}
+.say1 .fig{flex:none;width:44px;height:44px;border-radius:14px;background:var(--card);border:2px solid var(--line);animation:bob 3.2s ease-in-out infinite;overflow:hidden}
 .say1 .fig svg{padding:4px}
+.say1 .fig img,.leader img{width:100%;height:100%;object-fit:cover;display:block}
 .say1 .bubble{padding:8px 12px;font-size:14px;border-radius:16px 16px 16px 4px}
 .say1 .bubble.anim{animation:say .32s cubic-bezier(.3,1.5,.5,1)}
 
 /* ---- 今日の番 ---- */
-.today{--c:#4aa8ff;--cd:#1f6fc2;position:relative;border-radius:22px;border:2px solid var(--c);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 16%,var(--card)),var(--card) 70%);box-shadow:0 4px 0 var(--cd);padding:12px 14px;margin-bottom:12px}
-.today.fire{--c:#ff7a59;--cd:#c2412a}.today.water{--c:#4aa8ff;--cd:#1f6fc2}.today.wood{--c:#3ecf84;--cd:#1e8a54}
+.today{position:relative;border-radius:22px;border:2px solid var(--c);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 16%,var(--card)),var(--card) 70%);box-shadow:0 4px 0 var(--cd);padding:12px 14px;margin-bottom:12px}
 .today .lab{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:900;color:var(--sub);letter-spacing:.04em}
 .today .lab .lv{margin-left:auto;background:var(--c);color:#06101f;border-radius:999px;padding:1px 10px;font-size:12px}
 .today .ex{display:flex;align-items:center;gap:10px;margin:6px 0 2px}
 .today .ex .em{flex:none;width:42px;height:42px;border-radius:14px;background:var(--c);display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 3px 0 var(--cd)}
+.today .ex>span:last-child{min-width:0;flex:1}
 .today .ex b{font-size:20px;display:block;line-height:1.2}
 .today .ex small{font-size:12.5px;color:var(--sub);font-weight:700}
+.vids{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
+.vids button{min-height:32px;border-radius:999px;border:2px solid var(--line);background:var(--card2);font-weight:800;font-size:12.5px;padding:0 10px;color:var(--sub)}
+.vids button[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 24%,var(--card2));color:var(--fg)}
+.vids button small{font-size:11.5px!important;margin-left:4px}
 .today .step{font-size:12px;color:var(--sub);margin:4px 0 10px;font-weight:700}
 .today .play{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;font-size:19px;text-decoration:none;width:100%}
 .today .play .tri{font-size:22px}
@@ -90,9 +99,6 @@
 .news{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .news button{flex:1 1 auto;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:800;font-size:13px;padding:0 10px;box-shadow:0 2px 0 var(--line)}
 .news button.hot{border-color:var(--acc);box-shadow:0 2px 0 var(--acc-d)}
-.news button.wed{border-color:var(--acc);background:linear-gradient(135deg,#3b2a05,#5a3d07);color:#ffe9ad}
-:root[data-theme=light] .news button.wed{background:linear-gradient(135deg,#fff3cf,#ffe39a);color:#4a2f00}
-@media(prefers-color-scheme:light){:root:not([data-theme=dark]):not([data-theme=light]) .news button.wed{background:linear-gradient(135deg,#fff3cf,#ffe39a);color:#4a2f00}}
 
 /* ---- 見本の操作 ---- */
 .demo{border:2px dashed var(--line);border-radius:16px;padding:10px 12px;margin-top:8px;font-size:12.5px;color:var(--sub)}
@@ -108,22 +114,114 @@
 .res.big .stamp{font-size:46px}
 .res .gain{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
 .res .gain span{display:inline-flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 10px;font-weight:900;opacity:0;animation:popin .35s cubic-bezier(.3,1.6,.5,1) forwards}
-.res .gain .egg{width:18px;height:20px}
+.res .gain .mini{display:inline-block;width:22px;height:22px;border-radius:6px;overflow:hidden}
+.res .gain .mini img{width:100%;height:100%;object-fit:cover}
 .res .tap{font-size:11.5px;color:var(--sub);margin-top:8px}
 .res.big{border-color:var(--acc);box-shadow:0 0 40px rgba(255,203,71,.45)}
 .res.big h3{font-size:24px;margin:10px 0 2px;animation:getlab .5s 1.9s cubic-bezier(.3,1.6,.5,1) both}
 .res.big .sub2{animation:fadein .3s 2.1s both}
 .res.big .sub2{font-weight:800;color:var(--sub);font-size:13px}
 .res.big .btn{margin-top:12px}
-.res .bonus{font-size:28px;margin:10px 0 0;font-weight:900}
+.res .join{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:10px;padding:8px;border-radius:16px;border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card));font-weight:900;animation:popin .45s cubic-bezier(.3,1.6,.5,1) both}
+.res .join .jp{flex:none;width:64px;height:64px}
+.res .join small{display:block;color:var(--sub);font-size:12px}
 
-/* ---- ほかのタブ ---- */
-.soon{text-align:center;padding:28px 16px}
-.soon .ic{font-size:44px}
+/* ---- シート（手紙・バディ・動画を足す） ---- */
+.sheet .btn{margin-top:8px}
+.letter{text-align:center;padding:4px 4px 8px}
+.letter .ic{font-size:40px}
+.letter p{font-size:15px;font-weight:700;margin:8px 0}
+.letter .from{font-size:12.5px;color:var(--sub);font-weight:800}
+.bs{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:center;margin-bottom:8px}
+.bs .bp{width:110px;height:110px;border-radius:20px;background:var(--card2);border:2px solid var(--line);overflow:hidden}
+.bs .bp svg{padding:6px}.bs .bp img{width:100%;height:100%;object-fit:cover}
+.bs small{display:block;color:var(--sub);font-weight:800;font-size:12px}
+.bs h3{margin:2px 0 4px}
+.evo{border:1px dashed var(--line);border-radius:12px;padding:8px 10px;margin:8px 0;font-size:12.5px;color:var(--sub)}
+.evo b{color:var(--fg)}
+.fld{margin-bottom:10px;font-weight:800;font-size:13px}
+.fld .err{display:none;color:var(--danger);font-size:12.5px;margin-top:4px}
+.fld.invalid input{border-color:var(--danger)}
+.fld.invalid .err{display:block}
+.fld .hint{font-weight:700;color:var(--sub);font-size:12px;margin-top:4px}
+
+/* ---- 成長 ---- */
+.gx{border-left:4px solid var(--c)}
+.gh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.gh .em{flex:none;width:30px;height:30px;border-radius:10px;background:var(--c);display:flex;align-items:center;justify-content:center;font-size:18px}
+.gh b{font-size:17px}
+.gh .lv{margin-left:auto;font-size:12px;font-weight:900;border-radius:999px;padding:1px 10px;background:var(--card2);border:1px solid var(--line)}
+.tb{background:var(--card2);border-radius:14px;padding:8px 12px;margin-bottom:10px}
+.tb .tl{font-size:12px;color:var(--sub);font-weight:800}
+.tb .tv{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap}
+.tb .tv b{font-size:40px;line-height:1.1;font-weight:900;font-variant-numeric:tabular-nums}
+.tb .tv .u{font-weight:900}
+.tb .up{margin-left:auto;align-self:center;font-weight:900;font-size:13px;border-radius:999px;padding:2px 10px;background:var(--pri);color:var(--pri-fg)}
+.tb .up.flat{background:var(--card);color:var(--sub);border:1px solid var(--line)}
+.tb .hist{font-size:12px;color:var(--sub);font-weight:700}
+.gx h4{margin:0;font-size:12px;color:var(--sub);font-weight:800}
+.bars{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;height:72px;align-items:end;padding-top:16px}
+.bar{position:relative;height:100%;border:0;background:none;padding:0;display:flex;align-items:flex-end;justify-content:center}
+.bar i{display:block;width:62%;max-width:20px;min-height:2px;border-radius:4px 4px 0 0;background:var(--c)}
+.bar.now i{background:repeating-linear-gradient(135deg,var(--c) 0 4px,color-mix(in srgb,var(--c) 45%,transparent) 4px 7px)}
+.bar em{position:absolute;left:0;right:0;font-style:normal;font-size:11px;font-weight:800;color:var(--fg);text-align:center}
+.bx{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);border-top:1px solid var(--line);padding-top:2px;font-weight:700}
+.vl{margin-top:8px;font-size:12px;color:var(--sub);font-weight:700}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.photos div{aspect-ratio:3/4;border:2px dashed var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--sub);font-weight:800;font-size:12px;gap:4px}
+.photos div span{font-size:28px}
+.mcal{display:grid;grid-template-columns:repeat(7,1fr);gap:10px 4px;text-align:center;font-size:12px}
+.mcal .wd{color:var(--sub);font-weight:800;font-size:11px}
+.mcal .d{position:relative;width:100%;max-width:38px;aspect-ratio:1;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--sub)}
+.mcal .d.on{color:#06101f}
+.mcal .d.on.fire{background:#ff7a59}.mcal .d.on.water{background:#4aa8ff}.mcal .d.on.wood{background:#3ecf84}
+.mcal .d.fut{opacity:.4}
+.mcal .d .mn{position:absolute;top:-9px;left:50%;transform:translateX(-50%);font-style:normal;font-size:9.5px;font-weight:900;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:0 3px;line-height:13px;white-space:nowrap;z-index:1}
+.mcal .d.today{outline:2px solid var(--acc);outline-offset:1px}
+.mcal .d .s2{position:absolute;top:-4px;right:-5px;font-size:10px;line-height:15px;min-width:15px;height:15px;border-radius:999px;background:var(--acc);color:var(--acc-fg)}
+.lg{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:12px;color:var(--sub);font-weight:800;margin-top:10px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.rl{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}
+.rl:first-of-type{border-top:0}
+.rl span{color:var(--sub);font-weight:700;text-align:right}
+
+/* ---- BOX ---- */
+.lead{display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:center;border:2px solid var(--acc);background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 14%,var(--card)),var(--card) 70%)}
+.lead .lp{width:112px;height:112px;border-radius:22px;background:var(--card2);border:2px solid var(--line);overflow:hidden;animation:bob 3.2s ease-in-out infinite}
+.lead .lp svg{padding:6px}.lead .lp img{width:100%;height:100%;object-fit:cover}
+.lead .li{min-width:0}
+.lead .li small{display:block;color:var(--sub);font-size:12px;font-weight:800}
+.lead .li b{font-size:19px;display:block;line-height:1.25}
+.lead .li .gauge{margin:6px 0 2px}
+.lead .sy{grid-column:1/-1;font-size:13.5px;font-weight:700;background:var(--card2);border-radius:12px;padding:8px 12px}
+.bfil{display:flex;gap:6px;margin-bottom:10px}
+.bfil .chip{flex:1;min-width:0;min-height:38px;font-size:13px;padding:0}
+.howto{font-size:12.5px;color:var(--sub);margin-top:10px}
+.mt .el{font-size:12px}
+
+/* ---- 設定 ---- */
+.xs{border-left:4px solid var(--c)}
+.vrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.vrow .vp{flex:none;width:40px;height:40px;border-radius:12px;background:var(--c);color:#06101f;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:15px;font-weight:900;box-shadow:0 3px 0 var(--cd)}
+.vrow .vt{flex:1;min-width:0}
+.vrow .vt b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vrow .vt small{color:var(--sub);font-size:12px;font-weight:700}
+.vrow .vd{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--sub);font-weight:900}
+.lad{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:13px;color:var(--sub);font-weight:700}
+.lad b{color:var(--fg)}
+.lad .linkb{display:block;min-height:32px;padding:4px 0 0}
+.addv{margin-top:6px;width:100%;min-height:44px;border-radius:12px;border:2px dashed var(--line);background:none;font-weight:800;color:var(--sub)}
+.sr2{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);font-size:14px;font-weight:700}
+.sr2 span{color:var(--sub);font-size:12.5px;text-align:right}
+.sr2 button{flex:none}
+.card .sr2:first-of-type{border-top:0;padding-top:2px}
+.secn{font-size:13px;color:var(--sub);font-weight:800;margin:16px 2px 8px}
+.secn:first-child{margin-top:2px}
+.seg{margin-bottom:0}
 
 #tabs button .ti{font-size:22px;line-height:24px}
 @media(prefers-reduced-motion:reduce){
-  .say1 .fig,.fl.next{animation:none!important}
+  .say1 .fig,.fl.next,.lead .lp{animation:none!important}
   .res,.res *{animation-duration:.01s!important;animation-delay:0s!important}
 }
 </style>
@@ -142,14 +240,29 @@
 (function () {
   "use strict";
   var KEY = "burnup-mock-v1"; // 今のアプリのキー（fitness-app-v1）とは別
+  var VER = 2;               // 見本の形を変えたら上げる（古い見本データは作り直す）
   var EX = {
-    push:  { n: "腕立て", em: "🔥", el: "fire",  video: "たった2分・大胸筋", min: 2, url: "https://www.youtube.com/watch?v=sfNwsNq4ycM", step: "動画どおり。止まってもOK" },
-    abs:   { n: "腹筋",   em: "💧", el: "water", video: "4分で限界突破腹筋", min: 4, url: "https://www.youtube.com/watch?v=7E-JAyzbj7o", step: "動画どおり。止まってもOK" },
-    glute: { n: "お尻",   em: "🌱", el: "wood",  video: "3分集中！お尻ピラダンス", min: 3, url: "https://www.youtube.com/watch?v=ZBZw0stRF1k", step: "動画どおり（アンクルウェイトつき）" }
+    push:  { n: "腕立て", em: "🔥", el: "fire",  step: "動画どおり。止まってもOK", test: ["ふつうの腕立て（止まるまで）", "回"] },
+    abs:   { n: "腹筋",   em: "💧", el: "water", step: "動画どおり。止まってもOK", test: ["プランク", "秒"] },
+    glute: { n: "お尻",   em: "🌱", el: "wood",  step: "動画どおり（アンクルウェイトつき）", test: ["片足ヒップリフト（左右の少ないほう）", "回"] }
+  };
+  // 種目ごとに何本か登録して、今日の番で選ぶ
+  var VIDS0 = {
+    push: [
+      { id: "sfNwsNq4ycM", t: "たった2分・キツすぎる大胸筋", s: "キツすぎる", ch: "まめたまの筋トレ日記", min: 2 },
+      { id: "F11ExFESfck", t: "大胸筋 3分間の最強腕立て伏せ【地獄編】", s: "地獄編", ch: "クライムライフ", min: 3 }
+    ],
+    abs: [
+      { id: "7E-JAyzbj7o", t: "4分で限界突破腹筋", s: "限界突破", ch: "まめたまの筋トレ日記", min: 4 },
+      { id: "Cqk-tF55ct0", t: "1日3分 最強に効く腹筋【地獄編】", s: "地獄編", ch: "クライムライフ", min: 3 }
+    ],
+    glute: [
+      { id: "ZBZw0stRF1k", t: "3分集中！お尻ピラダンス", s: "ピラダンス", ch: "", min: 3 }
+    ]
   };
   var ORDER = ["push", "abs", "glute"];
   var FACES = [["😊", "ラク", 2], ["🙂", "ふつう", 4], ["😐", "きつい", 6], ["😣", "かなり", 8], ["🥵", "限界", 10]];
-  var LEADER = "c01";
+  var EM = { fire: ["🔥", "炎", "腕立て"], water: ["💧", "雫", "腹筋"], wood: ["🌱", "双葉", "お尻"], light: ["⭐", "星", "レベルアップ"], dark: ["🌙", "月", "満月"] };
   var WD = ["日", "月", "火", "水", "木", "金", "土"];
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -159,17 +272,37 @@
   function add(s, n) { var d = parse(s); d.setDate(d.getDate() + n); return ymd(d); }
   function monday(s) { var d = parse(s), w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return ymd(d); }
   function label(s) { var d = parse(s); return (d.getMonth() + 1) + "月" + d.getDate() + "日（" + WD[d.getDay()] + "）"; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function vurl(v) { return "https://www.youtube.com/watch?v=" + v.id; }
 
   function fresh() {
-    var wed = add(monday(ymd(new Date())), 2);
-    // 直近の記録（ふだんどおり3種目を回している想定。月=腕立て、火=腹筋）
-    var seed = { "-1": "abs", "-2": "push", "-3": "glute", "-5": "abs", "-6": "push", "-7": "glute", "-8": "abs", "-10": "push", "-11": "glute", "-13": "abs" };
-    var recs = Object.keys(seed).map(function (k) { return { date: add(wed, +k), ex: seed[k], feel: 8 }; });
-    return { day: wed, recs: recs, opened: null, pick: null, xp: 900, rank: 12, eggs: 1, mail: 1, stones: 4 };
+    var wed = add(monday(ymd(new Date())), 2), recs = [], back = ["abs", "push", "glute"], k = 0, i;
+    // 8週ぶんの記録（毎日1種目を回す。ときどき休み、最近は2セットの日もある）
+    for (i = 1; i <= 56; i++) {
+      if (i === 4 || i === 9 || i === 12 || (i > 14 && (i % 6 === 0 || i % 7 === 3))) continue;
+      var ex = back[k % 3], vs = VIDS0[ex], v = vs[(i < 20 ? Math.floor(k / 3) : 0) % vs.length].id; k++;
+      var d = add(wed, -i), feel = [8, 6, 8, 10, 6, 8][i % 6];
+      recs.unshift({ date: d, ex: ex, feel: feel, round: 1, v: v });
+      if (i < 35 && (i % 5 === 1 || (i < 15 && i % 3 === 2))) recs.splice(1, 0, { date: d, ex: ex, feel: 8, round: 2, v: v });
+    }
+    // 力だめし（先月までの3か月。今月はまだ）
+    var tests = [], base = { push: [12, 15, 18], abs: [60, 75, 80], glute: [12, 14, 15] }, p = parse(wed);
+    for (i = 3; i >= 1; i--) {
+      var m = new Date(p.getFullYear(), p.getMonth() - i, 3);
+      ORDER.forEach(function (ex) { tests.push({ date: ymd(m), ex: ex, v: base[ex][3 - i] }); });
+    }
+    var s = { ver: VER, day: wed, recs: recs, tests: tests, opened: null, pick: null, xp: 900, rank: 12, mail: 1, newb: null,
+      vids: JSON.parse(JSON.stringify(VIDS0)), vsel: {}, leader: "c01", bf: "all", theme: "auto",
+      own: { c01: { exp: 420 }, c02: { exp: 300 }, c03: { exp: 260 }, c05: { exp: 120 }, c06: { exp: 70 }, c09: { exp: 150 }, c12: { exp: 40 } } };
+    ORDER.forEach(function (ex) { // 前回使った動画を覚えておく
+      recs.forEach(function (r) { if (r.ex === ex) s.vsel[ex] = Math.max(0, s.vids[ex].map(function (x) { return x.id; }).indexOf(r.v)); });
+    });
+    return s;
   }
   var S;
-  function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; } if (!S || !S.day || !S.recs) S = fresh(); }
+  function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; } if (!S || S.ver !== VER || !S.day || !S.recs) { S = fresh(); save(); } theme(); }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* プライベートモード等では保存しない */ } }
+  function theme() { var t = S && S.theme; if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme"); }
 
   // ---- 計算 ----
   function recsOn(d) { return S.recs.filter(function (r) { return r.date === d; }); }
@@ -186,9 +319,26 @@
   }
   function moonDays() { var n = 0; for (var i = 0; i < 15; i++) if (recsOn(add(S.day, -i)).length) n++; return n; }
   function moonIcon(n) { return n >= 15 ? "🌕" : n >= 11 ? "🌔" : n >= 7 ? "🌓" : n >= 3 ? "🌒" : "🌑"; }
-  function isWed() { return parse(S.day).getDay() === 3; }
   function current() { return (S.opened && S.opened.ex) || S.pick || turn(); }
   function roundsToday(ex) { return recsOn(S.day).filter(function (r) { return r.ex === ex; }).length; }
+  function vIndex(ex) { var i = S.vsel[ex] || 0; return i < S.vids[ex].length ? i : 0; }
+  function vName(ex, id) { var v = S.vids[ex].filter(function (x) { return x.id === id; })[0]; return v ? (v.s || v.t) : "消した動画"; }
+  function faceOf(v) { var f = FACES.filter(function (x) { return x[2] === v; })[0]; return f ? f[0] : "・"; }
+
+  // ---- バディ ----
+  function monLv(exp) { return Math.min(10, 1 + Math.floor(Math.sqrt(Math.max(0, exp) / 12))); }
+  function isTrainer() { return S.leader === "trainer"; }
+  function leaderArt(mood) { return isTrainer() ? '<img src="../chara/home.webp" alt="">' : monArt(S.leader, { mood: mood || "normal" }); }
+  function leaderName() { return isTrainer() ? "トレーナー" : monName(S.leader); }
+  function leaderExp(n) { // リーダーに経験値（トレーナーは育たない）
+    if (isTrainer() || !S.own[S.leader]) return false;
+    var o = S.own[S.leader], lv0 = monLv(o.exp); o.exp += n; return monLv(o.exp) > lv0;
+  }
+  function pickNew() { // まだ仲間にいない子から（コモンが来やすい）
+    var pool = [];
+    MONSTERS.forEach(function (m) { if (!S.own[m.id]) for (var i = 0; i < [6, 3, 1][m.r]; i++) pool.push(m.id); });
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  }
 
   // ---- 描画 ----
   var $ = function (id) { return document.getElementById(id); };
@@ -197,7 +347,7 @@
   function header(bumpXp) {
     var pct = Math.min(100, Math.round(S.xp / 10));
     $("mh").innerHTML =
-      '<div class="leader" aria-hidden="true">' + monArt(LEADER) + '</div>' +
+      '<div class="leader" aria-hidden="true">' + leaderArt() + '</div>' +
       '<div class="rk"><b>Rank <span id="rkn" class="num">' + S.rank + '</span></b>' +
       '<div class="gauge"><i id="xpbar" style="width:' + (bumpXp != null ? bumpXp : pct) + '%"></i></div>' +
       '<small>あと ' + (1000 - S.xp) + ' XP で Rank ' + (S.rank + 1) + '</small></div>' +
@@ -209,37 +359,40 @@
     var e = EX[ex];
     if (state === "done") { var k = roundsToday(recsOn(S.day)[0].ex); return k >= 2 ? k + "セットも！ すごい。また明日ね" : "えらい！ 今日はクリア。また明日ね"; }
     if (state === "back") return "おかえり！ どうだった？";
-    return "今日は" + e.em + e.n + "の番！" + (isWed() ? " 水曜ブーストでXP1.5倍" : "");
+    return "今日は" + e.em + e.n + "の番！";
   }
 
   function todayCard(ex, state) {
     var e = EX[ex];
     if (state === "done") {
-      var rs = recsOn(S.day), main = rs[0].ex, mine = rs.filter(function (r) { return r.ex === main; }), me = EX[main];
-      function face(v) { return FACES.filter(function (x) { return x[2] === v; })[0][0]; }
-      return '<section class="today done ' + me.el + '">' +
+      var rs = recsOn(S.day), main = rs[0].ex, mine = rs.filter(function (r) { return r.ex === main; }), me = EX[main], mv = S.vids[main][vIndex(main)];
+      return '<section class="today done ec ' + me.el + '">' +
         '<div class="lab">今日の番<span class="lv">' + me.em + " " + me.n + '</span></div>' +
         '<div class="big">今日はクリア！' + (mine.length > 1 ? ' <span class="setn">' + mine.length + 'セット</span>' : '') + '</div>' +
-        '<div class="got">' + mine.map(function (r, i) { return (mine.length > 1 ? (i + 1) + "セット目 " : "") + face(r.feel); }).join("　→　") + '</div>' +
+        '<div class="got">' + mine.map(function (r, i) { return (mine.length > 1 ? (i + 1) + "セット目 " : "") + faceOf(r.feel); }).join("　→　") + '</div>' +
         '<div class="again"><div class="small" style="margin-bottom:8px">余力があれば、もう1セット？（やらなくてOK）</div>' +
-        '<a class="btn sec2" data-act="again" href="' + me.url + '" target="_blank" rel="noopener">▶ もう1セット（' + (mine.length + 1) + 'セット目）</a>' +
+        '<a class="btn sec2" data-act="again" href="' + vurl(mv) + '" target="_blank" rel="noopener">▶ もう1セット（' + (mine.length + 1) + 'セット目）</a>' +
         '<button class="linkb" data-act="againnv">動画なしで記録</button></div>' +
         '</section>';
     }
     if (state === "back") {
-      return '<section class="today ' + e.el + '">' +
+      return '<section class="today ec ' + e.el + '">' +
         '<div class="lab">今日の番<span class="lv' + (S.opened.round > 1 ? " r2" : "") + '">' + e.em + " " + e.n + (S.opened.round > 1 ? "・" + S.opened.round + "セット目" : "") + '</span></div>' +
         '<h3>' + (S.opened.round > 1 ? S.opened.round + "セット目 " : "") + 'おつかれ！ きつさは？</h3>' +
         '<div class="faces">' + FACES.map(function (f) { return '<button class="f' + f[2] + '" data-act="feel" data-v="' + f[2] + '" aria-label="' + f[1] + '"><i>' + f[0] + '</i><span>' + f[1] + '</span></button>'; }).join("") + '</div>' +
         '<button class="linkb back" data-act="undo">まだやってない（戻る）</button>' +
         '</section>';
     }
+    var vs = S.vids[ex], vi = vIndex(ex), v = vs[vi];
     var others = ORDER.filter(function (k) { return k !== ex; });
-    return '<section class="today ' + e.el + '">' +
+    var vline = vs.length > 1
+      ? '<span class="vids" role="group" aria-label="動画を選ぶ">' + vs.map(function (x, i) { return '<button data-act="vsel" data-i="' + i + '" aria-pressed="' + (i === vi) + '">' + esc(x.s || x.t) + (x.min ? '<small>' + x.min + '分</small>' : '') + '</button>'; }).join("") + '</span>'
+      : '<small>' + esc(v.t) + (v.min ? '（' + v.min + '分）' : '') + '</small>';
+    return '<section class="today ec ' + e.el + '">' +
       '<div class="lab">今日の番<span class="lv">Lv.1</span></div>' +
-      '<div class="ex"><span class="em">' + e.em + '</span><span><b>' + e.n + '</b><small>' + e.video + '（' + e.min + '分）</small></span></div>' +
+      '<div class="ex"><span class="em">' + e.em + '</span><span><b>' + e.n + '</b>' + vline + '</span></div>' +
       '<div class="step">Lv.1「' + e.step + '」</div>' +
-      '<a class="btn play" data-act="open" href="' + e.url + '" target="_blank" rel="noopener"><span class="tri">▶</span>動画を開く</a>' +
+      '<a class="btn play" data-act="open" href="' + vurl(v) + '" target="_blank" rel="noopener"><span class="tri">▶</span>動画を開く</a>' +
       '<div class="sub"><button class="linkb" data-act="novideo">動画なしで記録</button>' +
       '<span class="others">ほか：' + others.map(function (k) { return '<button data-act="pick" data-ex="' + k + '" aria-label="' + EX[k].n + 'に変える">' + EX[k].em + '</button>'; }).join("") + '</span></div>' +
       '</section>';
@@ -259,13 +412,12 @@
         (on && (i === 2 || i === 4) ? "✓" : "") + (mk ? '<span class="mk">' + mk + '</span>' : "") + '</div>';
     }
     var news = [];
-    if (S.mail) news.push('<button class="hot" data-act="soon" data-m="プレゼントBOX">📮 プレゼント ' + S.mail + '</button>');
-    if (S.eggs) news.push('<button class="hot" data-act="soon" data-m="卵（BOXタブ）">🥚 卵が' + S.eggs + 'つ</button>');
-    if (isWed()) news.push('<button class="wed" data-act="soon" data-m="水曜ブーストの説明">⚡ 水曜ブースト</button>');
+    if (S.mail) news.push('<button class="hot" data-act="mail">📮 手紙が' + S.mail + '通</button>');
+    if (S.newb) news.push('<button class="hot" data-act="newb">🐾 新しい仲間</button>');
     $("view").innerHTML =
-      '<div class="say1"><div class="fig" aria-hidden="true">' + monArt(LEADER, { mood: state === "done" ? "happy" : "normal" }) + '</div><div class="bubble' + (said !== lastSay ? " anim" : "") + '">' + said + '</div></div>' +
+      '<div class="say1"><div class="fig" aria-hidden="true">' + leaderArt(state === "done" ? "happy" : "normal") + '</div><div class="bubble' + (said !== lastSay ? " anim" : "") + '">' + said + '</div></div>' +
       todayCard(ex, state) +
-      '<button class="test" data-act="soon" data-m="力だめし（成長タブで作る予定）"><span class="en">' + enemyArt(ENEMIES[4]) + '</span><span>力だめし：先月の自分に挑戦<small>12月はまだ。好きな日にどうぞ</small></span></button>' +
+      '<button class="test" data-act="soon" data-m="力だめし（やり方はこれから決める）"><span class="en">' + enemyArt(ENEMIES[4]) + '</span><span>力だめし：先月の自分に挑戦<small>' + (parse(S.day).getMonth() + 1) + '月はまだ。好きな日にどうぞ</small></span></button>' +
       '<section class="card wk"><div class="hd"><h2>今週</h2><span class="wtxt">' + wtxt + '</span><span class="wsum">' + n + '日・' + wsets + 'セット</span></div><div class="week">' + fl + '</div>' +
       '<div class="moon"><span class="mi">' + moonIcon(mn) + '</span><span>直近15日で' + mn + '日 <small>（15日ぜんぶで満月）</small></span></div></section>' +
       (news.length ? '<div class="news">' + news.join("") + '</div>' : "") +
@@ -275,12 +427,168 @@
     lastSay = said;
   }
 
-  function soon(name) {
-    var n = { growth: ["📈", "成長"], box: ["🥚", "BOX"], set: ["⚙️", "設定"] }[name];
-    $("view").innerHTML = '<section class="card soon"><div class="ic">' + n[0] + '</div><h3>' + n[1] + '</h3><p class="small">この見本はホームだけです。<br>' + n[1] + 'タブはこれから作ります。</p></section>';
+  // ---- 成長：種目ごとのカード ----
+  function weekSets(ex) { // 8週前 → 今週
+    var m0 = monday(S.day), out = [];
+    for (var w = 7; w >= 0; w--) {
+      var a = add(m0, -7 * w), b = add(a, 6), c = 0;
+      S.recs.forEach(function (r) { if (r.ex === ex && r.date >= a && r.date <= b && r.date <= S.day) c++; });
+      out.push({ v: c, a: a });
+    }
+    return out;
+  }
+  function bars(ex) {
+    var ws = weekSets(ex), mx = 1;
+    ws.forEach(function (w) { if (w.v > mx) mx = w.v; });
+    var last = ws.length - 1;
+    return '<div class="bars" role="img" aria-label="週のセット数（8週前から今週まで）：' + ws.map(function (w) { return w.v; }).join("、") + '">' +
+      ws.map(function (w, i) {
+        var h = Math.round(w.v / mx * 100), lab = i === last ? "今週（途中）" : label(w.a).replace(/（.）/, "") + "の週";
+        return '<button class="bar' + (i === last ? " now" : "") + '" data-act="bar" data-m="' + lab + '：' + w.v + 'セット" aria-label="' + lab + ' ' + w.v + 'セット"><i style="height:' + h + '%"></i>' +
+          (i === last || w.v === mx ? '<em style="bottom:calc(' + h + '% + 1px)">' + w.v + '</em>' : '') + '</button>';
+      }).join("") + '</div><div class="bx"><span>8週前</span><span>今週</span></div>';
+  }
+  function growthCard(ex) {
+    var e = EX[ex], ts = S.tests.filter(function (t) { return t.ex === ex; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var cur = parse(S.day), cm = cur.getMonth() + 1, last = ts[ts.length - 1], prev = ts[ts.length - 2];
+    var doneThisMonth = last && parse(last.date).getMonth() === cur.getMonth() && parse(last.date).getFullYear() === cur.getFullYear();
+    var tb = '<div class="tb"><div class="tl">力だめし：' + e.test[0] + '</div>';
+    if (last) {
+      var diff = prev ? last.v - prev.v : null, lm = parse(last.date).getMonth() + 1;
+      tb += '<div class="tv"><b>' + last.v + '</b><span class="u">' + e.test[1] + '</span>' +
+        (diff != null ? '<span class="up' + (diff > 0 ? "" : " flat") + '">' + (diff > 0 ? "↑ 先月より +" + diff + e.test[1] : diff === 0 ? "先月と同じ" : "先月より " + diff + e.test[1]) + '</span>' : '') + '</div>' +
+        '<div class="hist">' + ts.slice(-3).map(function (t) { return (parse(t.date).getMonth() + 1) + "月 " + t.v; }).join(" → ") + '</div>' +
+        (doneThisMonth ? '' : '<div class="hist">' + lm + '月の記録。' + cm + '月はまだ（ホームの力だめしから）</div>');
+    } else tb += '<div class="hist">まだ測っていません</div>';
+    tb += '</div>';
+    // この8週で使った動画
+    var from = add(monday(S.day), -49), cnt = {};
+    S.recs.forEach(function (r) { if (r.ex === ex && r.date >= from) { var k = vName(ex, r.v); cnt[k] = (cnt[k] || 0) + 1; } });
+    var vl = Object.keys(cnt).map(function (k) { return esc(k) + " " + cnt[k] + "回"; }).join("・");
+    return '<section class="card gx ec ' + e.el + '"><div class="gh"><span class="em">' + e.em + '</span><b>' + e.n + '</b><span class="lv">Lv.1</span></div>' +
+      tb + '<h4>週のセット数（8週）</h4>' + bars(ex) +
+      (vl ? '<div class="vl">この8週の動画：' + vl + '</div>' : '') + '</section>';
+  }
+  function bestStreak() {
+    var ds = {}; S.recs.forEach(function (r) { ds[r.date] = 1; });
+    var keys = Object.keys(ds).sort(), best = 0, run = 0, prev = null;
+    keys.forEach(function (d) { run = prev && add(prev, 1) === d ? run + 1 : 1; if (run > best) best = run; prev = d; });
+    return best;
+  }
+  function calendar() { // 直近6週（月曜はじまり）。月の1日に「12月」と出す
+    var start = add(monday(S.day), -35), last = add(monday(S.day), 6);
+    var h = '<div class="mcal">' + ["月", "火", "水", "木", "金", "土", "日"].map(function (w) { return '<span class="wd">' + w + '</span>'; }).join("");
+    for (var ds = start; ds <= last; ds = add(ds, 1)) {
+      var p = parse(ds), d = p.getDate(), rs = ds <= S.day ? recsOn(ds) : [], fut = ds > S.day;
+      h += '<span class="d' + (rs.length ? " on " + EX[rs[0].ex].el : "") + (ds === S.day ? " today" : "") + (fut ? " fut" : "") + (d === 1 ? " m1" : "") + '"' + (rs.length ? ' aria-label="' + label(ds) + ' ' + EX[rs[0].ex].n + ' ' + rs.length + 'セット"' : '') + '>' +
+        (d === 1 ? '<i class="mn">' + (p.getMonth() + 1) + '月</i>' : '') + d + (rs.length > 1 ? '<i class="s2">' + rs.length + '</i>' : '') + '</span>';
+    }
+    return h + '</div><div class="lg">' + ORDER.map(function (k) { return '<span><i style="background:' + { fire: "#ff7a59", water: "#4aa8ff", wood: "#3ecf84" }[EX[k].el] + '"></i>' + EX[k].n + '</span>'; }).join("") + '<span><i style="background:var(--acc)"></i>数字＝セット数</span></div>';
+  }
+  function growth() {
+    var cm = parse(S.day).getMonth() + 1;
+    var list = S.recs.filter(function (r) { return r.date <= S.day; }).slice(-10).reverse().map(function (r) {
+      return '<div class="rl"><b>' + label(r.date) + '</b><span>' + EX[r.ex].em + EX[r.ex].n + (r.round > 1 ? " " + r.round + "セット目" : "") + " " + faceOf(r.feel) + (r.v ? "・" + esc(vName(r.ex, r.v)) : "") + '</span></div>';
+    }).join("");
+    $("view").innerHTML = ORDER.map(growthCard).join("") +
+      '<section class="card"><h2>📷 体の写真（月1回・この端末の中だけ）</h2><div class="photos"><div><span>🖼️</span>先月</div><div><span>📷</span>' + cm + '月はまだ</div></div>' +
+      '<button class="btn sec2 block" data-act="soon" data-m="体の写真">今月の写真を撮る</button></section>' +
+      '<section class="card"><h2>カレンダー（直近6週）　<span style="font-weight:700">いちばん長く続いた：' + bestStreak() + '日</span></h2>' + calendar() + '</section>' +
+      '<section class="card"><h2>記録一覧（新しい順）</h2>' + list + '</section>';
   }
 
-  var TABS = [["home", "🏠", "ホーム"], ["growth", "📈", "成長"], ["box", "🥚", "BOX"], ["set", "⚙️", "設定"]];
+  // ---- BOX：バディが主役 ----
+  function box() {
+    var cnt = Object.keys(S.own).length, lv, o, h;
+    if (isTrainer()) {
+      h = '<section class="card lead"><div class="lp">' + leaderArt() + '</div><div class="li"><small>👑 リーダー</small><b>トレーナー</b><small>いつも横で見てくれている</small></div><div class="sy">「今日も来てくれてうれしい！」</div></section>';
+    } else {
+      var m = monById(S.leader); o = S.own[S.leader]; lv = monLv(o.exp);
+      var nx = lv >= 10 ? 0 : 12 * lv * lv - o.exp, a = 12 * (lv - 1) * (lv - 1), pct = lv >= 10 ? 100 : Math.round((o.exp - a) / (12 * lv * lv - a) * 100);
+      h = '<section class="card lead"><div class="lp">' + monArt(S.leader, { mood: "happy" }) + '</div><div class="li"><small>👑 リーダー</small><b>' + esc(monName(S.leader)) + '</b>' +
+        '<small>' + EM[m.el][0] + ' ' + EM[m.el][1] + '・' + RAR_NAME[m.r] + '　Lv.' + lv + (lv >= 10 ? "（MAX）" : "") + '</small><div class="gauge"><i style="width:' + pct + '%"></i></div>' +
+        '<small>' + (lv >= 10 ? "Lv.MAX！" : "あと " + nx + " EXP で Lv." + (lv + 1)) + '</small></div><div class="sy">「' + esc(m.t) + '」</div></section>';
+    }
+    var f = S.bf || "all";
+    h += '<section class="card"><h2>仲間　' + cnt + ' / ' + MONSTERS.length + '</h2><div class="bfil"><button class="chip sm" data-act="bf" data-v="all" aria-pressed="' + (f === "all") + '">すべて</button>' +
+      ATTRS.map(function (a) { return '<button class="chip sm" data-act="bf" data-v="' + a + '" aria-pressed="' + (f === a) + '" aria-label="' + EM[a][1] + '">' + EM[a][0] + '</button>'; }).join("") + '</div><div class="bgrid">';
+    if (f === "all") {
+      h += '<button class="mt' + (isTrainer() ? " leader" : "") + '" data-act="trainer" style="padding:0"><img src="../chara/home.webp" alt="トレーナー" style="width:100%;height:100%;object-fit:cover" loading="lazy"><span class="lv" style="bottom:2px;top:auto">トレーナー</span></button>';
+      h += '<button class="mt sr" data-act="soon" data-m="SRカード「シルバー」"><img src="../chara/card-silver.webp" alt="シルバー" loading="lazy"><span class="rr">SR</span></button>';
+    }
+    MONSTERS.forEach(function (mm) {
+      if (f !== "all" && mm.el !== f) return;
+      var oo = S.own[mm.id];
+      if (oo) h += '<button class="mt r' + mm.r + (S.leader === mm.id ? " leader" : "") + '" data-act="buddy" data-id="' + mm.id + '"><span class="lv">Lv.' + monLv(oo.exp) + '</span><div class="pic">' + monArt(mm.id) + '</div><span>' + esc(mm.n) + '</span><span class="el">' + EM[mm.el][0] + '</span></button>';
+      else h += '<button class="mt lock r' + mm.r + '" data-act="locked" aria-label="まだ仲間じゃない ' + RAR_NAME[mm.r] + '"><div class="pic">' + monArt(mm.id) + '</div><span>？？？</span><span class="el">' + EM[mm.el][0] + '</span></button>';
+    });
+    h += '</div><div class="howto">🐾 週のボス（5日目）を倒すと、まだいない子が1体仲間になる。だれが来るかはお楽しみ。<br>⬆️ 経験値は記録のたびにリーダーへ。中ボス（3日目）と📮手紙でも入る。</div></section>';
+    $("view").innerHTML = h;
+  }
+  function evoText(m) {
+    var times = ["1回", "2回", "3回"][m.r];
+    if (m.el === "light") return "Lv.MAX ＋ 種目のレベルアップ合計 " + times;
+    if (m.el === "dark") return "Lv.MAX ＋ 🌙満月 " + times;
+    return "Lv.MAX ＋ 自分の" + EM[m.el][2] + "のレベルを " + times + " 上げる";
+  }
+  function buddySheet(id) {
+    var m = monById(id), o = S.own[id], lv = monLv(o.exp), lead = S.leader === id;
+    sheet('<div class="bs"><div class="bp">' + monArt(id, { mood: "happy" }) + '</div><div><small>' + RAR_STAR[m.r] + ' ' + RAR_NAME[m.r] + '・' + EM[m.el][0] + EM[m.el][1] + '</small><h3>' + esc(m.n) + '</h3><small>Lv.' + lv + (lv >= 10 ? "（MAX）" : "") + '</small></div></div>' +
+      '<div class="small">' + esc(m.t) + '</div>' +
+      '<div class="evo"><b>進化（案）</b>：' + evoText(m) + '。体が強くなると、バディも強くなる（負荷の上げ方が決まったら入れる）。</div>' +
+      (lead ? '<button class="btn block" disabled>👑 いまのリーダー</button>' : '<button class="btn block" data-act="setLeader" data-id="' + id + '">リーダーにする</button>') +
+      '<button class="btn sec2 block" data-act="closeLayer">とじる</button>');
+  }
+
+  // ---- 設定 ----
+  function settings() {
+    var h = '<div class="secn">種目と動画（今日の番で選べる。前回の動画が最初に出る）</div>';
+    ORDER.forEach(function (ex) {
+      var e = EX[ex], vs = S.vids[ex];
+      h += '<section class="card xs ec ' + e.el + '"><div class="gh"><span class="em">' + e.em + '</span><b>' + e.n + '</b><span class="lv">動画 ' + vs.length + '本</span></div>' +
+        vs.map(function (v, i) {
+          return '<div class="vrow"><a class="vp" href="' + vurl(v) + '" target="_blank" rel="noopener" aria-label="' + esc(v.t) + 'を開く">▶</a><div class="vt"><b>' + esc(v.t) + '</b><small>' + [v.ch, v.min ? v.min + "分" : ""].filter(Boolean).map(esc).join("・") + '</small></div>' +
+            '<button class="vd" data-act="delv" data-ex="' + ex + '" data-i="' + i + '" aria-label="' + esc(v.t) + 'を消す">✕</button></div>';
+        }).join("") +
+        '<button class="addv" data-act="addv" data-ex="' + ex + '">＋ 動画を足す</button>' +
+        '<div class="lad"><b>形のはしご</b>　いまは Lv.1「' + e.step + '」<button class="linkb" data-act="soon" data-m="形のはしご（負荷の上げ方は保留中）">はしごを見る</button></div>' +
+        (ex === "glute" ? '<div class="lad"><b>重り</b>　アンクルウェイト 片足 約10kg（あとで確かめる）</div>' : '') +
+        '</section>';
+    });
+    var t = S.theme || "auto";
+    h += '<div class="secn">朝のきっかけ</div><section class="card"><div class="sr2">iPhone のショートカットで、毎朝このアプリを開く<button class="btn sec2" style="min-height:40px;font-size:14px" data-act="soon" data-m="ショートカットの手順">手順</button></div></section>' +
+      '<div class="secn">表示</div><section class="card"><div class="sr2">テーマ</div><div class="seg" role="group" aria-label="テーマ">' +
+      [["auto", "自動"], ["dark", "ダーク"], ["light", "ライト"]].map(function (x) { return '<button data-act="theme" data-v="' + x[0] + '" aria-pressed="' + (t === x[0]) + '">' + x[1] + '</button>'; }).join("") + '</div>' +
+      '<div class="sr2" style="margin-top:8px">効果音<button class="btn sec2" style="min-height:40px;font-size:14px" data-act="soon" data-m="効果音">オン</button></div></section>' +
+      '<div class="secn">データ（この端末の中だけ。サーバーには送らない）</div><section class="card">' +
+      '<div class="sr2">バックアップ<span>記録・種目・動画・力だめし</span></div><div class="row"><button class="btn sec2" style="flex:1" data-act="soon" data-m="バックアップの書き出し">書き出す</button><button class="btn sec2" style="flex:1" data-act="soon" data-m="バックアップの読み込み">読み込む</button></div>' +
+      '<div class="sr2" style="margin-top:10px">体の写真<span>バックアップには入れない。別に書き出す</span></div><button class="btn sec2 block" data-act="soon" data-m="写真の書き出し">写真を書き出す</button></section>' +
+      '<div class="secn">見本</div><section class="card"><div class="row"><button class="btn sec2" style="flex:1" data-act="next">次の日へ ▶</button><button class="btn sec2" style="flex:1" data-act="reset">最初から</button></div></section>';
+    $("view").innerHTML = h;
+  }
+  function ytId(u) {
+    var m = String(u || "").trim().match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : "";
+  }
+  function addSheet(ex) {
+    sheet('<h3>' + EX[ex].em + ' ' + EX[ex].n + 'の動画を足す</h3>' +
+      '<div class="fld" id="f-url">YouTube のリンク<input type="text" id="in-url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…"><div class="err">YouTube のリンク（youtube.com か youtu.be）を貼ってください</div><div class="hint">共有ボタンの「コピー」で取ったリンクでOK。名前は自動で入ります。</div></div>' +
+      '<div class="fld">名前（短く）<input type="text" id="in-name" maxlength="40" placeholder="例：地獄編"></div>' +
+      '<div class="fld">長さ（分・なくてもOK）<input type="number" id="in-min" inputmode="numeric" min="1" max="60"></div>' +
+      '<button class="btn block" data-act="savev" data-ex="' + ex + '">足す</button><button class="btn sec2 block" data-act="closeLayer">やめる</button>');
+    var inp = $("in-url");
+    inp.addEventListener("input", function () {
+      var id = ytId(inp.value); $("f-url").classList.remove("invalid");
+      if (!id || $("in-name").value) return;
+      // 名前の自動入力：YouTube に動画のリンクだけを問い合わせる（記録は送らない）
+      fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + id))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { if (j && j.title && !$("in-name").value) { $("in-name").value = j.title.replace(/【[^】]*】/g, "").trim().slice(0, 40); $("in-name").dataset.t = j.title; $("in-name").dataset.ch = j.author_name || ""; } })
+        .catch(function () { /* つながらないときは手で入れる */ });
+    });
+  }
+
+  var TABS = [["home", "🏠", "ホーム"], ["growth", "📈", "成長"], ["box", "🐾", "BOX"], ["set", "⚙️", "設定"]];
   function tabs() {
     var nav = $("tabs"), idx = 0;
     nav.innerHTML = TABS.map(function (t, i) { if (t[0] === tab) idx = i; return '<button role="tab" aria-selected="' + (t[0] === tab) + '" data-tab="' + t[0] + '"><span class="ti">' + t[1] + '</span>' + t[2] + '</button>'; }).join("");
@@ -290,10 +598,15 @@
   function render(anim, bumpXp) {
     header(bumpXp);
     tabs();
-    if (tab === "home") home(anim); else soon(tab);
+    if (tab === "home") home(anim); else if (tab === "growth") growth(); else if (tab === "box") box(); else settings();
   }
 
   function snack(t) { var s = $("snack"); s.textContent = t; s.classList.add("show"); clearTimeout(snack._t); snack._t = setTimeout(function () { s.classList.remove("show"); }, 2000); }
+  function sheet(html) { $("layer").innerHTML = '<div class="scrim" data-act="closeLayer"><div class="sheet" role="dialog" aria-modal="true">' + html + '</div></div>'; }
+  function closeLayer(cb) {
+    var sc = $("layer").firstChild; if (!sc) { if (cb) cb(); return; }
+    sc.classList.add("closing"); setTimeout(function () { $("layer").innerHTML = ""; if (cb) cb(); }, reduce ? 0 : 190);
+  }
 
   function confetti() {
     if (reduce) return;
@@ -305,43 +618,43 @@
   // ---- 記録 → 結果 ----
   function record(feel) {
     var ex = current(), first = !recsOn(S.day).length, round = roundsToday(ex) + 1, oldPct = Math.min(100, Math.round(S.xp / 10));
-    var gain = Math.round((10 + (first ? 30 : 0)) * (isWed() ? 1.5 : 1));
-    S.recs.push({ date: S.day, ex: ex, feel: feel, round: round });
-    S.opened = null; S.pick = null;
+    var vi = vIndex(ex), gain = 10 + (first ? 30 : 0), lgain = first ? 20 : 10;
+    S.recs.push({ date: S.day, ex: ex, feel: feel, round: round, v: S.vids[ex][vi].id });
+    S.vsel[ex] = vi; S.opened = null; S.pick = null;
     S.xp += gain;
     var rankUp = false;
     if (S.xp >= 1000) { S.xp -= 1000; S.rank++; rankUp = true; oldPct = 0; }
-    if (first) S.eggs++;
-    var n = weekDays().length, special = first && (n === 3 || n === 5);
-    if (special && n === 3) S.stones += 1;
-    if (special && n === 5) S.eggs++;
+    var n = weekDays().length, special = first && (n === 3 || n === 5), newb = null;
+    if (special && n === 3) lgain += 100;          // 中ボス：リーダーの経験値
+    if (special && n === 5) { newb = pickNew(); if (newb) { S.own[newb] = { exp: 0 }; S.newb = newb; } else lgain += 200; } // ボス：仲間がふえる
+    var lvUp = leaderExp(lgain);
     save();
-    showResult(ex, gain, first, n, special, rankUp, round, function () { render(first ? "floor" : null, oldPct); });
+    showResult({ ex: ex, gain: gain, lgain: isTrainer() ? 0 : lgain, lvUp: lvUp, first: first, n: n, special: special, rankUp: rankUp, round: round, newb: newb }, function () { render(first ? "floor" : null, oldPct); });
   }
 
-  function showResult(ex, gain, first, n, special, rankUp, round, done) {
-    var e = EX[ex], layer = $("layer");
-    var enemy = special ? ENEMIES[n === 5 ? 3 : 2] : ENEMIES[(n + 1) % 2];
-    var d0 = special ? 2.1 : (first ? .9 : .4);
+  function showResult(o, done) {
+    var e = EX[o.ex], layer = $("layer"), n = o.n;
+    var enemy = o.special ? ENEMIES[n === 5 ? 3 : 2] : ENEMIES[(n + 1) % 2];
+    var d0 = o.special ? 2.1 : (o.first ? .9 : .4);
     function dl(k) { return ' style="animation-delay:' + (d0 + k * .15).toFixed(2) + 's"'; }
-    var gains = '<span' + dl(0) + '>+' + gain + ' XP</span>' +
-      (first ? '<span' + dl(1) + '>' + eggArt("star") + ' 星卵</span>' : "") +
-      (rankUp ? '<span class="rankup"' + dl(2) + '>Rank UP!</span>' : "");
-    var closed = false;
-    function close() { if (closed) return; closed = true; clearTimeout(t); var sc = layer.firstChild; if (sc) { sc.classList.add("closing"); } setTimeout(function () { layer.innerHTML = ""; done(); }, reduce ? 0 : 180); }
-    var t;
-    if (!special) {
+    var gains = '<span' + dl(0) + '>+' + o.gain + ' XP</span>' +
+      (o.lgain ? '<span' + dl(1) + '><i class="mini">' + leaderArt("happy") + '</i>+' + o.lgain + (o.lvUp ? ' Lv UP!' : '') + '</span>' : "") +
+      (o.rankUp ? '<span class="rankup"' + dl(2) + '>Rank UP!</span>' : "");
+    var closed = false, t;
+    function close() { if (closed) return; closed = true; clearTimeout(t); var sc = layer.firstChild; if (sc) sc.classList.add("closing"); setTimeout(function () { layer.innerHTML = ""; done(); }, reduce ? 0 : 180); }
+    if (!o.special) {
       layer.innerHTML = '<div class="scrim center" data-act="skip"><div class="res">' +
-        (first ? '<div class="stage hit ko"><span class="name">' + n + 'F ' + enemy.n + '</span><div class="fx fx-' + e.el + '"></div><div class="enemy">' + enemyArt(enemy) + '</div><div class="dmg">' + e.em + '</div><div class="stamp" style="animation-delay:1.05s">撃破！</div></div>'
-          : '<div class="stage"><span class="name">' + round + 'セット目ボーナス</span><div class="enemy">' + monArt(LEADER, { mood: "happy" }) + '</div><div class="stamp" style="animation-delay:.35s">' + round + 'セット目！</div></div>') +
+        (o.first ? '<div class="stage hit ko"><span class="name">' + n + 'F ' + enemy.n + '</span><div class="fx fx-' + e.el + '"></div><div class="enemy">' + enemyArt(enemy) + '</div><div class="dmg">' + e.em + '</div><div class="stamp" style="animation-delay:1.05s">撃破！</div></div>'
+          : '<div class="stage"><span class="name">' + o.round + 'セット目ボーナス</span><div class="enemy">' + leaderArt("happy") + '</div><div class="stamp" style="animation-delay:.35s">' + o.round + 'セット目！</div></div>') +
         '<div class="gain">' + gains + '</div><div class="tap">タップで閉じる</div></div></div>';
-      t = setTimeout(close, reduce ? 1200 : (first ? 2100 : 1500));
+      t = setTimeout(close, reduce ? 1200 : (o.first ? 2100 : 1500));
     } else {
-      var boss = n === 5;
+      var boss = n === 5, nb = o.newb && monById(o.newb);
       layer.innerHTML = '<div class="scrim center" data-act="skip"><div class="res big">' +
         '<div class="stage hit" id="bstage"><span class="name">' + (boss ? "5F ボス" : "3F 中ボス") + '：' + enemy.n + '</span><div class="fx fx-' + e.el + '"></div><div class="enemy">' + enemyArt(enemy) + '</div><div class="dmg">' + e.em + e.em + '</div><div class="stamp" style="animation-delay:1.65s">K.O.!</div></div>' +
         '<h3>' + (boss ? "👑 ボス撃破！" : "👹 中ボス撃破！") + '</h3><div class="sub2">' + (boss ? "今週クリア。週5日やりきった！" : "今週3日目。最低ラインはクリア！") + '</div>' +
-        '<div class="gain">' + gains + (boss ? '<span' + dl(3) + '>' + eggArt("gold") + ' 金卵</span>' : '<span' + dl(3) + '>' + stoneSVG(16) + ' 石 +1</span>') + '</div>' +
+        '<div class="gain">' + gains + '</div>' +
+        (nb ? '<div class="join" style="animation-delay:2.6s"><div class="jp">' + monArt(nb.id, { mood: "happy" }) + '</div><div>' + esc(nb.n) + 'が<br>仲間になった！<small>' + EM[nb.el][0] + EM[nb.el][1] + '・' + RAR_NAME[nb.r] + '</small></div></div>' : '') +
         '<button class="btn gold block" data-act="skip">やったね！</button></div></div>';
       setTimeout(function () { var st = $("bstage"); if (st) st.classList.add("ko"); }, reduce ? 0 : 700);
       setTimeout(confetti, reduce ? 0 : 1700);
@@ -353,8 +666,10 @@
   document.addEventListener("click", function (ev) {
     var tb = ev.target.closest("[data-tab]");
     if (tb) { tab = tb.getAttribute("data-tab"); render(); $("view").scrollTop = 0; return; }
-    var b = ev.target.closest("[data-act]"); if (!b || b.closest("#layer")) return;
+    var b = ev.target.closest("[data-act]"); if (!b) return;
     var act = b.getAttribute("data-act");
+    if (act === "skip") return; // 結果の演出は、それ自身で閉じる
+    if (act === "closeLayer") { if (b.classList.contains("scrim") && ev.target !== b) return; closeLayer(); return; }
     if (act === "open") { // リンクはそのまま開く。戻ってきたら2ステップ目
       S.opened = { ex: current(), date: S.day }; save();
       setTimeout(function () { render(); }, 600);
@@ -363,6 +678,7 @@
     if (act === "novideo") { S.opened = { ex: current(), date: S.day }; save(); render(); return; }
     if (act === "undo") { S.opened = null; save(); render(); return; }
     if (act === "pick") { S.pick = b.getAttribute("data-ex"); save(); render(); return; }
+    if (act === "vsel") { S.vsel[current()] = +b.getAttribute("data-i"); save(); render(); return; }
     if (act === "again" || act === "againnv") { // 同じ種目をもう1セット
       var main = recsOn(S.day)[0].ex;
       S.opened = { ex: main, date: S.day, round: roundsToday(main) + 1 }; save();
@@ -370,13 +686,59 @@
       return;
     }
     if (act === "feel") { b.classList.add("pop"); record(+b.getAttribute("data-v")); return; }
+    if (act === "mail") {
+      var lm = add(monday(S.day), -7), days = 0, sets = 0;
+      for (var i = 0; i < 7; i++) { var rs = recsOn(add(lm, i)); if (rs.length) days++; sets += rs.length; }
+      var msg = days >= 5 ? "ボスまで倒して、5日やりきったね。" : days >= 3 ? "中ボス撃破。最低ラインはクリア！" : "やった日があった。それで十分。";
+      sheet('<div class="letter"><div class="ic">📮</div><h3>先週のふりかえり</h3><p>先週は <b>' + days + '日・' + sets + 'セット</b>。<br>' + msg + '<br>今週もこの調子で。</p><div class="from">— ' + esc(leaderName()) + ' より</div></div>' +
+        '<button class="btn gold block" data-act="mailOk">受け取る' + (isTrainer() ? "" : "（リーダーに経験値 +50）") + '</button>');
+      return;
+    }
+    if (act === "mailOk") { var up = leaderExp(50); S.mail = 0; save(); closeLayer(function () { render(); snack(isTrainer() ? "手紙を受け取りました" : leaderName() + "に経験値 +50" + (up ? "　Lv UP!" : "")); }); return; }
+    if (act === "newb") { var id = S.newb; S.newb = null; save(); tab = "box"; render(); $("view").scrollTop = 0; buddySheet(id); return; }
+    if (act === "bf") { S.bf = b.getAttribute("data-v"); save(); render(); return; }
+    if (act === "buddy") { buddySheet(b.getAttribute("data-id")); return; }
+    if (act === "trainer") {
+      sheet('<div class="bs"><div class="bp"><img src="../chara/home.webp" alt=""></div><div><small>トレーナー</small><h3>トレーナー</h3><small>いつも横で見てくれている</small></div></div>' +
+        (isTrainer() ? '<button class="btn block" disabled>👑 いまのリーダー</button>' : '<button class="btn block" data-act="setLeader" data-id="trainer">リーダーにする</button>') +
+        '<button class="btn sec2 block" data-act="closeLayer">とじる</button>');
+      return;
+    }
+    if (act === "setLeader") { S.leader = b.getAttribute("data-id"); save(); closeLayer(function () { render(); snack(leaderName() + "がリーダーになりました"); }); return; }
+    if (act === "locked") { snack("まだ仲間じゃない。週のボスを倒すと来るかも"); return; }
+    if (act === "bar") { snack(b.getAttribute("data-m")); return; }
+    if (act === "theme") { S.theme = b.getAttribute("data-v"); save(); theme(); render(); return; }
+    if (act === "addv") { addSheet(b.getAttribute("data-ex")); return; }
+    if (act === "savev") {
+      var ex = b.getAttribute("data-ex"), vid = ytId($("in-url").value), nm = $("in-name");
+      if (!vid) { $("f-url").classList.add("invalid"); $("in-url").focus(); return; }
+      if (S.vids[ex].some(function (x) { return x.id === vid; })) { snack("その動画はもう入っています"); return; }
+      var name = nm.value.trim() || "動画" + (S.vids[ex].length + 1), mins = parseInt($("in-min").value, 10);
+      S.vids[ex].push({ id: vid, t: nm.dataset.t && nm.value.trim() === nm.dataset.t.replace(/【[^】]*】/g, "").trim().slice(0, 40) ? nm.dataset.t : name, s: name.slice(0, 8), ch: nm.dataset.ch || "", min: mins > 0 ? mins : 0 });
+      save(); closeLayer(function () { render(); snack(EX[ex].n + "に「" + name + "」を足しました"); });
+      return;
+    }
+    if (act === "delv") {
+      var ex2 = b.getAttribute("data-ex"), k = +b.getAttribute("data-i"), vs = S.vids[ex2];
+      if (vs.length <= 1) { snack("最後の1本は消せません（先に別の動画を足す）"); return; }
+      if (!window.confirm("「" + vs[k].t + "」を消しますか？（これまでの記録は消えません）")) return;
+      vs.splice(k, 1); if ((S.vsel[ex2] || 0) >= vs.length) S.vsel[ex2] = 0; save(); render(); return;
+    }
     if (act === "soon") { snack(b.getAttribute("data-m") + "は、見本では開きません"); return; }
-    if (act === "next") { S.day = add(S.day, 1); S.opened = null; S.pick = null; S.mail = 0; save(); render(); $("view").scrollTop = 0; snack(label(S.day) + "になりました"); return; }
-    if (act === "reset") { S = fresh(); save(); render(); $("view").scrollTop = 0; snack("最初からにしました"); return; }
+    if (act === "next") {
+      S.day = add(S.day, 1); S.opened = null; S.pick = null;
+      if (parse(S.day).getDay() === 1) { // 月曜：先週やった日があれば、ふりかえりの手紙が届く
+        var lw = add(S.day, -7), any = false;
+        for (var j = 0; j < 7; j++) if (recsOn(add(lw, j)).length) any = true;
+        if (any) S.mail = 1;
+      }
+      save(); tab = "home"; render(); $("view").scrollTop = 0; snack(label(S.day) + "になりました"); return;
+    }
+    if (act === "reset") { S = fresh(); save(); theme(); tab = "home"; render(); $("view").scrollTop = 0; snack("最初からにしました"); return; }
   });
   // YouTube から戻ったとき（読み込み直さずに戻る場合）にも2ステップ目を出す
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { load(); if (tab === "home" && !$("layer").firstChild) render(); } });
-  window.addEventListener("pageshow", function () { load(); render(); });
+  window.addEventListener("pageshow", function () { load(); if (!$("layer").firstChild) render(); });
 
   load();
   render();
