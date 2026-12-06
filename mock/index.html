@@ -59,8 +59,9 @@
 .today.done{text-align:center}
 .today.done .big{font-size:22px;font-weight:900;margin:4px 0}
 .today.done .got{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;font-weight:800;font-size:13px;color:var(--sub)}
-.today.done .more{display:flex;gap:8px;justify-content:center;margin-top:12px}
-.today.done .more button{flex:1;max-width:150px}
+.today.done .again{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.today.done .again .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;font-size:16px;text-decoration:none;width:100%}
+.today .lv.r2{background:var(--acc);color:var(--acc-fg)}
 
 /* ---- 力だめしの帯 ---- */
 .test{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:2px solid #e0456a;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,#e0456a 18%,var(--card)),var(--card));box-shadow:0 3px 0 #7d1530;padding:6px 12px;margin-bottom:12px;font-weight:800;font-size:14px}
@@ -184,7 +185,8 @@
   function moonDays() { var n = 0; for (var i = 0; i < 15; i++) if (recsOn(add(S.day, -i)).length) n++; return n; }
   function moonIcon(n) { return n >= 15 ? "🌕" : n >= 11 ? "🌔" : n >= 7 ? "🌓" : n >= 3 ? "🌒" : "🌑"; }
   function isWed() { return parse(S.day).getDay() === 3; }
-  function current() { return S.pick || turn(); }
+  function current() { return (S.opened && S.opened.ex) || S.pick || turn(); }
+  function roundsToday(ex) { return recsOn(S.day).filter(function (r) { return r.ex === ex; }).length; }
 
   // ---- 描画 ----
   var $ = function (id) { return document.getElementById(id); };
@@ -203,7 +205,7 @@
 
   function sayText(ex, state) {
     var e = EX[ex];
-    if (state === "done") return "えらい！ 今日はクリア。また明日ね";
+    if (state === "done") { var k = roundsToday(recsOn(S.day)[0].ex); return k >= 2 ? k + "周も！ すごい。また明日ね" : "えらい！ 今日はクリア。また明日ね"; }
     if (state === "back") return "おかえり！ どうだった？";
     return "今日は" + e.em + e.n + "の番！" + (isWed() ? " 水曜ブーストでXP1.5倍" : "");
   }
@@ -211,20 +213,21 @@
   function todayCard(ex, state) {
     var e = EX[ex];
     if (state === "done") {
-      var rs = recsOn(S.day), last = rs[rs.length - 1], f = FACES.filter(function (x) { return x[2] === last.feel; })[0];
-      var left = ORDER.filter(function (k) { return !rs.some(function (r) { return r.ex === k; }); });
-      return '<section class="today done ' + EX[last.ex].el + '">' +
-        '<div class="lab">今日の番</div>' +
+      var rs = recsOn(S.day), main = rs[0].ex, mine = rs.filter(function (r) { return r.ex === main; }), me = EX[main];
+      function face(v) { return FACES.filter(function (x) { return x[2] === v; })[0][0]; }
+      return '<section class="today done ' + me.el + '">' +
+        '<div class="lab">今日の番<span class="lv">' + me.em + " " + me.n + '</span></div>' +
         '<div class="big">今日はクリア！</div>' +
-        '<div class="got">' + rs.map(function (r) { var ff = FACES.filter(function (x) { return x[2] === r.feel; })[0]; return EX[r.ex].em + EX[r.ex].n + " " + ff[0]; }).join("　") + '</div>' +
-        (left.length ? '<div class="small" style="margin-top:12px">もう1種目やる？</div><div class="more">' +
-          left.map(function (k) { return '<button class="btn sec2" data-act="more" data-ex="' + k + '">' + EX[k].em + " " + EX[k].n + '</button>'; }).join("") + '</div>' : '<div class="small" style="margin-top:10px">3種目ぜんぶ！ すごい</div>') +
+        '<div class="got">' + mine.map(function (r, i) { return (i ? (i + 1) + "周目 " : "") + face(r.feel); }).join("　→　") + '</div>' +
+        '<div class="again"><div class="small" style="margin-bottom:8px">余力があれば、もう1周？（やらなくてOK）</div>' +
+        '<a class="btn sec2" data-act="again" href="' + me.url + '" target="_blank" rel="noopener">▶ もう1周（' + (mine.length + 1) + '周目）</a>' +
+        '<button class="linkb" data-act="againnv">動画なしで記録</button></div>' +
         '</section>';
     }
     if (state === "back") {
       return '<section class="today ' + e.el + '">' +
-        '<div class="lab">今日の番<span class="lv">' + e.em + " " + e.n + '</span></div>' +
-        '<h3>おつかれ！ きつさは？</h3>' +
+        '<div class="lab">今日の番<span class="lv' + (S.opened.round > 1 ? " r2" : "") + '">' + e.em + " " + e.n + (S.opened.round > 1 ? "・" + S.opened.round + "周目" : "") + '</span></div>' +
+        '<h3>' + (S.opened.round > 1 ? S.opened.round + "周目 " : "") + 'おつかれ！ きつさは？</h3>' +
         '<div class="faces">' + FACES.map(function (f) { return '<button class="f' + f[2] + '" data-act="feel" data-v="' + f[2] + '" aria-label="' + f[1] + '"><i>' + f[0] + '</i><span>' + f[1] + '</span></button>'; }).join("") + '</div>' +
         '<button class="linkb back" data-act="undo">まだやってない（戻る）</button>' +
         '</section>';
@@ -242,7 +245,7 @@
 
   function home(anim) {
     var ex = current(), todayRecs = recsOn(S.day);
-    var state = S.opened && S.opened.date === S.day ? "back" : (todayRecs.length && !S.pick ? "done" : "step1");
+    var state = S.opened && S.opened.date === S.day ? "back" : (todayRecs.length ? "done" : "step1");
     var said = sayText(ex, state);
     var wk = weekDays(), n = wk.length, mn = moonDays();
     var wtxt = n >= 5 ? "ボス撃破！ 今週クリア" : n >= 3 ? "中ボス撃破！ あと" + (5 - n) + "日でボス" : "あと" + (3 - n) + "日で中ボス";
@@ -298,9 +301,9 @@
 
   // ---- 記録 → 結果 ----
   function record(feel) {
-    var ex = current(), first = !recsOn(S.day).length, oldPct = Math.min(100, Math.round(S.xp / 10));
+    var ex = current(), first = !recsOn(S.day).length, round = roundsToday(ex) + 1, oldPct = Math.min(100, Math.round(S.xp / 10));
     var gain = Math.round((10 + (first ? 30 : 0)) * (isWed() ? 1.5 : 1));
-    S.recs.push({ date: S.day, ex: ex, feel: feel });
+    S.recs.push({ date: S.day, ex: ex, feel: feel, round: round });
     S.opened = null; S.pick = null;
     S.xp += gain;
     var rankUp = false;
@@ -310,13 +313,13 @@
     if (special && n === 3) S.stones += 1;
     if (special && n === 5) S.eggs++;
     save();
-    showResult(ex, gain, first, n, special, rankUp, function () { render(first ? "floor" : null, oldPct); });
+    showResult(ex, gain, first, n, special, rankUp, round, function () { render(first ? "floor" : null, oldPct); });
   }
 
-  function showResult(ex, gain, first, n, special, rankUp, done) {
+  function showResult(ex, gain, first, n, special, rankUp, round, done) {
     var e = EX[ex], layer = $("layer");
     var enemy = special ? ENEMIES[n === 5 ? 3 : 2] : ENEMIES[(n + 1) % 2];
-    var d0 = special ? 2.1 : .9;
+    var d0 = special ? 2.1 : (first ? .9 : .4);
     function dl(k) { return ' style="animation-delay:' + (d0 + k * .15).toFixed(2) + 's"'; }
     var gains = '<span' + dl(0) + '>+' + gain + ' XP</span>' +
       (first ? '<span' + dl(1) + '>' + eggArt("star") + ' 星卵</span>' : "") +
@@ -327,7 +330,7 @@
     if (!special) {
       layer.innerHTML = '<div class="scrim center" data-act="skip"><div class="res">' +
         (first ? '<div class="stage hit ko"><span class="name">' + n + 'F ' + enemy.n + '</span><div class="fx fx-' + e.el + '"></div><div class="enemy">' + enemyArt(enemy) + '</div><div class="dmg">' + e.em + '</div><div class="stamp" style="animation-delay:1.05s">撃破！</div></div>'
-          : '<div class="stage"><span class="name">もう1種目ボーナス</span><div class="enemy">' + monArt(LEADER, { mood: "happy" }) + '</div></div>') +
+          : '<div class="stage"><span class="name">' + round + '周目ボーナス</span><div class="enemy">' + monArt(LEADER, { mood: "happy" }) + '</div><div class="stamp" style="animation-delay:.35s">' + round + '周目！</div></div>') +
         '<div class="gain">' + gains + '</div><div class="tap">タップで閉じる</div></div></div>';
       t = setTimeout(close, reduce ? 1200 : (first ? 2100 : 1500));
     } else {
@@ -357,7 +360,12 @@
     if (act === "novideo") { S.opened = { ex: current(), date: S.day }; save(); render(); return; }
     if (act === "undo") { S.opened = null; save(); render(); return; }
     if (act === "pick") { S.pick = b.getAttribute("data-ex"); save(); render(); return; }
-    if (act === "more") { S.pick = b.getAttribute("data-ex"); save(); render(); return; }
+    if (act === "again" || act === "againnv") { // 同じ種目をもう1周
+      var main = recsOn(S.day)[0].ex;
+      S.opened = { ex: main, date: S.day, round: roundsToday(main) + 1 }; save();
+      if (act === "again") setTimeout(function () { render(); }, 600); else render();
+      return;
+    }
     if (act === "feel") { b.classList.add("pop"); record(+b.getAttribute("data-v")); return; }
     if (act === "soon") { snack(b.getAttribute("data-m") + "は、見本では開きません"); return; }
     if (act === "next") { S.day = add(S.day, 1); S.opened = null; S.pick = null; S.mail = 0; save(); render(); $("view").scrollTop = 0; snack(label(S.day) + "になりました"); return; }
