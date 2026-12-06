@@ -240,7 +240,7 @@
 (function () {
   "use strict";
   var KEY = "burnup-mock-v1"; // 今のアプリのキー（fitness-app-v1）とは別
-  var VER = 2;               // 見本の形を変えたら上げる（古い見本データは作り直す）
+  var VER = 3;               // 見本の形を変えたら上げる（古い見本データは作り直す）
   var EX = {
     push:  { n: "腕立て", em: "🔥", el: "fire",  step: "動画どおり。止まってもOK", test: ["ふつうの腕立て（止まるまで）", "回"] },
     abs:   { n: "腹筋",   em: "💧", el: "water", step: "動画どおり。止まってもOK", test: ["プランク", "秒"] },
@@ -294,9 +294,6 @@
     var s = { ver: VER, day: wed, recs: recs, tests: tests, opened: null, pick: null, xp: 900, rank: 12, mail: 1, newb: null,
       vids: JSON.parse(JSON.stringify(VIDS0)), vsel: {}, leader: "c01", bf: "all", theme: "auto",
       own: { c01: { exp: 420 }, c02: { exp: 300 }, c03: { exp: 260 }, c05: { exp: 120 }, c06: { exp: 70 }, c09: { exp: 150 }, c12: { exp: 40 } } };
-    ORDER.forEach(function (ex) { // 前回使った動画を覚えておく
-      recs.forEach(function (r) { if (r.ex === ex) s.vsel[ex] = Math.max(0, s.vids[ex].map(function (x) { return x.id; }).indexOf(r.v)); });
-    });
     return s;
   }
   var S;
@@ -321,7 +318,13 @@
   function moonIcon(n) { return n >= 15 ? "🌕" : n >= 11 ? "🌔" : n >= 7 ? "🌓" : n >= 3 ? "🌒" : "🌑"; }
   function current() { return (S.opened && S.opened.ex) || S.pick || turn(); }
   function roundsToday(ex) { return recsOn(S.day).filter(function (r) { return r.ex === ex; }).length; }
-  function vIndex(ex) { var i = S.vsel[ex] || 0; return i < S.vids[ex].length ? i : 0; }
+  function vIndex(ex) { // 今日選んだ動画。まだなら、いちばん前に使った動画（飽きないように、前回と違うほう）
+    var vs = S.vids[ex], c = S.vsel[ex];
+    if (c && c.d === S.day && c.i < vs.length) return c.i;
+    var best = 0, bd = "9999";
+    vs.forEach(function (v, i) { var l = "0000"; S.recs.forEach(function (r) { if (r.ex === ex && r.v === v.id && r.date > l) l = r.date; }); if (l < bd) { bd = l; best = i; } });
+    return best;
+  }
   function vName(ex, id) { var v = S.vids[ex].filter(function (x) { return x.id === id; })[0]; return v ? (v.s || v.t) : "消した動画"; }
   function faceOf(v) { var f = FACES.filter(function (x) { return x[2] === v; })[0]; return f ? f[0] : "・"; }
 
@@ -542,7 +545,7 @@
 
   // ---- 設定 ----
   function settings() {
-    var h = '<div class="secn">種目と動画（今日の番で選べる。前回の動画が最初に出る）</div>';
+    var h = '<div class="secn">種目と動画（今日の番で気分で選べる。前回と違う動画が最初に出る）</div>';
     ORDER.forEach(function (ex) {
       var e = EX[ex], vs = S.vids[ex];
       h += '<section class="card xs ec ' + e.el + '"><div class="gh"><span class="em">' + e.em + '</span><b>' + e.n + '</b><span class="lv">動画 ' + vs.length + '本</span></div>' +
@@ -620,7 +623,7 @@
     var ex = current(), first = !recsOn(S.day).length, round = roundsToday(ex) + 1, oldPct = Math.min(100, Math.round(S.xp / 10));
     var vi = vIndex(ex), gain = 10 + (first ? 30 : 0), lgain = first ? 20 : 10;
     S.recs.push({ date: S.day, ex: ex, feel: feel, round: round, v: S.vids[ex][vi].id });
-    S.vsel[ex] = vi; S.opened = null; S.pick = null;
+    S.vsel[ex] = { d: S.day, i: vi }; S.opened = null; S.pick = null;
     S.xp += gain;
     var rankUp = false;
     if (S.xp >= 1000) { S.xp -= 1000; S.rank++; rankUp = true; oldPct = 0; }
@@ -678,7 +681,7 @@
     if (act === "novideo") { S.opened = { ex: current(), date: S.day }; save(); render(); return; }
     if (act === "undo") { S.opened = null; save(); render(); return; }
     if (act === "pick") { S.pick = b.getAttribute("data-ex"); save(); render(); return; }
-    if (act === "vsel") { S.vsel[current()] = +b.getAttribute("data-i"); save(); render(); return; }
+    if (act === "vsel") { S.vsel[current()] = { d: S.day, i: +b.getAttribute("data-i") }; save(); render(); return; }
     if (act === "again" || act === "againnv") { // 同じ種目をもう1セット
       var main = recsOn(S.day)[0].ex;
       S.opened = { ex: main, date: S.day, round: roundsToday(main) + 1 }; save();
@@ -722,7 +725,7 @@
       var ex2 = b.getAttribute("data-ex"), k = +b.getAttribute("data-i"), vs = S.vids[ex2];
       if (vs.length <= 1) { snack("最後の1本は消せません（先に別の動画を足す）"); return; }
       if (!window.confirm("「" + vs[k].t + "」を消しますか？（これまでの記録は消えません）")) return;
-      vs.splice(k, 1); if ((S.vsel[ex2] || 0) >= vs.length) S.vsel[ex2] = 0; save(); render(); return;
+      vs.splice(k, 1); delete S.vsel[ex2]; save(); render(); return;
     }
     if (act === "soon") { snack(b.getAttribute("data-m") + "は、見本では開きません"); return; }
     if (act === "next") {
