@@ -23,6 +23,89 @@ function fmtJP(s) { var d = parse(s); return d.getFullYear() + "/" + pad(d.getMo
 function md(s) { var d = parse(s); return (d.getMonth() + 1) + "/" + d.getDate() }
 function isWed(s) { return parse(s).getDay() === 3 }
 
+// ---------- 3種目（今日の番） ----------
+// 記録の exercise 名は今までと同じ（腕立て／腹筋／お尻のピラティス）。画面の名前だけ短くする。
+var EXK = {
+  push:  { n: "腕立て", rec: "腕立て", em: "🔥", el: "fire",  test: ["ふつうの腕立て（止まるまで）", "回"] },
+  abs:   { n: "腹筋",   rec: "腹筋",   em: "💧", el: "water", test: ["プランク", "秒"] },
+  glute: { n: "お尻",   rec: "お尻のピラティス", em: "🌱", el: "wood", test: ["片足ヒップリフト（左右の少ないほう）", "回"] }
+};
+var EXORDER = ["push", "abs", "glute"];
+function exKeyOf(name) {
+  if (/腕立て|プッシュ/.test(name)) return "push";
+  if (/腹筋|プランク|クランチ/.test(name)) return "abs";
+  if (/お尻|ピラティス|ヒップ/.test(name)) return "glute";
+  return null;
+}
+var VIDS0 = {
+  push: [
+    { id: "sfNwsNq4ycM", t: "たった2分・キツすぎる大胸筋", s: "キツすぎる", ch: "まめたまの筋トレ日記", min: 2, step: "動画どおり。止まってもOK" },
+    { id: "F11ExFESfck", t: "大胸筋 3分間の最強腕立て伏せ【地獄編】", s: "地獄編", ch: "クライムライフ", min: 3 }
+  ],
+  abs: [
+    { id: "7E-JAyzbj7o", t: "4分で限界突破腹筋", s: "限界突破", ch: "まめたまの筋トレ日記", min: 4 },
+    { id: "Cqk-tF55ct0", t: "1日3分 最強に効く腹筋【地獄編】", s: "地獄編", ch: "クライムライフ", min: 3 }
+  ],
+  glute: [
+    { id: "ZBZw0stRF1k", t: "3分集中！お尻ピラダンス", s: "ピラダンス", ch: "", min: 3 }
+  ]
+};
+var STEP0 = { push: "動画どおり。止まってもOK", abs: "動画どおり。止まってもOK", glute: "動画どおり（アンクルウェイトつき）" };
+function cleanVid(v) {
+  if (!v || typeof v.id !== "string" || !/^[A-Za-z0-9_-]{11}$/.test(v.id)) return null;
+  return { id: v.id, t: String(v.t || "動画").slice(0, 80), s: String(v.s || v.t || "動画").slice(0, 12), ch: String(v.ch || "").slice(0, 40), min: Math.max(0, Math.min(60, Math.floor(+v.min || 0))) };
+}
+function normMenus(d) {
+  if (!d.menus || typeof d.menus !== "object") d.menus = {};
+  EXORDER.forEach(function (k) {
+    var o = d.menus[k];
+    if (!o || typeof o !== "object") o = d.menus[k] = {};
+    o.videos = Array.isArray(o.videos) ? o.videos.map(cleanVid).filter(Boolean) : [];
+    if (!o.videos.length) o.videos = VIDS0[k].map(cleanVid);
+    o.lv = Math.max(1, Math.floor(+o.lv || 1));
+    o.step = typeof o.step === "string" && o.step ? o.step.slice(0, 60) : STEP0[k];
+    if (k === "glute" && typeof o.weight !== "string") o.weight = "アンクルウェイト 片足 約10kg（あとで確かめる）";
+  });
+}
+function ytId(u) {
+  var m = String(u || "").trim().match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : "";
+}
+function ytUrl(id) { return "https://www.youtube.com/watch?v=" + id }
+function exLast(k) { var l = ""; state.records.forEach(function (r) { if (exKeyOf(r.exercise) === k && r.date > l) l = r.date }); return l }
+function turnEx() { // 3種目のうち、いちばん前にやったもの
+  var best = EXORDER[0], bd = "9999";
+  EXORDER.forEach(function (k) { var l = exLast(k) || "0000"; if (l < bd) { bd = l; best = k } });
+  return best;
+}
+function recsOn(d) { return state.records.filter(function (r) { return r.date === d }) }
+function roundsOn(d, k) { return recsOn(d).filter(function (r) { return exKeyOf(r.exercise) === k }).length }
+function defaultVid(k) { // いちばん前に使った動画（飽きないように、前回と違うほう）
+  var vs = state.menus[k].videos, best = 0, bd = "9999";
+  vs.forEach(function (v, i) { var l = "0000"; state.records.forEach(function (r) { if (r.v === v.id && r.date > l) l = r.date }); if (l < bd) { bd = l; best = i } });
+  return best;
+}
+function moonDays(t) { var ds = daysSet(state.records), n = 0; for (var i = 0; i < 15; i++) if (ds[addDays(t, -i)]) n++; return n }
+function moonIcon(n) { return n >= 15 ? "🌕" : n >= 11 ? "🌔" : n >= 7 ? "🌓" : n >= 3 ? "🌒" : "🌑" }
+function weekFloors(t) { // 今週やった日（その日の最初の記録の種目）
+  var ws = weekStart(t), out = [];
+  for (var i = 0; i < 7; i++) { var d = addDays(ws, i); if (d > t) break; var rs = recsOn(d); if (rs.length) out.push(exKeyOf(rs[0].exercise) || "other") }
+  return out;
+}
+function leaderExp(n) { // 経験値はリーダーにだけ入る（トレーナーは育たない）
+  var id = state.mon.leader, o = state.mon.owned[id];
+  if (id === "trainer" || !o || !monById(id) || !(n > 0)) return null;
+  var lv0 = monLv(o.exp); o.exp += n; return { id: id, add: n, lvUp: monLv(o.exp) > lv0, lv: monLv(o.exp) };
+}
+function pickNewBuddy() { // まだ仲間にいない子から（コモンが来やすい）
+  var pool = [];
+  MONSTERS.forEach(function (m) { if (!state.mon.owned[m.id]) for (var i = 0; i < [6, 3, 1][m.r]; i++) pool.push(m.id) });
+  return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+}
+function addTest(k, v, date) {
+  state.tests.push({ date: date || today(), ex: k, v: +v }); save();
+}
+
 // ---------- state ----------
 var state = null;
 function validRec(r) {
@@ -33,6 +116,9 @@ function initState() {
   var raw = null, d = null;
   try { raw = localStorage.getItem(KEY) } catch (e) {}
   if (raw) { try { d = JSON.parse(raw); if (!(d && Array.isArray(d.records))) d = null } catch (e) { d = null } }
+  if (raw && d && d.records.length) { // 新しい画面にした日、念のため元のデータを別のキーに1回だけ写しておく
+    try { if (!localStorage.getItem(KEY + "-before-v2")) localStorage.setItem(KEY + "-before-v2", raw) } catch (e) {}
+  }
   state = d || { records: [] };
   normState();
   save();
@@ -61,6 +147,12 @@ function normState() {
   if ([30, 60, 90].indexOf(+st.timerSec) < 0) st.timerSec = 60;
   if (st.mode !== "quick" && st.mode !== "sets") st.mode = "quick";
   if (!m.migrated) migrate();
+  if (!m.mid3 || typeof m.mid3 !== "object") m.mid3 = {};
+  if (!m.boss5 || typeof m.boss5 !== "object") m.boss5 = {};
+  if (!m.v2since) m.v2since = today(); // v2 画面（5フロア・仲間はボスで）を使い始めた日。過去の週にさかのぼってごほうびは出さない
+  normMenus(d);
+  if (!Array.isArray(d.tests)) d.tests = [];
+  d.tests = d.tests.filter(function (t) { return t && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && EXK[t.ex] && +t.v > 0 });
   normMail(m);
   d.schema = SCHEMA;
 }
@@ -389,92 +481,41 @@ function setsSummary(sets) {
 }
 function recMinStr(r) { return r.minutes ? r.minutes + "分" : "時間不明" }
 
-// input: {date, exercise, minutes, feeling, mode, sets}
+// input: {date, exercise, minutes, feeling, mode, sets, round, v}
+// v2 のルール：XPの式は今までどおり（倍率なし）。経験値はリーダーにだけ（その日最初 +20、2セット目から +10）。
+// 週の3日目に中ボス（リーダー +100）、5日目にボス（まだいない子が1体仲間に。全員そろっていたらリーダー +200）。
 function recordWorkout(input) {
   var d = state, m = d.mon, date = input.date || today();
-  var before = tiersNow(ctx()), lvBefore = levelInfo(computeXP(d.records)).lv, maxBefore = maxWeekDays(d.records);
-  var wasMission = weekDays(d.records, weekStart(date)) >= 3;
+  var lvBefore = levelInfo(computeXP(d.records)).lv;
   var firstToday = !d.records.some(function (x) { return x.date === date });
   var lb = (firstToday && date === today()) ? lastBefore(d.records, date) : null, isBack = !!lb && lb.gap >= 3;
-  var prevBest = 0, hadPrev = false;
-  d.records.forEach(function (x) { if (x.exercise === input.exercise && x.minutes > 0) { hadPrev = true; prevBest = Math.max(prevBest, x.minutes) } });
   var rec = { id: "r" + Date.now() + Math.floor(Math.random() * 1000), date: date, exercise: input.exercise, minutes: input.minutes || null, feeling: input.feeling || null, note: "" };
   if (input.mode === "sets" && Array.isArray(input.sets) && input.sets.length) {
     rec.mode = "sets";
     rec.sets = input.sets.map(function (s) { return { kg: +s.kg || 0, reps: +s.reps || 0 } });
   }
-  var attr = attrOfRec(rec);
-  var wedMul = isWed(date) ? 1.5 : 1, lb2 = leaderBonus(attr, rec.feeling, isBack);
-  var mul = Math.round(wedMul * (1 + lb2) * 100) / 100;
-  if (mul !== 1) rec.xpMul = mul;
+  if (input.round > 0) rec.round = Math.floor(input.round);
+  if (typeof input.v === "string" && input.v) rec.v = input.v;
+  var k = exKeyOf(rec.exercise);
+  if (k) rec.lv = d.menus[k].lv;
   d.records.push(rec);
 
-  var res = { rec: rec, attr: attr, firstToday: firstToday, isBack: isBack, lines: [], eggs: [], stones: 0, mulWed: isWed(date), leaderBonus: lb2, mul: mul };
+  var res = { rec: rec, k: k, attr: attrOfName(rec.exercise), firstToday: firstToday, isBack: isBack };
   res.gain = recXP(rec, firstToday);
   res.lvAfter = levelInfo(computeXP(d.records)).lv; res.levelUp = res.lvAfter > lvBefore;
-  var dg = dungeon(weekStart(date) === weekStart(today()) ? today() : date);
-  res.floorsCleared = Math.min(3, weekDays(d.records, weekStart(date)));
-  res.newFloor = firstToday ? res.floorsCleared : 0;
-  var ws = weekStart(date);
-  res.dungeon = { ws: ws, boss: bossFor(ws), floors: [ENEMIES[0], ENEMIES[1], bossFor(ws)] };
-
-  // 卵・バーンストーン（その日の最初の記録のみ）
-  if (firstToday && !m.eggDays[date]) {
-    m.eggDays[date] = 1; m.stones += 1; res.stones += 1;
-    var kind = "star";
-    if (res.mulWed && Math.random() < .3) kind = "gold"; // 水曜はレア卵率UP
-    m.eggs[kind]++; res.eggs.push(kind);
-  }
-  // ボス撃破（その週の3日目）
-  var nowMission = weekDays(d.records, ws) >= 3;
-  if (nowMission && !m.bossWeeks[ws]) {
-    m.bossWeeks[ws] = 1; m.eggs.gold++; res.eggs.push("gold"); m.stones += 3; res.stones += 3; res.bossDefeated = true;
-  }
-  res.mission = nowMission && !wasMission;
-
-  // モンスターEXP（同属性の所持バディ全員＋リーダー）
-  var g = 8 + Math.min(rec.minutes || 0, 10) * 2 + (rec.feeling || 0);
-  res.monGains = [];
-  Object.keys(m.owned).forEach(function (id) {
-    var mon = monById(id); if (!mon) return;
-    var add = (mon.el === attr) ? g : (id === m.leader ? Math.round(g / 2) : 0);
-    if (!add) return;
-    var o = m.owned[id], lv0 = monLv(o.exp); o.exp += add;
-    res.monGains.push({ id: id, add: add, lvUp: monLv(o.exp) > lv0, lv: monLv(o.exp) });
-  });
-
-  // バッジのランクアップ
-  var cx = ctx(), after = tiersNow(cx); res.tierUps = [];
-  BADGES.forEach(function (b) {
-    var was = Math.max(before[b.id] || 0, m.badgeTier[b.id] || 0), now = after[b.id];
-    if (now > was) {
-      for (var t = was + 1; t <= now; t++) {
-        res.tierUps.push({ b: b, tier: t });
-        m.stones += 1; res.stones += 1;
-        if (t >= 3) { m.eggs.diamond++; res.eggs.push("diamond") }
-      }
+  var ws = weekStart(date), n = weekDays(d.records, ws), lg = firstToday ? 20 : 10;
+  res.n = n;
+  if (firstToday && ws >= weekStart(m.v2since)) {
+    if (n === 3 && !m.mid3[ws]) { m.mid3[ws] = 1; res.mid = true; lg += 100 }
+    if (n === 5 && !m.boss5[ws]) {
+      m.boss5[ws] = 1; res.boss = true;
+      var nb = pickNewBuddy();
+      if (nb) { m.owned[nb] = { exp: 0, evo: 0 }; m.newBuddy = nb; res.newBuddy = nb }
+      else lg += 200;
     }
-    if (now > (m.badgeTier[b.id] || 0)) m.badgeTier[b.id] = now;
-  });
-
-  // v1 から続く「手応え」メッセージ
-  var tot = totals(d.records), stNow = computeStreak(d.records, date);
-  var wk = weekStart(date), mo = date.slice(0, 7);
-  var nWeek = d.records.filter(function (x) { return weekStart(x.date) === wk }).length;
-  var nMonth = d.records.filter(function (x) { return x.date.slice(0, 7) === mo }).length;
-  res.lines.push({ t: "今週 " + nWeek + " 回目・今月 " + nMonth + " 回目" });
-  if (isBack) {
-    var bm = "👋 おかえり！記録は消えていません。累計 " + tot.days + "日・" + tot.minutes + "分";
-    res.lines.unshift({ t: bm, hi: 1 });
-    if (stNow.current === 1) res.lines.splice(1, 0, { t: "🌱 新しい連続のスタート。これまでの自己最長 " + stNow.best + "日", hi: 1 });
   }
-  if (rec.minutes && hadPrev && rec.minutes > prevBest) res.lines.push({ t: "🏆 自己ベスト更新！（" + rec.exercise + " " + rec.minutes + "分）", hi: 1 });
-  var mw = maxWeekDays(d.records);
-  if (mw > maxBefore && maxBefore > 0) res.lines.push({ t: "📈 週の最多記録！（" + mw + "日）", hi: 1 });
+  res.leader = leaderExp(lg); res.lgain = res.leader ? lg : 0;
   res.mails = mailSync(today());
-  if (res.mails.length) res.lines.push({ t: "📮 プレゼントBOXにお祝いが届いたよ", hi: 1 });
-  res.big = firstToday || isBack || res.levelUp || res.tierUps.length || res.mission || res.bossDefeated;
-  res.praise = PRAISES[Math.floor(Math.random() * PRAISES.length)];
   save();
   return res;
 }
@@ -512,6 +553,7 @@ var MAIL_MS = [1, 3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 300, 365];
 var EGG_NAME = { star: "星卵", gold: "金卵", diamond: "ダイヤ卵" };
 function cleanGift(g) {
   if (!g || typeof g !== "object") return null;
+  if (+g.exp > 0) return { exp: Math.min(Math.floor(+g.exp), 500) };
   if (EGG_NAME[g.egg]) return { egg: g.egg };
   var n = Math.floor(+g.stones || 0);
   return n > 0 ? { stones: Math.min(n, 10) } : null;
@@ -528,7 +570,7 @@ function normMail(m) {
     m.mailSent.init = 1;
   }
 }
-function giftLabel(g) { return !g ? "" : g.egg ? EGG_NAME[g.egg] + " ×1" : "バーンストーン ×" + g.stones }
+function giftLabel(g) { return !g ? "" : g.exp ? "リーダーに経験値 +" + g.exp : g.egg ? EGG_NAME[g.egg] + " ×1" : "バーンストーン ×" + g.stones }
 function mailAdd(key, o, t) {
   var m = state.mon;
   if (m.mailSent[key]) return null;
@@ -544,10 +586,10 @@ function mailSync(t) {
   // 先週のふりかえり（やった日があった週だけ。休んだ週には何も送らない）
   var lw = addDays(weekStart(t), -7), key = "wk:" + lw;
   if (!m.mailSent[key]) {
-    var wd = weekDays(state.records, lw), mins = 0;
-    state.records.forEach(function (r) { if (weekStart(r.date) === lw) mins += r.minutes || 0 });
+    var wd = weekDays(state.records, lw), sets = 0;
+    state.records.forEach(function (r) { if (weekStart(r.date) === lw) sets++ });
     if (wd > 0) {
-      o = mailAdd(key, { from: m.leader, title: "先週のふりかえり（" + md(lw) + "〜）", body: "先週は " + wd + "日・合計 " + mins + "分 やったね。" + (wd >= 3 ? bossFor(lw).n + " も倒せた！" : "1日でも動けたのがえらい！") + " 今週も1分からでOKだよ。", gift: { stones: wd >= 3 ? 2 : 1 } }, t);
+      o = mailAdd(key, { from: m.leader, title: "先週のふりかえり（" + md(lw) + "〜）", body: "先週は " + wd + "日・" + sets + "セット。" + (wd >= 5 ? "ボスまで倒して、5日やりきったね！" : wd >= 3 ? "中ボス撃破。最低ラインはクリア！" : "やった日があった。それで十分。") + " 今週もこの調子で。", gift: { exp: 50 } }, t);
       if (o) added.push(o);
     } else m.mailSent[key] = 1;
   }
@@ -555,12 +597,11 @@ function mailSync(t) {
   var days = Object.keys(daysSet(state.records)).length;
   MAIL_MS.forEach(function (n) {
     if (days < n) return;
-    var g = n >= 100 ? "diamond" : n >= 30 ? "gold" : "star";
-    o = mailAdd("ms:" + n, { from: "trainer", title: n === 1 ? "はじめての記録、おめでとう！" : "やった日 " + n + "日 達成！", body: n === 1 ? "最初の1回がいちばんえらい。ここから全部はじまるよ。お祝いの卵を受け取ってね。" : "やった日が " + n + "日 になったよ！ 積み重ねてきた自分をほめよう。お祝いの" + EGG_NAME[g] + "を受け取ってね。", gift: { egg: g } }, t);
+    o = mailAdd("ms:" + n, { from: "trainer", title: n === 1 ? "はじめての記録、おめでとう！" : "やった日 " + n + "日 達成！", body: n === 1 ? "最初の1回がいちばんえらい。ここから全部はじまるよ。" : "やった日が " + n + "日 になったよ！ 積み重ねてきた自分をほめよう。", gift: { exp: 50 } }, t);
     if (o) added.push(o);
   });
   // プレゼントBOX開設のお知らせ（一度だけ）
-  o = mailAdd("welcome", { from: "trainer", title: "プレゼントBOXができたよ！", body: "ここには、やった日の節目のお祝いや、毎週のふりかえりが届くよ。開けると卵やバーンストーンがもらえる。まずは開設記念の星卵をどうぞ！", gift: { egg: "star" } }, t);
+  o = mailAdd("welcome", { from: "trainer", title: "プレゼントBOXができたよ！", body: "ここには、やった日の節目のお祝いや、毎週のふりかえりが届くよ。開けると卵やバーンストーンがもらえる。まずは開設記念の星卵をどうぞ！", gift: { exp: 50 } }, t);
   if (o) added.push(o);
   if (added.length) save();
   return added;
@@ -569,6 +610,7 @@ function mailCount() { return state.mon.mail.filter(function (x) { return !x.got
 function mailById(id) { var a = state.mon.mail; for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null }
 function applyGift(g) {
   if (!g) return;
+  if (g.exp) { leaderExp(g.exp); return }
   if (g.egg) state.mon.eggs[g.egg]++;
   else if (g.stones) state.mon.stones += g.stones;
 }
@@ -586,7 +628,7 @@ function mailReceiveAll() {
 
 // ---------- バックアップ（v1 互換。version:2 だが records の形式は同じ） ----------
 function exportData() {
-  return { app: "fitness-app", version: 2, exportedAt: new Date().toISOString(), records: state.records, mon: state.mon, cards: state.cards, rewards: state.rewards, settings: state.settings };
+  return { app: "fitness-app", version: 2, exportedAt: new Date().toISOString(), records: state.records, mon: state.mon, cards: state.cards, rewards: state.rewards, settings: state.settings, menus: state.menus, tests: state.tests };
 }
 function importData(text) {
   var d; try { d = JSON.parse(text) } catch (e) { return { ok: false, msg: "読み込めませんでした（JSONではありません）" } }
@@ -598,6 +640,9 @@ function applyImport(d) {
   state.records = d.records.map(function (r, i) {
     var o = { id: String(r.id || "i" + Date.now() + i), date: r.date, exercise: String(r.exercise).slice(0, 30), minutes: r.minutes > 0 ? +r.minutes : null, feeling: r.feeling >= 1 && r.feeling <= 10 ? +r.feeling : null, note: String(r.note || "") };
     if (r.xpMul > 0) o.xpMul = +r.xpMul;
+    if (r.round > 0) o.round = Math.floor(+r.round);
+    if (typeof r.v === "string" && /^[A-Za-z0-9_-]{11}$/.test(r.v)) o.v = r.v;
+    if (r.lv > 0) o.lv = Math.floor(+r.lv);
     if (r.mode === "sets" && Array.isArray(r.sets)) { o.mode = "sets"; o.sets = r.sets.map(function (s) { return { kg: +s.kg || 0, reps: +s.reps || 0 } }) }
     return o;
   });
@@ -605,6 +650,8 @@ function applyImport(d) {
   else if (d.cards && typeof d.cards === "object") { state.cards = d.cards; state.mon = {} } // v1 のカード付きバックアップ → 再移行
   if (Array.isArray(d.rewards)) state.rewards = d.rewards.filter(function (w) { return w && w.name && w.target > 0 }).map(function (w) { return { id: String(w.id || "w" + Date.now()), name: String(w.name).slice(0, 30), type: rwType(w.type).v, target: +w.target, claimed: !!w.claimed } });
   if (d.settings && typeof d.settings === "object") state.settings = d.settings;
+  if (d.menus && typeof d.menus === "object") state.menus = d.menus;
+  if (Array.isArray(d.tests)) state.tests = d.tests;
   normState();
   // 取り込んだ記録ぶんの卵・ボスを後から二重に出さない
   state.records.forEach(function (r) { state.mon.eggDays[r.date] = state.mon.eggDays[r.date] || 1 });

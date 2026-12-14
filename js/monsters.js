@@ -144,9 +144,13 @@ function artSVG(cfg, opts) {
   return svg + '</svg>';
 }
 function monName(id, evo) { var m = monById(id); if (!m) return ""; return evo ? (EVO_TITLE[m.el] + m.n) : m.n; }
+// チャッピーで描いた絵（あるものだけ）。無い子は下の SVG のまま。進化形はまだ無いので SVG。
+var MON_IMG = { c01: "chara/c01.png" };
+var IMG_BASE = "";
 function monArt(id, opts) {
   var m = monById(id); if (!m) return "";
   opts = opts || {};
+  if (MON_IMG[id] && !opts.evo) return '<img class="art mimg" src="' + IMG_BASE + MON_IMG[id] + '" alt="' + monName(id) + '" decoding="async">';
   return artSVG(m, { evo: opts.evo, mood: opts.mood, cls: opts.cls, label: monName(id, opts.evo) });
 }
 function enemyArt(e, opts) { opts = opts || {}; return artSVG(e, { mood: opts.mood || "normal", cls: opts.cls, label: e.n }); }
