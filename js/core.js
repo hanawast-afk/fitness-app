@@ -47,9 +47,13 @@ var VIDS0 = {
     { id: "Cqk-tF55ct0", t: "1日3分 最強に効く腹筋【地獄編】", s: "地獄編", ch: "クライムライフ", min: 3 }
   ],
   glute: [
-    { id: "ZBZw0stRF1k", t: "3分集中！お尻ピラダンス", s: "ピラダンス", ch: "", min: 3 }
+    { id: "ZBZw0stRF1k", t: "3分集中！お尻ピラダンス", s: "ピラダンス", ch: "", min: 3 },
+    { id: "kBLCmz8pODg", t: "1日5分 魔法の美尻トレーニング", s: "美尻", ch: "B-Flow", min: 5 }
   ]
 };
+// 2026-12-14 の初版で配った既定の動画。これより後に VIDS0 へ足した動画は、
+// すでに使っている人の一覧にも一度だけ足す（自分で消した動画は戻さない）。
+var VIDS_FIRST = ["sfNwsNq4ycM", "F11ExFESfck", "7E-JAyzbj7o", "Cqk-tF55ct0", "ZBZw0stRF1k"];
 var STEP0 = { push: "動画どおり。止まってもOK", abs: "動画どおり。止まってもOK", glute: "動画どおり（アンクルウェイトつき）" };
 function cleanVid(v) {
   if (!v || typeof v.id !== "string" || !/^[A-Za-z0-9_-]{11}$/.test(v.id)) return null;
@@ -61,7 +65,15 @@ function normMenus(d) {
     var o = d.menus[k];
     if (!o || typeof o !== "object") o = d.menus[k] = {};
     o.videos = Array.isArray(o.videos) ? o.videos.map(cleanVid).filter(Boolean) : [];
-    if (!o.videos.length) o.videos = VIDS0[k].map(cleanVid);
+    if (!o.videos.length) { o.videos = VIDS0[k].map(cleanVid); o.vdef = VIDS0[k].map(function (v) { return v.id }) }
+    // vdef = 既定の動画のうち、もう一覧に配ったもの
+    if (!Array.isArray(o.vdef)) o.vdef = VIDS_FIRST.slice();
+    o.vdef = o.vdef.filter(function (x) { return typeof x === "string" }).slice(0, 100);
+    VIDS0[k].forEach(function (v) {
+      if (o.vdef.indexOf(v.id) >= 0) return;
+      o.vdef.push(v.id);
+      if (!o.videos.some(function (x) { return x.id === v.id })) o.videos.push(cleanVid(v));
+    });
     o.lv = Math.max(1, Math.floor(+o.lv || 1));
     o.step = typeof o.step === "string" && o.step ? o.step.slice(0, 60) : STEP0[k];
     if (k === "glute" && typeof o.weight !== "string") o.weight = "アンクルウェイト 片足 約10kg（あとで確かめる）";
