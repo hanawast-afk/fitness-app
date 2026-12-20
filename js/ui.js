@@ -325,6 +325,18 @@ function render() { renderHeader(); renderTabs(); renderView() }
 function renderView() {
   var v = $("view"), st = v.scrollTop;
   v.innerHTML = { home: viewHome, record: viewDetail, growth: viewGrowth, box: viewBox, set: viewSet }[ui.tab]();
+  if (ui.tab === "growth" && new URLSearchParams(location.search).has("motionCheck")) {
+    var icon = v.querySelector(".gqc > span"), report = document.createElement("p");
+    v.prepend(report);
+    report.textContent = "炎の動きを確認中…";
+    var start = getComputedStyle(icon).transform;
+    setTimeout(function () {
+      if (!report.isConnected) return;
+      report.textContent = "炎の診断 v10 ｜ " + (matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "端末の設定で動きを抑制中"
+        : getComputedStyle(icon).transform !== start ? "位置・角度が変化" : "変化なし");
+    }, 650);
+  }
   v.scrollTop = st;
 }
 function go(tab) { ui.tab = tab; render(); $("view").scrollTop = 0 }
