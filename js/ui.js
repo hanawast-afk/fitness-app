@@ -326,6 +326,28 @@ function renderView() {
   var v = $("view"), st = v.scrollTop;
   v.innerHTML = { home: viewHome, record: viewDetail, growth: viewGrowth, box: viewBox, set: viewSet }[ui.tab]();
   v.scrollTop = st;
+  if (ui.tab === "growth") animateCrests(v);
+}
+
+// 成長タブはフレームごとに直接描画。画面を離れたら終了する。
+function animateCrests(view) {
+  var icons = view.querySelectorAll(".gqc > span");
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  function frame(ms) {
+    if (!icons.length || !icons[0].isConnected) return;
+    icons.forEach(function (icon) {
+      var card = icon.closest(".gq"), t = ms / 1000;
+      if (reduce.matches) icon.style.transform = "";
+      else if (card.classList.contains("fire")) {
+        icon.style.transform = "translateY(" + 3 * Math.sin(t * 7) + "px) rotate(" + 8 * Math.sin(t * 5) + "deg) scaleY(" + (1 + .09 * Math.cos(t * 7)) + ")";
+      } else if (card.classList.contains("water")) {
+        var bounce = Math.max(0, Math.sin(t * 3));
+        icon.style.transform = "translateY(" + (1 - 8 * bounce) + "px) scaleY(" + (.96 + .1 * bounce) + ")";
+      } else icon.style.transform = "rotate(" + 15 * Math.sin(t * 2.4) + "deg)";
+    });
+    if (!reduce.matches) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 }
 function go(tab) { ui.tab = tab; render(); $("view").scrollTop = 0 }
 
