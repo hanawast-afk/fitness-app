@@ -392,23 +392,4 @@ body{font-weight:500}
 /* ホームと成長タブ：外枠を固定し、紋章だけを動かす */
 @media (prefers-reduced-motion:no-preference){
   .today .ex .em > span, .gqc > span{transform-origin:50% 85%}
-  .today.fire .ex .em > span{animation:crestFire 1.8s ease-in-out infinite}
-  .today.water .ex .em > span{animation:crestDrop 2.4s ease-in-out infinite}
-  .today.wood .ex .em > span{animation:crestSprout 2.8s ease-in-out infinite}
-}
-@keyframes crestFire{
-  0%,100%{transform:translateY(2px) rotate(-7deg) scaleY(.92)}
-  26%{transform:translateY(-4px) rotate(8deg) scaleY(1.12)}
-  48%{transform:translateY(1px) rotate(-5deg)}
-  70%{transform:translateY(-2px) rotate(5deg) scaleY(1.07)}
-}
-@keyframes crestDrop{
-  0%,60%,100%{transform:none}
-  24%{transform:translateY(-7px) scale(.95,1.06)}
-  40%{transform:translateY(3px) scale(1.12,.86)}
-  50%{transform:translateY(-2px)}
-}
-@keyframes crestSprout{
-  0%,100%{transform:translateX(-2px) rotate(-12deg)}
-  50%{transform:translateX(2px) rotate(12deg)}
 }
