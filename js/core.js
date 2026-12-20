@@ -124,6 +124,40 @@ function validRec(r) {
   return r && typeof r.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && typeof r.exercise === "string" && r.exercise;
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)) } catch (e) {} }
+// レイシアの獲得履歴だけを mon に保存。覚醒は端末の今日を基準に毎回判定する。
+function reiProgress(t) {
+  var days = daysSet(state.records.filter(validRec));
+  var dates = Object.keys(days).filter(function (d) { return d <= t && fmt(parse(d)) === d }).sort();
+  var recent = countWeek(days, addDays(t, -6));
+  var saved = state.mon.reishia || {};
+  var first = saved.first === 1 || saved.first === 2 ? saved.first : 0;
+  var next = { first: first };
+  [3, 10, 20].forEach(function (n) {
+    var key = "day" + n, old = saved[key];
+    if (typeof old === "string" && /^\d{4}-\d\d-\d\d$/.test(old)) next[key] = old;
+    else if (dates.length >= n) next[key] = dates[n - 1];
+  });
+  var owned = [next.day3, null, null];
+  if (first && next.day10) owned[first] = next.day10;
+  if (next.day20) {
+    owned[1] = owned[1] || next.day20;
+    owned[2] = owned[2] || next.day20;
+  }
+  return { saved:next, owned:owned, total:dates.length, recent:recent, dates:dates,
+    choose:!!(next.day10 && !next.day20 && !first), awake:recent >= 3 || !!days[t] };
+}
+function syncReishia() {
+  var progress = reiProgress(today());
+  state.mon.reishia = progress.saved;
+  return progress;
+}
+function chooseReishia(i) {
+  if ((i !== 1 && i !== 2) || !syncReishia().choose) return false;
+  state.mon.reishia.first = i;
+  save();
+  return true;
+}
+
 function initState() {
   var raw = null, d = null;
   try { raw = localStorage.getItem(KEY) } catch (e) {}
@@ -133,6 +167,7 @@ function initState() {
   }
   state = d || { records: [] };
   normState();
+  syncReishia();
   save();
   return state;
 }
@@ -510,9 +545,15 @@ function recordWorkout(input) {
   if (typeof input.v === "string" && input.v) rec.v = input.v;
   var k = exKeyOf(rec.exercise);
   if (k) rec.lv = d.menus[k].lv;
+  var before = d.mon.reishia || {};
   d.records.push(rec);
+  var rp = syncReishia();
 
   var res = { rec: rec, k: k, attr: attrOfName(rec.exercise), firstToday: firstToday, isBack: isBack };
+  if (!before.day20 && rp.saved.day20) res.rei = "レイシアの全形態がそろった！";
+  else if (!before.day10 && rp.choose) res.rei = "BOXでレイシアの進化先を選ぼう";
+  else if (!before.day3 && rp.saved.day3) res.rei = "聖剣の少女を獲得！ BOXで会おう";
+  else if (firstToday && date === today() && (rp.owned[1] || rp.owned[2])) res.rei = rp.recent >= 3 ? "レイシア完全覚醒！" : "レイシアが覚醒！";
   res.gain = recXP(rec, firstToday);
   res.lvAfter = levelInfo(computeXP(d.records)).lv; res.levelUp = res.lvAfter > lvBefore;
   var ws = weekStart(date), n = weekDays(d.records, ws), lg = firstToday ? 20 : 10;
@@ -537,6 +578,7 @@ function updateRecord(id, input) {
   if (input.mode === "sets" && Array.isArray(input.sets) && input.sets.length) { r.mode = "sets"; r.sets = input.sets.map(function (s) { return { kg: +s.kg || 0, reps: +s.reps || 0 } }) }
   else { delete r.mode; delete r.sets }
   state.mon.eggDays[r.date] = state.mon.eggDays[r.date] || 1; // 日付を動かしても卵は二重に出さない
+  syncReishia();
   save(); return true;
 }
 function deleteRecord(id) { state.records = state.records.filter(function (q) { return q.id !== id }); save() }
@@ -665,6 +707,7 @@ function applyImport(d) {
   if (d.menus && typeof d.menus === "object") state.menus = d.menus;
   if (Array.isArray(d.tests)) state.tests = d.tests;
   normState();
+  syncReishia();
   // 取り込んだ記録ぶんの卵・ボスを後から二重に出さない
   state.records.forEach(function (r) { state.mon.eggDays[r.date] = state.mon.eggDays[r.date] || 1 });
   weeksDoneList(state.records).forEach(function (w) { state.mon.bossWeeks[w] = state.mon.bossWeeks[w] || 1 });

@@ -437,7 +437,7 @@ function recordFace(feel) {
 function afterRecord(res) {
   buzz(40);
   if (res.firstToday) ui._newFloor = true;
-  showResult(res, function () { render(); if (res.mails && res.mails.length) setTimeout(function () { snack("📮 手紙が届いたよ") }, 400) });
+  showResult(res, function () { render(); if (res.rei) snack(res.rei); else if (res.mails && res.mails.length) setTimeout(function () { snack("📮 手紙が届いたよ") }, 400) });
   renderHeader();
 }
 function showResult(o, done) {
@@ -592,36 +592,92 @@ function testSheet(k) {
 }
 
 // ---------- BOX：バディが主役 ----------
-// 分岐進化の展示。所持データや抽選対象からは独立させる。
+// バディ抽選とは別に、筋トレ日数で獲得するカード。
 var REISHIA = [
   { title:"聖剣の少女", attr:"光", star:4, img:"base.webp" },
   { title:"蒼翼の戦乙女", attr:"水・光", star:6, img:"Azure.jpg", movie:"Azure.mp4" },
   { title:"黒焔の堕天姫", attr:"闇・火", star:6, img:"Regal.jpg", movie:"Regal.mp4" }
 ];
+var REI_STORY = [
+  "故郷の灯を守るため、星の紋章を胸に旅立った騎士。",
+  "祈りに応えた水の精霊が、聖剣を蒼い槍と翼に変えた。",
+  "呪いをその身に封じ、夜を切り開く黒焔の剣を手にした。"
+];
+function reiStatus(p) {
+  return p.recent >= 3 ? "完全覚醒" : p.awake ? "本日覚醒" : "通常";
+}
+function reiGoal(p,i) {
+  if (!i) return 3;
+  return p.saved.first && p.saved.first !== i ? 20 : 10;
+}
 function reishiaGallery() {
-  return '<section class="card rei"><h2>レイシアの分岐進化</h2><div class="reiList">' +
-    REISHIA.map(function (r,i) {
-      return '<button data-act="reiOpen" data-v="'+i+'"><span><img alt="" src="chara/reishia/'+r.img+'"></span><b>'+r.title+'</b><small>★'+r.star+'　'+r.attr+'</small></button>';
-    }).join("") + '</div><p>プレビュー限定・タップで全身を見る</p></section>';
+  var p = reiProgress(today());
+  var goal = !p.owned[0] ? 3 : !p.saved.day10 ? 10 : 20;
+  var message = p.choose ? "進化先を選ぼう。もう一方は累計20日で解放" :
+    p.saved.day20 ? "全3形態を獲得！" :
+    (goal === 3 ? "聖剣の少女まで" : goal === 10 ? "分岐進化まで" : "もう一方の進化まで") + "あと" + (goal-p.total) + "日";
+  return '<section class="card rei"><h2>レイシアの分岐進化</h2><div class="reiGoal">'+message+'</div>'+
+    '<div class="reiList">'+REISHIA.map(function (r,i) {
+      var have = p.owned[i], pick = i && p.choose;
+      var label = have ? (i ? reiStatus(p) : "獲得済み") : pick ? "選ぶ" : "累計"+reiGoal(p,i)+"日";
+      return '<button class="'+(!have ? "sealed" : i && p.awake ? "lit" : "")+'" data-act="reiOpen" data-v="'+i+'"><span><img alt="" src="chara/reishia/'+r.img+'"></span><b>'+r.title+'</b><small>★'+r.star+'　'+r.attr+'</small><em>'+label+'</em></button>';
+    }).join("")+'</div><p>累計 '+p.total+'日　・　直近7日間 '+p.recent+'日</p>'+
+    '<p>★6は筋トレした日に動きます。直近7日間で3日以上なら、休みの日も覚醒！</p></section>';
 }
 function showReishia(i) {
-  var r = REISHIA[i], path = "chara/reishia/";
-  var art = r.movie ? '<video playsinline muted loop controls '+(reduced()?'preload="none"':'autoplay')+' poster="'+path+r.img+'" src="'+path+r.movie+'" aria-label="'+r.title+'"></video>' :
-    '<img class="reiBase" src="'+path+r.img+'" alt="'+r.title+'">';
-  var content = '<h2>'+r.title+'・レイシア</h2><p>★'+r.star+'　'+r.attr+'</p><div class="reiArt">'+art+'</div>';
-  var page = $("layer").querySelector(".reiPage");
-  if (!page) {
-    layer('<div class="sheet reiSheet" role="dialog" aria-modal="true" aria-label="レイシアの分岐進化"><div class="reiPage" aria-live="polite"></div><div class="reiList">'+
-      REISHIA.map(function (a,j) {return '<button class="chip sm" data-act="reiOpen" data-v="'+j+'">'+a.title+'</button>'}).join("")+
-      '</div><button class="btn block sec2" data-act="closeLayer">とじる</button></div>');
-    page = $("layer").querySelector(".reiPage");
+  var p = reiProgress(today()), r = REISHIA[i], path = "chara/reishia/";
+  if (!r) return;
+  var have = p.owned[i], canPlay = have && r.movie && p.awake, pick = i && p.choose;
+  var art = canPlay ? '<video playsinline muted loop '+(reduced()?'preload="none"':'autoplay')+' poster="'+path+r.img+'" src="'+path+r.movie+'" aria-label="'+r.title+'"></video>' :
+    '<img class="'+(i ? "" : "reiBase")+'" src="'+path+r.img+'" alt="'+(have?r.title:"未獲得のシルエット")+'">';
+  var note = !have ? (pick ? "選んだ姿はすぐに獲得。もう一方は累計20日で解放されます。" :
+    "累計"+reiGoal(p,i)+"日で"+(i && !p.saved.first ? "進化先を選べます" : "獲得できます")+"。あと"+(reiGoal(p,i)-p.total)+"日") :
+    REI_STORY[i] + (i && !p.awake ? " 今日の筋トレで覚醒します。" : "");
+  var page = $("layer").querySelector(".reiSheet");
+  if (!page) page = layer('<div class="reiSheet" role="dialog" aria-modal="true" aria-label="レイシアの分岐進化"></div>').firstChild;
+  page.dataset.index = i;
+  page.classList.remove("immersive");
+  page.innerHTML = '<header><div><h2>'+r.title+'・レイシア</h2><small>★'+r.star+'　'+r.attr+'　'+(have ? (i ? reiStatus(p) : "獲得済み") : "未獲得")+'</small></div><button class="chip sm" data-act="closeLayer">閉じる</button></header>'+
+    '<button class="reiArt '+(!have?"sealed":"")+'" data-act="reiFocus" aria-label="表示を切り替える">'+art+'</button>'+
+    '<footer><p aria-live="polite">'+note+'</p>'+
+    (have ? '<small>獲得 '+have.replace(/-/g,"/")+'　仲間になってからの筋トレ '+p.dates.filter(function(d){return d>=have}).length+'日</small>' : "")+
+    (pick ? '<button class="btn block" data-act="reiChoose" data-v="'+i+'">この姿に進化する</button>' : "")+
+    (canPlay ? '<button class="chip sm reiPlay" data-act="reiPlay">再生</button>' : "")+
+    '<div class="reiList">'+REISHIA.map(function (a,j) {return '<button class="chip sm" data-act="reiOpen" data-v="'+j+'" aria-pressed="'+(i===j)+'">'+a.title+'</button>'}).join("")+'</div></footer>';
+  page.scrollTop = 0;
+  var video = page.querySelector("video");
+  if (video) {
+    var play = page.querySelector(".reiPlay");
+    video.onplay = function () { play.textContent = "一時停止" };
+    video.onpause = function () { play.textContent = "再生" };
   }
-  page.innerHTML = content;
-  page.parentNode.querySelectorAll('[data-act="reiOpen"]').forEach(function (el) {
-    el.setAttribute("aria-pressed", Number(el.dataset.v) === i);
-  });
+  var start;
+  page.ontouchstart = function(e) { start = e.touches.length === 1 ? e.touches[0] : null };
+  page.ontouchend = function(e) {
+    if (!start || e.touches.length || (window.visualViewport && visualViewport.scale > 1)) return;
+    var dx = e.changedTouches[0].clientX - start.clientX, dy = e.changedTouches[0].clientY - start.clientY;
+    start = null;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)*1.5) showReishia((i+(dx<0?1:2))%3);
+  };
 }
-
+function watchReishiaDate() {
+  var day = today(), timer;
+  function check() {
+    if (day !== today()) {
+      day = today();
+      if (ui.tab === "box") {
+        var page = $("layer").querySelector(".reiSheet");
+        renderView();
+        if (page && !ui._closing) showReishia(Number(page.dataset.index));
+      }
+    }
+    clearTimeout(timer);
+    timer = setTimeout(check, Math.max(1000, parse(addDays(day,1)).getTime()-Date.now()+50));
+  }
+  document.addEventListener("visibilitychange", check);
+  window.addEventListener("pageshow", check);
+  check();
+}
 function viewBox() {
   var h, cnt = ownedCount(), f = ui.boxFilter;
   if (isTrainer()) {
@@ -753,6 +809,17 @@ var ACT = {
   listAll: function () { ui.listAll = !ui.listAll; renderView() },
   closeLayer: function () { closeLayer() },
   filter: function (el) { ui.boxFilter = el.dataset.v; renderView() },
+  reiChoose: function (el) {
+    var i = Number(el.dataset.v);
+    if (!chooseReishia(i)) return;
+    renderView(); showReishia(i); snack(REISHIA[i].title+"を獲得！");
+  },
+  reiFocus: function (el) { el.closest(".reiSheet").classList.toggle("immersive") },
+  reiPlay: function (el) {
+    var v = el.closest(".reiSheet").querySelector("video");
+    if (v.paused) v.play().catch(function () { snack("動画を再生できませんでした") });
+    else v.pause();
+  },
   reiOpen: function (el) { showReishia(Number(el.dataset.v)) },
   monDetail: function (el) { monDetail(el.dataset.v) },
   trainerDetail: function () { trainerDetail() },
@@ -790,7 +857,7 @@ var ACT = {
 
 // ---------- init ----------
 function boot() {
-  initState(); tload(); applyTheme(); ui.rec = newRec(); ui.timer.preset = state.settings.timerSec; ui.timer.total = ui.timer.left = ui.timer.preset;
+  initState(); watchReishiaDate(); tload(); applyTheme(); ui.rec = newRec(); ui.timer.preset = state.settings.timerSec; ui.timer.total = ui.timer.left = ui.timer.preset;
   document.addEventListener("click", function (e) {
     var el = e.target.closest("[data-act]"); if (!el || el.disabled) return;
     var f = ACT[el.dataset.act]; if (f) f(el, e);
