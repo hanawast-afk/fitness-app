@@ -325,18 +325,6 @@ function render() { renderHeader(); renderTabs(); renderView() }
 function renderView() {
   var v = $("view"), st = v.scrollTop;
   v.innerHTML = { home: viewHome, record: viewDetail, growth: viewGrowth, box: viewBox, set: viewSet }[ui.tab]();
-  if (ui.tab === "growth" && new URLSearchParams(location.search).has("motionCheck")) {
-    var icon = v.querySelector(".gqc > span"), report = document.createElement("p");
-    v.prepend(report);
-    report.textContent = "炎の動きを確認中…";
-    var start = getComputedStyle(icon).transform;
-    setTimeout(function () {
-      if (!report.isConnected) return;
-      report.textContent = "炎の診断 v10 ｜ " + (matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "端末の設定で動きを抑制中"
-        : getComputedStyle(icon).transform !== start ? "位置・角度が変化" : "変化なし");
-    }, 650);
-  }
   v.scrollTop = st;
 }
 function go(tab) { ui.tab = tab; render(); $("view").scrollTop = 0 }
@@ -384,7 +372,7 @@ function todayCard(k, st) {
     ? '<span class="vids" role="group" aria-label="動画を選ぶ">' + vs.map(function (x, i) { return '<button data-act="vsel" data-i="' + i + '" aria-pressed="' + (i === vi) + '">' + esc(x.s || x.t) + (x.min ? '<small>' + x.min + '分</small>' : '') + '</button>' }).join("") + '</span>'
     : '<small>' + esc(v.t) + (v.min ? '（' + v.min + '分）' : '') + '</small>';
   return '<section class="today ec ' + e.el + '"><div class="lab">今日の番<span class="lv">Lv.' + mn.lv + '</span></div>' +
-    '<div class="ex"><span class="em">' + e.em + '</span><span><b>' + e.n + '</b>' + vline + '</span></div>' +
+    '<div class="ex"><span class="em"><span>' + e.em + '</span></span><span><b>' + e.n + '</b>' + vline + '</span></div>' +
     '<div class="step">' + esc(mn.step) + '</div>' +
     '<a class="btn play" data-act="open" href="' + ytUrl(v.id) + '" target="_blank" rel="noopener"><span class="tri">▶</span>動画を開く</a>' +
     '<div class="sub"><button class="tbtn" data-act="novideo">動画なしで記録</button>' +

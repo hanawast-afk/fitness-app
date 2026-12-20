@@ -389,12 +389,12 @@ body{font-weight:500}
 .pipx{display:flex;justify-content:space-between;font-size:var(--fs-xs);color:var(--sub);font-weight:600;margin-top:6px}
 .gvl{font-size:var(--fs-sm);color:var(--sub);font-weight:500;margin:var(--sp-1) var(--sp-1) 0}
 
-/* 成長タブ：金枠を固定し、紋章だけを動かす */
+/* ホームと成長タブ：外枠を固定し、紋章だけを動かす */
 @media (prefers-reduced-motion:no-preference){
-  .gqc > span{transform-origin:50% 85%}
-  .gq.fire .gqc > span{animation:crestFire 1.8s ease-in-out infinite}
-  .gq.water .gqc > span{animation:crestDrop 2.4s ease-in-out infinite}
-  .gq.wood .gqc > span{animation:crestSprout 2.8s ease-in-out infinite}
+  .today .ex .em > span, .gqc > span{transform-origin:50% 85%}
+  .today.fire .ex .em > span, .gq.fire .gqc > span{animation:crestFire 1.8s ease-in-out infinite}
+  .today.water .ex .em > span, .gq.water .gqc > span{animation:crestDrop 2.4s ease-in-out infinite}
+  .today.wood .ex .em > span, .gq.wood .gqc > span{animation:crestSprout 2.8s ease-in-out infinite}
 }
 @keyframes crestFire{
   0%,100%{transform:translateY(2px) rotate(-7deg) scaleY(.92)}
