@@ -503,19 +503,47 @@ function calendar() {
   }
   return h + '</div><div class="lg">' + EXORDER.map(function (x) { return '<span><i style="background:' + ELC[EXK[x].el] + '"></i>' + EXK[x].n + '</span>' }).join("") + '<span><i style="background:var(--acc)"></i>数字＝セット数</span></div>';
 }
+function recInfo(r) {
+  var k = exKeyOf(r.exercise), vn = k && r.v ? vName(k, r.v) : "";
+  return { k: k, el: k ? EXK[k].el : "other", nm: k ? EXK[k].n : r.exercise, vn: vn,
+    sub: [r.round > 1 ? r.round + "セット目" : "", r.minutes ? r.minutes + "分" : "", r.mode === "sets" ? setsSummary(r.sets) : "", vn].filter(Boolean).join("・") };
+}
+function recRow(r, same) {
+  var p = parse(r.date), I = recInfo(r);
+  return '<button class="rrow ec ' + I.el + (same ? " same" : "") + '" data-act="recSheet" data-v="' + esc(r.id) + '" aria-label="' + label(r.date) + ' ' + esc(I.nm) + 'の記録を開く">' +
+    '<span class="dd">' + (same ? "" : '<b>' + p.getDate() + '</b><small>' + JP[p.getDay()] + '</small>') + '</span>' +
+    '<i class="rb"></i><span class="tx"><b>' + esc(I.nm) + '</b>' + (I.sub ? '<small>' + esc(I.sub) + '</small>' : '') + '</span>' +
+    '<span class="fc" aria-hidden="true">' + faceOf(r.feeling) + '</span><i class="chev"></i></button>';
+}
+function recSheet(id, ask) {
+  var r = state.records.filter(function (x) { return x.id === id })[0]; if (!r) return;
+  var I = recInfo(r), f = FACES.filter(function (x) { return x[2] === r.feeling })[0];
+  var rows = [["日付", label(r.date)], ["きつさ", f ? f[0] + " " + f[1] : faceOf(r.feeling)], r.round > 1 ? ["セット", r.round + "セット目"] : null, r.minutes ? ["時間", r.minutes + "分"] : null,
+    r.mode === "sets" ? ["内容", setsSummary(r.sets)] : null, I.vn ? ["動画", I.vn] : null].filter(Boolean);
+  layer('<div class="sheet recs ec ' + I.el + '" role="dialog" aria-modal="true" aria-label="記録"><div class="rh"><i class="rb"></i><h3>' + esc(I.nm) + '</h3></div>' +
+    '<dl>' + rows.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>' }).join("") + '</dl>' +
+    (ask
+      ? '<div class="ask"><p>この記録を消します。元には戻せません。</p><div class="row"><button class="btn sec2 grow" data-act="recSheet" data-v="' + esc(id) + '">やめる</button><button class="btn danger grow" data-act="delRec" data-v="' + esc(id) + '">消す</button></div></div>'
+      : '<button class="btn block" data-act="editRec" data-v="' + esc(id) + '">編集する</button>' +
+        '<button class="tbtn del block" data-act="delAsk" data-v="' + esc(id) + '">この記録を消す</button>') +
+    '</div>');
+}
 function viewGrowth() {
   var rs = state.records.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (a.id < b.id ? 1 : -1) }), shown = ui.listAll ? rs : rs.slice(0, 15);
   var st = computeStreak(state.records, today());
-  var list = shown.map(function (r) {
-    var k = exKeyOf(r.exercise), nm = k ? EXK[k].em + EXK[k].n : esc(r.exercise), vn = k && r.v ? vName(k, r.v) : "";
-    var sub = [r.round > 1 ? r.round + "セット目" : "", faceOf(r.feeling), r.minutes ? r.minutes + "分" : "", r.mode === "sets" ? esc(setsSummary(r.sets)) : "", vn ? esc(vn) : ""].filter(Boolean).join("・");
-    return '<div class="rlw"><div class="tx"><b>' + label(r.date) + '　' + nm + '</b><small>' + sub + '</small></div><div class="ed"><button data-act="editRec" data-v="' + esc(r.id) + '">編集</button><button data-act="delRec" data-v="' + esc(r.id) + '">削除</button></div></div>';
-  }).join("");
+  // 記録一覧：行をタップすると詳しい画面（そこで編集・削除）。一覧には編集・削除のボタンを並べない（2026-12-20）
+  var list = "", pm = "", pd = "";
+  shown.forEach(function (r) {
+    var p = parse(r.date), m = p.getFullYear() + "-" + p.getMonth();
+    if (m !== pm) { list += '<div class="rmon">' + (p.getMonth() + 1) + '月</div>'; pm = m; pd = "" }
+    var same = r.date === pd; pd = r.date;
+    list += recRow(r, same);
+  });
   return EXORDER.map(growthCard).join("") +
     '<section class="card"><h2>📷 体の写真（月1回・この端末の中だけ）</h2><div class="small">これから作ります。</div></section>' +
     '<section class="card"><h2>カレンダー（直近6週）　<span style="font-weight:700">いちばん長く続いた：' + st.best + '日</span></h2>' + calendar() + '</section>' +
-    '<section class="card"><h2>記録一覧（' + rs.length + '件・新しい順）</h2>' + (list || '<div class="small">まだ記録がありません</div>') +
-    (rs.length > 15 ? '<button class="chip sm" style="width:100%;margin-top:8px" data-act="listAll">' + (ui.listAll ? "たたむ" : "すべて見る") + '</button>' : '') + '</section>';
+    '<section class="card rlist"><h2>記録<span class="cnt">' + rs.length + '件</span></h2>' + (list || '<div class="small">まだ記録がありません</div>') +
+    (rs.length > 15 ? '<button class="tbtn block more" data-act="listAll">' + (ui.listAll ? "たたむ" : "すべて見る（" + rs.length + "件）") + '</button>' : '') + '</section>';
 }
 function testSheet(k) {
   var e = EXK[k];
@@ -641,7 +669,10 @@ var ACT = {
   },
   "save": function () { saveRec() },
   cancelEdit: function () { ui.rec = newRec(); go("growth") },
+  recSheet: function (el) { recSheet(el.dataset.v) },
+  delAsk: function (el) { recSheet(el.dataset.v, true) },
   editRec: function (el) {
+    closeLayer();
     var r = state.records.filter(function (x) { return x.id === el.dataset.v })[0]; if (!r) return;
     var n = newRec(); n.editId = r.id; n.date = r.date; n.feel = r.feeling;
     if (EXERCISES.indexOf(r.exercise) >= 0) n.ex = r.exercise; else { n.ex = "その他"; n.exFree = r.exercise }
@@ -649,7 +680,7 @@ var ACT = {
     else { n.mode = "quick"; if (r.minutes) { if (MINS.indexOf(r.minutes) >= 0) n.min = r.minutes; else { n.minFree = true; n.minVal = String(r.minutes) } } }
     ui.rec = n; go("record");
   },
-  delRec: function (el) { if (confirm("この記録を削除しますか？")) { deleteRecord(el.dataset.v); render(); snack("削除しました") } },
+  delRec: function (el) { deleteRecord(el.dataset.v); closeLayer(); render(); snack("記録を消しました") },
   listAll: function () { ui.listAll = !ui.listAll; renderView() },
   closeLayer: function () { closeLayer() },
   filter: function (el) { ui.boxFilter = el.dataset.v; renderView() },
