@@ -503,7 +503,7 @@ function growthCard(k) {
   var vl = Object.keys(cnt).map(function (x) { return esc(x) + " " + cnt[x] + "回" }).join("・");
   var T = trOf(k);
   return '<section class="gq ec ' + e.el + '"><span class="gqtab">' + GQTAB[e.el] + '</span>' +
-    '<div class="gqb"><img class="gqtr" src="' + trImg(k) + '" alt="" loading="lazy"><span class="gqc" aria-hidden="true">' + e.em + '</span>' +
+    '<div class="gqb"><img class="gqtr" src="' + trImg(k) + '" alt="" loading="lazy"><span class="gqc" aria-hidden="true"><span>' + e.em + '</span></span>' +
     '<div class="gqt"><h3>' + e.n + '</h3><small>担当 ' + T.n + '</small></div><span class="gqlv">Lv.' + state.menus[k].lv + '</span></div>' +
     '<div class="gqd">' + tb +
     '<div class="gp"><div class="gpl"><span class="plq">週のセット</span><span class="gps">1マス＝1セット</span></div>' + pips(k) + '</div>' +

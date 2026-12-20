@@ -388,3 +388,26 @@ body{font-weight:500}
 .pcol.now i.on{box-shadow:0 0 8px color-mix(in srgb,var(--c) 70%,transparent),0 1px 0 var(--cd)}
 .pipx{display:flex;justify-content:space-between;font-size:var(--fs-xs);color:var(--sub);font-weight:600;margin-top:6px}
 .gvl{font-size:var(--fs-sm);color:var(--sub);font-weight:500;margin:var(--sp-1) var(--sp-1) 0}
+
+/* 成長タブ：金枠を固定し、紋章だけを動かす */
+@media (prefers-reduced-motion:no-preference){
+  .gqc > span{transform-origin:50% 85%}
+  .gq.fire .gqc > span{animation:crestFire 2.6s ease-in-out infinite}
+  .gq.water .gqc > span{animation:crestDrop 3.4s ease-in-out infinite}
+  .gq.wood .gqc > span{animation:crestSprout 4s ease-in-out infinite}
+}
+@keyframes crestFire{
+  0%,100%{transform:rotate(-4deg) scaleY(.97)}
+  26%{transform:rotate(5deg) scaleY(1.09)}
+  48%{transform:rotate(-2deg) scaleY(1)}
+  70%{transform:rotate(3deg) scaleY(1.06)}
+}
+@keyframes crestDrop{
+  0%,34%,100%{transform:none}
+  15%{transform:translateY(-4px) scale(.96,1.05)}
+  24%{transform:scale(1.08,.91)}
+}
+@keyframes crestSprout{
+  0%,100%{transform:rotate(-7deg)}
+  50%{transform:rotate(7deg)}
+}
