@@ -475,23 +475,39 @@ function bars(k) {
         (i === last || w.v === mx ? '<em style="bottom:calc(' + h + '% + 1px)">' + w.v + '</em>' : '') + '</button>';
     }).join("") + '</div><div class="bx"><span>8週前</span><span>今週</span></div>';
 }
+// 成長タブの種目カード（2026-12-20）：ゲームのバナーの型。上＝種目の色の帯（紋章・名前・担当トレーナー・Lv の札）、下＝暗い情報の板（力だめし・週のセット）
+var GQTAB = { fire: "炎・上半身", water: "雫・体幹", wood: "双葉・下半身" };
+function pips(k) {
+  var ws = weekSets(k), last = ws.length - 1, CAP = 6;
+  return '<div class="pips" role="img" aria-label="週のセット数（8週前から今週まで）：' + ws.map(function (w) { return w.v }).join("、") + '">' +
+    ws.map(function (w, i) {
+      var lab = i === last ? "今週（途中）" : label(w.a).replace(/（.）/, "") + "の週", n = Math.min(w.v, CAP), b = "";
+      for (var j = 0; j < CAP; j++) b = '<i' + (j < n ? ' class="on"' : '') + '></i>' + b;
+      return '<button class="pcol' + (i === last ? " now" : "") + '" data-act="bar" data-v="' + lab + '：' + w.v + 'セット" aria-label="' + lab + ' ' + w.v + 'セット"><em>' + (w.v || "") + '</em>' + b + '</button>';
+    }).join("") + '</div><div class="pipx"><span>8週前</span><span>今週</span></div>';
+}
 function growthCard(k) {
   var e = EXK[k], t = today(), ts = state.tests.filter(function (x) { return x.ex === k }).sort(function (a, b) { return a.date < b.date ? -1 : 1 });
   var last = ts[ts.length - 1], prev = ts[ts.length - 2], cm = parse(t).getMonth() + 1, doneM = last && last.date.slice(0, 7) === t.slice(0, 7);
-  var tb = '<div class="tb"><div class="tl">力だめし：' + e.test[0] + '</div>';
+  var tb = '<div class="gp"><div class="gpl"><span class="plq">力だめし</span><span class="gps">' + e.test[0] + '</span></div>';
   if (last) {
     var diff = prev ? last.v - prev.v : null;
-    tb += '<div class="tv"><b>' + last.v + '</b><span class="u">' + e.test[1] + '</span>' +
-      (diff != null ? '<span class="up' + (diff > 0 ? "" : " flat") + '">' + (diff > 0 ? "↑ 前回より +" + diff + e.test[1] : diff === 0 ? "前回と同じ" : "前回より " + diff + e.test[1]) + '</span>' : '') + '</div>' +
-      '<div class="hist">' + ts.slice(-3).map(function (x) { return (parse(x.date).getMonth() + 1) + "月 " + x.v }).join(" → ") + '</div>';
-  } else tb += '<div class="hist">まだ測っていません。最初の数字は「来月の自分への挑戦状」。</div>';
-  if (!doneM) tb += '<button class="btn sec2 block add" style="min-height:40px;font-size:14px" data-act="test" data-v="' + k + '">' + cm + '月の力だめしを入れる</button>';
+    tb += '<div class="gv"><b>' + last.v + '</b><span class="u">' + e.test[1] + '</span>' +
+      (diff != null ? '<span class="dp' + (diff > 0 ? "" : " flat") + '">' + (diff > 0 ? "+" + diff + e.test[1] : diff === 0 ? "±0" : diff + e.test[1]) + '</span>' : '') + '</div>' +
+      '<div class="gh2">' + ts.slice(-3).map(function (x) { return (parse(x.date).getMonth() + 1) + "月 " + x.v }).join(" → ") + '</div>';
+  } else tb += '<div class="gh2">まだ挑戦していません。最初の数字が「来月の自分への挑戦状」になります。</div>';
+  if (!doneM) tb += '<button class="gbtn" data-act="test" data-v="' + k + '">' + cm + '月の力だめしに挑戦</button>';
   tb += '</div>';
   var from = addDays(weekStart(t), -49), cnt = {};
   state.records.forEach(function (r) { if (exKeyOf(r.exercise) === k && r.date >= from && r.v) { var nm = vName(k, r.v) || "消した動画"; cnt[nm] = (cnt[nm] || 0) + 1 } });
   var vl = Object.keys(cnt).map(function (x) { return esc(x) + " " + cnt[x] + "回" }).join("・");
-  return '<section class="card gx ec ' + e.el + '"><div class="gh"><span class="em">' + e.em + '</span><b>' + e.n + '</b><span class="lv">Lv.' + state.menus[k].lv + '</span></div>' +
-    tb + '<h4>週のセット数（8週）</h4>' + bars(k) + (vl ? '<div class="vl">この8週の動画：' + vl + '</div>' : '') + '</section>';
+  var T = trOf(k);
+  return '<section class="gq ec ' + e.el + '"><span class="gqtab">' + GQTAB[e.el] + '</span>' +
+    '<div class="gqb"><img class="gqtr" src="' + trImg(k) + '" alt="" loading="lazy"><span class="gqc" aria-hidden="true">' + e.em + '</span>' +
+    '<div class="gqt"><h3>' + e.n + '</h3><small>担当 ' + T.n + '</small></div><span class="gqlv">Lv.' + state.menus[k].lv + '</span></div>' +
+    '<div class="gqd">' + tb +
+    '<div class="gp"><div class="gpl"><span class="plq">週のセット</span><span class="gps">1マス＝1セット</span></div>' + pips(k) + '</div>' +
+    (vl ? '<div class="gvl">この8週の動画：' + vl + '</div>' : '') + '</div></section>';
 }
 function calendar() {
   var t = today(), start = addDays(weekStart(t), -35), end = addDays(weekStart(t), 6);
