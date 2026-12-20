@@ -305,15 +305,20 @@ function leaderName() { return isTrainer() ? trOf(trKey()).n : monName(state.mon
 // ---------- ヘッダー（リーダーと Rank・XP だけ） ----------
 function renderHeader() {
   var c = levelInfo(computeXP(state.records)), pct = Math.round(c.cur / c.need * 100), p = ui._hdr, pct0 = (p && p.lv === c.lv && p.pct !== pct) ? p.pct : pct;
-  $("mh").innerHTML = '<button class="leader" data-act="tab" data-v="box" aria-label="リーダー（BOXを開く）">' + leaderArt() + '</button>' +
-    '<div class="rk"><b>Rank <span class="num">' + c.lv + '</span></b><div class="gauge" role="progressbar" aria-label="次のRankまで" aria-valuemin="0" aria-valuemax="' + c.need + '" aria-valuenow="' + c.cur + '"><i id="xpbar" style="width:' + pct0 + '%"></i></div><small>あと ' + (c.need - c.cur) + ' XP で Rank ' + (c.lv + 1) + '</small></div>';
+  $("mh").innerHTML = '<div class="rk"><b>Rank <span class="num">' + c.lv + '</span></b><div class="gauge" role="progressbar" aria-label="次のRankまで" aria-valuemin="0" aria-valuemax="' + c.need + '" aria-valuenow="' + c.cur + '"><i id="xpbar" style="width:' + pct0 + '%"></i></div><small>あと ' + (c.need - c.cur) + ' XP で Rank ' + (c.lv + 1) + '</small></div>';
   ui._hdr = { lv: c.lv, pct: pct };
   if (pct0 !== pct) requestAnimationFrame(function () { requestAnimationFrame(function () { var b = $("xpbar"); if (b) b.style.width = pct + "%" }) });
 }
-var TABS = [["home", "🏠", "ホーム"], ["growth", "📈", "成長"], ["box", "🐾", "BOX"], ["set", "⚙️", "設定"]];
+var TICON = { // 線のアイコン（絵文字はやめる。端末で見た目が変わるため）
+  home: '<path d="M3.5 10.5 12 3.5l8.5 7V19a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6h-5v6H5A1.5 1.5 0 0 1 3.5 19z"/>',
+  growth: '<path d="M4 20.5h16M6.5 20.5v-6M12 20.5V9M17.5 20.5V4.5"/>',
+  box: '<circle cx="6.5" cy="10" r="1.9"/><circle cx="10" cy="5.8" r="1.9"/><circle cx="14" cy="5.8" r="1.9"/><circle cx="17.5" cy="10" r="1.9"/><path d="M12 11.5c-3.2 0-5.5 3.3-5.5 5.6 0 1.7 1.3 2.6 2.9 2.6 1.2 0 1.7-.6 2.6-.6s1.4.6 2.6.6c1.6 0 2.9-.9 2.9-2.6 0-2.3-2.3-5.6-5.5-5.6z"/>',
+  set: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>'
+};
+var TABS = [["home", "home", "ホーム"], ["growth", "growth", "成長"], ["box", "box", "BOX"], ["set", "set", "設定"]];
 function renderTabs() {
   var idx = 0, cur = ui.tab === "record" ? "home" : ui.tab;
-  $("tabs").innerHTML = TABS.map(function (t, i) { if (t[0] === cur) idx = i; return '<button role="tab" aria-selected="' + (t[0] === cur) + '" data-act="tab" data-v="' + t[0] + '"><span class="ti">' + t[1] + '</span>' + t[2] + '</button>' }).join("");
+  $("tabs").innerHTML = TABS.map(function (t, i) { if (t[0] === cur) idx = i; return '<button role="tab" aria-selected="' + (t[0] === cur) + '" data-act="tab" data-v="' + t[0] + '"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TICON[t[1]] + '</svg>' + t[2] + '</button>' }).join("");
   $("tabs").style.setProperty("--t", idx);
 }
 function render() { renderHeader(); renderTabs(); renderView() }
@@ -368,10 +373,10 @@ function todayCard(k, st) {
     : '<small>' + esc(v.t) + (v.min ? '（' + v.min + '分）' : '') + '</small>';
   return '<section class="today ec ' + e.el + '"><div class="lab">今日の番<span class="lv">Lv.' + mn.lv + '</span></div>' +
     '<div class="ex"><span class="em">' + e.em + '</span><span><b>' + e.n + '</b>' + vline + '</span></div>' +
-    '<div class="step">Lv.' + mn.lv + '「' + esc(mn.step) + '」</div>' +
+    '<div class="step">' + esc(mn.step) + '</div>' +
     '<a class="btn play" data-act="open" href="' + ytUrl(v.id) + '" target="_blank" rel="noopener"><span class="tri">▶</span>動画を開く</a>' +
-    '<div class="sub"><button class="linkb" data-act="novideo">動画なしで記録</button>' +
-    '<span class="others">ほか：' + EXORDER.filter(function (x) { return x !== k }).map(function (x) { return '<button data-act="pick" data-v="' + x + '" aria-label="' + EXK[x].n + 'に変える">' + EXK[x].em + '</button>' }).join("") + '</span></div></section>';
+    '<div class="sub"><button class="tbtn" data-act="novideo">動画なしで記録</button>' +
+    '<span class="others"><span class="ol">ほかの種目</span>' + EXORDER.filter(function (x) { return x !== k }).map(function (x) { return '<button class="ec ' + EXK[x].el + '" data-act="pick" data-v="' + x + '" aria-label="' + EXK[x].n + 'に変える"><i></i>' + EXK[x].n + '</button>' }).join("") + '</span></div></section>';
 }
 function viewHome() {
   var t = today(), k = curEx(), tr = recsOn(t);
@@ -380,22 +385,22 @@ function viewHome() {
   state.records.forEach(function (r) { if (r.date >= ws && r.date <= t) wsets++ });
   var wtxt = n >= 5 ? "ボス撃破！ 今週クリア" : n >= 3 ? "中ボス撃破！ あと" + (5 - n) + "日でボス" : "あと" + (3 - n) + "日で中ボス", fl = "";
   for (var i = 0; i < 5; i++) {
-    var on = i < n, mk = i === 2 ? "👹" : i === 4 ? "👑" : "", ek = on ? EXK[wk[i]] : null;
-    fl += '<div class="fl' + (on ? " on " + (ek ? ek.el : "") : "") + (!on && i === n && !tr.length ? " next" : "") + (ui._newFloor && i === n - 1 ? " newly" : "") + '"' + (on && !ek ? ' style="background:' + ELC.other + '"' : '') + '>' +
-      (on && (i === 2 || i === 4) ? "✓" : "") + (mk ? '<span class="mk">' + mk + '</span>' : "") + '</div>';
+    var on = i < n, mk = "", ek = on ? EXK[wk[i]] : null, cap = i === 2 ? "中ボス" : i === 4 ? "ボス" : (i + 1) + "日目";
+    fl += '<div class="flw' + (i === 2 || i === 4 ? " boss" : "") + '"><div class="fl' + (on ? " on " + (ek ? ek.el : "") : "") + (!on && i === n && !tr.length ? " next" : "") + (ui._newFloor && i === n - 1 ? " newly" : "") + '"' + (on && !ek ? ' style="background:' + ELC.other + '"' : '') + '>' +
+      (on ? "✓" : "") + '</div><small>' + cap + '</small></div>';
   }
   ui._newFloor = false;
   var news = [], nm = mailCount();
-  if (nm) news.push('<button class="hot" data-act="mail">📮 手紙が' + nm + '通</button>');
-  if (state.mon.newBuddy) news.push('<button class="hot" data-act="newb">🐾 新しい仲間</button>');
+  if (nm) news.push('<button class="row1 hot" data-act="mail"><span>手紙が' + nm + '通 届いています</span><i class="chev"></i></button>');
+  if (state.mon.newBuddy) news.push('<button class="row1 hot" data-act="newb"><span>新しい仲間が来ました</span><i class="chev"></i></button>');
   var cm = parse(t).getMonth() + 1, testDone = state.tests.some(function (x) { return x.date.slice(0, 7) === t.slice(0, 7) });
   var h = '<div class="say1"><div class="fig" aria-hidden="true">' + leaderArt(st === "done" ? "happy" : "normal") + '</div><div class="bubble' + (said !== ui._say ? " anim" : "") + '">' + esc(said) + '</div></div>' +
     todayCard(k, st) +
-    (testDone ? '' : '<button class="test" data-act="tab" data-v="growth"><span class="en">' + enemyArt(ENEMIES[4]) + '</span><span>力だめし：先月の自分に挑戦<small>' + cm + '月はまだ。成長タブで数字を入れる</small></span></button>') +
+    (testDone ? '' : '<button class="row1 test" data-act="tab" data-v="growth"><span class="en">' + enemyArt(ENEMIES[4]) + '</span><span class="tx">力だめし：先月の自分に挑戦<small>' + cm + '月はまだ。成長タブで数字を入れる</small></span><i class="chev"></i></button>') +
     '<section class="card wk"><div class="hd"><h2>今週</h2><span class="wtxt">' + wtxt + '</span><span class="wsum">' + n + '日・' + wsets + 'セット</span></div><div class="week">' + fl + '</div>' +
     '<div class="moon"><span class="mi">' + moonIcon(mn) + '</span><span>直近15日で' + mn + '日 <small>（15日ぜんぶで満月）</small></span></div></section>' +
     (news.length ? '<div class="news">' + news.join("") + '</div>' : "") +
-    '<button class="linkb" data-act="detail">詳しく記録（時間・セット×回数×kg・別の日）</button>';
+    '<button class="row1" data-act="detail"><span class="tx">詳しく記録<small>時間・セット×回数×kg・別の日</small></span><i class="chev"></i></button>';
   ui._say = said;
   return h;
 }
@@ -706,6 +711,6 @@ function boot() {
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { tload(); if (ui.tab === "home" && !$("layer").firstChild) render() } });
   var arrived = mailSync(today());
   render();
-  if (arrived.length) setTimeout(function () { snack("📮 手紙が " + arrived.length + "通 届いています") }, 1300);
+  // 手紙が届いたことはホームの行で伝える（起動時のお知らせは出さない。カードの演出と重なるため）
   setTimeout(cardsCheck, 900);
 }
