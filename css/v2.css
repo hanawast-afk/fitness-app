@@ -429,3 +429,14 @@ body{font-weight:500}
 .reiSheet.immersive header,.reiSheet.immersive footer{display:none}
 .sealed img{filter:grayscale(1) brightness(4) blur(2px) contrast(24) brightness(.24);mix-blend-mode:screen}
 .reiList .sealed span:after{content:"？";position:absolute;inset:0;display:grid;place-items:center;font-size:var(--fs-2xl);color:white}
+
+/* レイシアの覚醒 */
+.reiArt{position:relative;isolation:isolate}
+.reiInvoke{margin-top:var(--sp-3)}
+.reiSheet .reiInvoke.chip{padding-inline:var(--sp-3);margin-right:var(--sp-2)}
+.reiReveal{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle,var(--mist),transparent 65%),linear-gradient(transparent 60%,#030618a6)}
+.reiReveal.azure{--spark:#8deaff;--mist:#398cff75}
+.reiReveal.regal{--spark:#ff895a;--mist:#e6213675}
+.reiReveal b{position:absolute;bottom:12%;font-size:var(--fs-xl);color:white;text-shadow:0 2px 5px #090d24,0 0 14px var(--spark);letter-spacing:.08em}
+.reiReveal i{position:absolute;width:5px;height:5px;background:white;border-radius:50%;box-shadow:0 0 7px 3px var(--spark)}
+.reiReveal i:first-of-type{width:55%;height:auto;aspect-ratio:1;background:none;border:2px dashed var(--spark);outline:1px solid white;outline-offset:6px}

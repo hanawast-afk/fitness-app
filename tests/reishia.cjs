@@ -17,18 +17,18 @@ function load(days) {
 }
 const progress = () => app.reiProgress(t);
 load([]);
-assert.equal(progress().awake,false);
+assert.equal(progress().eligible,false);
 load([0,0,1]);
 assert.equal(progress().total,1);
-assert.equal(progress().awake,true);
-assert.equal(app.reiProgress(app.addDays(t,2)).awake,false);
+assert.equal(progress().eligible,true);
+assert.equal(app.reiProgress(app.addDays(t,2)).eligible,false);
 assert.equal(app.chooseReishia(1),false);
 load([-1,-4,-6]);
 assert.ok(progress().owned[0]);
 assert.equal(progress().recent,3);
-assert.equal(app.reiProgress(app.addDays(t,1)).awake,false);
+assert.equal(app.reiProgress(app.addDays(t,1)).eligible,false);
 load([-1,-4,-7]);
-assert.equal(progress().awake,false);
+assert.equal(progress().eligible,false);
 for (const id of [1,2]) {
   load(Array.from({length:9},(_,i)=>-i-1));
   assert.equal(progress().choose,false);
@@ -50,6 +50,22 @@ for (const id of [1,2]) {
 }
 load(Array.from({length:20},(_,i)=>-i-10));
 assert.ok(progress().owned.every(Boolean));
-assert.equal(progress().awake,false);
+assert.equal(progress().eligible,false);
 assert.equal(progress().choose,false);
+assert.equal(app.awakenReishia(1),false);
+load(Array.from({length:10},(_,i)=>-i));
+assert.equal(app.awakenReishia(1),false);
+app.chooseReishia(1);
+assert.equal(progress().active,0);
+assert.equal(app.awakenReishia(2),false);
+assert.equal(app.awakenReishia(1),true);
+app.recordWorkout(rec(0));
+assert.equal(progress().active,1);
+load(Array.from({length:20},(_,i)=>-i-1));
+assert.equal(app.awakenReishia(1),true);
+assert.equal(app.awakenReishia(2),true);
+app.initState();
+assert.equal(progress().active,2);
+assert.equal(app.reiProgress(app.addDays(t,1)).active,0);
+assert.equal(app.reiProgress(app.addDays(t,1)).eligible,true);
 console.log("Reishia tests passed");

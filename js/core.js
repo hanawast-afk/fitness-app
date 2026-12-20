@@ -124,7 +124,7 @@ function validRec(r) {
   return r && typeof r.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && typeof r.exercise === "string" && r.exercise;
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)) } catch (e) {} }
-// レイシアの獲得履歴だけを mon に保存。覚醒は端末の今日を基準に毎回判定する。
+// レイシアの獲得履歴とその日の選択を mon に保存。覚醒は端末の今日を基準に毎回判定する。
 function reiProgress(t) {
   var days = daysSet(state.records.filter(validRec));
   var dates = Object.keys(days).filter(function (d) { return d <= t && fmt(parse(d)) === d }).sort();
@@ -143,13 +143,27 @@ function reiProgress(t) {
     owned[1] = owned[1] || next.day20;
     owned[2] = owned[2] || next.day20;
   }
-  return { saved:next, owned:owned, total:dates.length, recent:recent, dates:dates,
-    choose:!!(next.day10 && !next.day20 && !first), awake:recent >= 3 || !!days[t] };
+  var eligible = recent >= 3 || !!days[t];
+  if (eligible && saved.activeDay === t && (saved.active === 1 || saved.active === 2) && owned[saved.active]) {
+    next.activeDay = t;
+    next.active = saved.active;
+  }
+  return { active:next.active || 0, saved:next, owned:owned, total:dates.length, recent:recent, dates:dates,
+    choose:!!(next.day10 && !next.day20 && !first), eligible:eligible };
 }
 function syncReishia() {
   var progress = reiProgress(today());
   state.mon.reishia = progress.saved;
   return progress;
+}
+function awakenReishia(i) {
+  var p = reiProgress(today());
+  if (!p.eligible || (i !== 1 && i !== 2) || !p.owned[i]) return false;
+  p.saved.activeDay = today();
+  p.saved.active = i;
+  state.mon.reishia = p.saved;
+  save();
+  return true;
 }
 function chooseReishia(i) {
   if ((i !== 1 && i !== 2) || !syncReishia().choose) return false;
@@ -553,7 +567,7 @@ function recordWorkout(input) {
   if (!before.day20 && rp.saved.day20) res.rei = "レイシアの全形態がそろった！";
   else if (!before.day10 && rp.choose) res.rei = "BOXでレイシアの進化先を選ぼう";
   else if (!before.day3 && rp.saved.day3) res.rei = "聖剣の少女を獲得！ BOXで会おう";
-  else if (firstToday && date === today() && (rp.owned[1] || rp.owned[2])) res.rei = rp.recent >= 3 ? "レイシア完全覚醒！" : "レイシアが覚醒！";
+  else if (firstToday && date === today() && (rp.owned[1] || rp.owned[2])) res.rei = "BOXでレイシアを覚醒させよう";
   res.gain = recXP(rec, firstToday);
   res.lvAfter = levelInfo(computeXP(d.records)).lv; res.levelUp = res.lvAfter > lvBefore;
   var ws = weekStart(date), n = weekDays(d.records, ws), lg = firstToday ? 20 : 10;
@@ -581,7 +595,7 @@ function updateRecord(id, input) {
   syncReishia();
   save(); return true;
 }
-function deleteRecord(id) { state.records = state.records.filter(function (q) { return q.id !== id }); save() }
+function deleteRecord(id) { state.records = state.records.filter(function (q) { return q.id !== id }); syncReishia(); save() }
 
 // ---------- ごほうび（自分で決める。v1.1 から継続） ----------
 var RW_TYPES = [
