@@ -592,6 +592,36 @@ function testSheet(k) {
 }
 
 // ---------- BOX：バディが主役 ----------
+// 分岐進化の展示。所持データや抽選対象からは独立させる。
+var REISHIA = [
+  { title:"聖剣の少女", attr:"光", star:4, img:"base.webp" },
+  { title:"蒼翼の戦乙女", attr:"水・光", star:6, img:"Azure.jpg", movie:"Azure.mp4" },
+  { title:"黒焔の堕天姫", attr:"闇・火", star:6, img:"Regal.jpg", movie:"Regal.mp4" }
+];
+function reishiaGallery() {
+  return '<section class="card rei"><h2>レイシアの分岐進化</h2><div class="reiList">' +
+    REISHIA.map(function (r,i) {
+      return '<button data-act="reiOpen" data-v="'+i+'"><span><img alt="" src="chara/reishia/'+r.img+'"></span><b>'+r.title+'</b><small>★'+r.star+'　'+r.attr+'</small></button>';
+    }).join("") + '</div><p>プレビュー限定・タップで全身を見る</p></section>';
+}
+function showReishia(i) {
+  var r = REISHIA[i], path = "chara/reishia/";
+  var art = r.movie ? '<video playsinline muted loop controls '+(reduced()?'preload="none"':'autoplay')+' poster="'+path+r.img+'" src="'+path+r.movie+'" aria-label="'+r.title+'"></video>' :
+    '<img class="reiBase" src="'+path+r.img+'" alt="'+r.title+'">';
+  var content = '<h2>'+r.title+'・レイシア</h2><p>★'+r.star+'　'+r.attr+'</p><div class="reiArt">'+art+'</div>';
+  var page = $("layer").querySelector(".reiPage");
+  if (!page) {
+    layer('<div class="sheet reiSheet" role="dialog" aria-modal="true" aria-label="レイシアの分岐進化"><div class="reiPage" aria-live="polite"></div><div class="reiList">'+
+      REISHIA.map(function (a,j) {return '<button class="chip sm" data-act="reiOpen" data-v="'+j+'">'+a.title+'</button>'}).join("")+
+      '</div><button class="btn block sec2" data-act="closeLayer">とじる</button></div>');
+    page = $("layer").querySelector(".reiPage");
+  }
+  page.innerHTML = content;
+  page.parentNode.querySelectorAll('[data-act="reiOpen"]').forEach(function (el) {
+    el.setAttribute("aria-pressed", Number(el.dataset.v) === i);
+  });
+}
+
 function viewBox() {
   var h, cnt = ownedCount(), f = ui.boxFilter;
   if (isTrainer()) {
@@ -603,6 +633,7 @@ function viewBox() {
       '<small>' + EM[m.el][0] + ' ' + EM[m.el][1] + '・' + RAR_NAME[m.r] + '　Lv.' + p.lv + (p.max ? "（MAX）" : "") + '</small><div class="gauge"><i style="width:' + (p.max ? 100 : Math.round(p.cur / p.need * 100)) + '%"></i></div>' +
       '<small>' + (p.max ? "Lv.MAX！" : "あと " + (p.need - p.cur) + " EXP で Lv." + (p.lv + 1)) + '</small></div><div class="sy">「' + esc(m.t) + '」</div></section>';
   }
+  h += reishiaGallery();
   h += '<section class="card"><h2>仲間　' + cnt + ' / ' + MONSTERS.length + '</h2><div class="bfil"><button class="chip sm" data-act="filter" data-v="all" aria-pressed="' + (f === "all") + '">すべて</button>' +
     ATTRS.map(function (a) { return '<button class="chip sm" data-act="filter" data-v="' + a + '" aria-pressed="' + (f === a) + '" aria-label="' + EM[a][1] + '">' + EM[a][0] + '</button>' }).join("") + '</div><div class="bgrid">';
   if (f === "all") {
@@ -722,6 +753,7 @@ var ACT = {
   listAll: function () { ui.listAll = !ui.listAll; renderView() },
   closeLayer: function () { closeLayer() },
   filter: function (el) { ui.boxFilter = el.dataset.v; renderView() },
+  reiOpen: function (el) { showReishia(Number(el.dataset.v)) },
   monDetail: function (el) { monDetail(el.dataset.v) },
   trainerDetail: function () { trainerDetail() },
   srCard: function () { showSRCard(CARDS[0], false) },
