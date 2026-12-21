@@ -442,16 +442,27 @@ body{font-weight:500}
 .reiReveal i:first-of-type{width:55%;height:auto;aspect-ratio:1;background:none;border:2px dashed var(--spark);outline:1px solid white;outline-offset:6px}
 
 /* BOX：ホームの担当と育成中のバディ */
-button.lead{width:100%;text-align:left;color:var(--fg)}
-button.lead .sy,.buddyHelp{font-size:var(--fs-md);line-height:1.6;font-weight:500}
-.buddyHelp{margin:var(--sp-3) 0;padding:var(--sp-3);border-radius:var(--r-sm);background:var(--card2)}
-.buddies{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
-.buddies .mt{height:auto;aspect-ratio:auto;padding:var(--sp-4) var(--sp-1) var(--sp-2);gap:var(--sp-1);overflow-wrap:anywhere}
-.buddies .mt .pic{width:90%;display:grid;place-items:center}
-.buddies .mt .el{top:var(--sp-1);left:var(--sp-1);bottom:auto}
-.buddies .mt.leader{border-color:var(--acc)}
-.buddies .mt.leader::before{content:none}
-.buddies .mt.lock{opacity:1;color:var(--sub)}
-.buddies .mt.lock .pic{filter:brightness(0) opacity(.38)}
+.teamHelp{font-size:var(--fs-md);line-height:1.6;font-weight:500}
+.teamHelp{margin:var(--sp-3) 0;padding:var(--sp-3);border-radius:var(--r-sm);background:var(--card2)}
+.characterCards{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
+.characterCards .mt{height:auto;aspect-ratio:auto;padding:var(--sp-4) var(--sp-1) var(--sp-2);gap:var(--sp-1);overflow-wrap:anywhere}
+.characterCards .mt .pic{width:90%;display:grid;place-items:center}
+.characterCards .mt .el{top:var(--sp-1);left:var(--sp-1);bottom:auto}
+.characterCards .mt.lock{opacity:1;color:var(--sub)}
+.characterCards .mt.lock .pic{filter:brightness(0) opacity(.38)}
 .undiscovered summary{cursor:pointer;color:var(--sub);font-size:var(--fs-md);padding:var(--sp-3) 0}
-.buddies .mt span{max-width:100%;text-wrap:balance}
+.characterCards .mt span{max-width:100%;text-wrap:balance}
+.teamCard{width:100%;display:grid;grid-template-columns:1fr auto;text-align:left;gap:var(--sp-2);align-items:center}
+.teamCard strong,.collectionTitle{font-size:var(--fs-lg)}
+.teamCard b{color:var(--acc-t);font-size:var(--fs-base);text-align:right}
+.teamCard small{font-size:var(--fs-sm);color:var(--sub)}
+.teamCard small:last-child{text-align:right;color:var(--pri)}
+.teamFaces,.teamCard .gauge{grid-column:1/-1}
+.teamFaces{display:flex;gap:var(--sp-2);text-align:center;font-size:var(--fs-md);font-weight:700}
+.teamFaces span{flex:1;min-width:0}
+.teamFaces img{width:100%;display:block;aspect-ratio:1;object-fit:cover;border-radius:var(--r-md);margin-bottom:var(--sp-1)}
+.collectionTitle{margin:var(--sp-5) 0 var(--sp-3)}
+.cardPortrait{text-align:center}
+.cardPortrait>div{width:min(76%,32dvh);aspect-ratio:1;margin:var(--sp-4) auto}
+.cardPortrait p{margin:var(--sp-4) 0}
+.cardPortrait small{color:var(--acc-t)}

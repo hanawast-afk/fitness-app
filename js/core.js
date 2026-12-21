@@ -104,10 +104,15 @@ function weekFloors(t) { // 今週やった日（その日の最初の記録の�
   for (var i = 0; i < 7; i++) { var d = addDays(ws, i); if (d > t) break; var rs = recsOn(d); if (rs.length) out.push(exKeyOf(rs[0].exercise) || "other") }
   return out;
 }
-function leaderExp(n) { // 経験値はリーダーにだけ入る（トレーナーは育たない）
-  var id = state.mon.leader, o = state.mon.owned[id];
-  if (id === "trainer" || !o || !monById(id) || !(n > 0)) return null;
-  var lv0 = monLv(o.exp); o.exp += n; return { id: id, add: n, lvUp: monLv(o.exp) > lv0, lv: monLv(o.exp) };
+// 3人共通。旧データは読み込み時に一度だけ合算する。
+function trainerProgress() {
+  var exp = state.mon.trainerExp;
+  return { lv:1 + Math.floor(exp/100), cur:exp%100 };
+}
+function addTrainerExp(n) {
+  var before = trainerProgress().lv;
+  state.mon.trainerExp += n;
+  return trainerProgress().lv > before;
 }
 function pickNewBuddy() { // まだ仲間にいない子から（コモンが来やすい）
   var pool = [];
@@ -208,6 +213,12 @@ function normState() {
   if ([30, 60, 90].indexOf(+st.timerSec) < 0) st.timerSec = 60;
   if (st.mode !== "quick" && st.mode !== "sets") st.mode = "quick";
   if (!m.migrated) migrate();
+  if (!Number.isSafeInteger(m.trainerExp) || m.trainerExp < 0) {
+    m.trainerExp = MONSTERS.reduce(function (sum, card) {
+      var o = m.owned[card.id];
+      return sum + (o && Number.isSafeInteger(o.exp) && o.exp > 0 ? o.exp : 0);
+    }, 0);
+  }
   if (!m.mid3 || typeof m.mid3 !== "object") m.mid3 = {};
   if (!m.boss5 || typeof m.boss5 !== "object") m.boss5 = {};
   if (!m.v2since) m.v2since = today(); // v2 画面（5フロア・仲間はボスで）を使い始めた日。過去の週にさかのぼってごほうびは出さない
@@ -418,7 +429,7 @@ var BADGES = [
   { id: "rest", icon: "🛌", name: "休養上手", unit: "回", th: [1, 3, 6, 12], v: function (c) { return Object.keys(c.st.restDays).length } },
   { id: "rank", icon: "⭐", name: "ランクアップ", unit: "Rank", th: [3, 5, 10, 15], v: function (c) { return c.lv.lv } },
   { id: "volume", icon: "🏋️", name: "ボリューム", unit: "kg", th: [1000, 5000, 20000, 50000], v: function (c) { var t = 0; c.records.forEach(function (r) { t += recVolume(r) }); return t } },
-  { id: "collector", icon: "🐾", name: "バディ収集", unit: "体", th: [3, 8, 14, 20], v: function () { return Object.keys(state.mon.owned).filter(monById).length } },
+  { id: "collector", icon: "🐾", name: "キャラカード収集", unit: "枚", th: [3, 8, 14, 20], v: function () { return Object.keys(state.mon.owned).filter(monById).length } },
   { id: "attrs", icon: "🌈", name: "属性マスター", unit: "属性", th: [1, 2, 4, 5], v: function (c) { var s = {}; c.records.forEach(function (r) { s[attrOfRec(r)] = 1 }); return Object.keys(s).length } }
 ];
 function badgeById(id) { for (var i = 0; i < BADGES.length; i++) if (BADGES[i].id === id) return BADGES[i]; return null }
@@ -455,26 +466,6 @@ function canEvolve(id) {
 function evolve(id) {
   var r = canEvolve(id); if (!r.ok) return false;
   state.mon.owned[id].evo = 1; save(); return true;
-}
-function setLeader(id) {
-  if (id !== "trainer" && !state.mon.owned[id]) return false;
-  state.mon.leader = id; save(); return true;
-}
-function leaderMon() { var id = state.mon.leader; return (id !== "trainer" && state.mon.owned[id]) ? monById(id) : null }
-// リーダー効果：記録時のXP倍率に足す率（0.15 = +15%）。進化済みはさらに+5%
-function leaderBonus(attr, feeling, isBack) {
-  var m = leaderMon(); if (!m) return 0;
-  var evo = state.mon.owned[m.id].evo ? .05 : 0, b = 0;
-  if (m.el === "light") { if (isBack) b = .3; else if (attr === "light") b = .1 }
-  else if (m.el === "dark") { if ((feeling || 0) >= 8) b = .25 }
-  else if (m.el === attr) b = .15;
-  return b ? b + evo : 0;
-}
-function leaderLabel(m, evo) {
-  var e = evo ? "（進化で+5%）" : "";
-  if (m.el === "light") return "光：復帰時（3日以上あいたあと）のXP +30%・光属性種目 +10%" + e;
-  if (m.el === "dark") return "闇：きつさ8以上の記録のXP +25%" + e;
-  return ATTR_INFO[m.el].icon + ATTR_INFO[m.el].n + "属性種目のXP +15%" + e;
 }
 function addMon(id) {
   var o = state.mon.owned[id];
@@ -543,8 +534,7 @@ function setsSummary(sets) {
 function recMinStr(r) { return r.minutes ? r.minutes + "分" : "時間不明" }
 
 // input: {date, exercise, minutes, feeling, mode, sets, round, v}
-// v2 のルール：XPの式は今までどおり（倍率なし）。経験値はリーダーにだけ（その日最初 +20、2セット目から +10）。
-// 週の3日目に中ボス（リーダー +100）、5日目にボス（まだいない子が1体仲間に。全員そろっていたらリーダー +200）。
+// 個人のRank用XPとトレーナー3人共通のEXPは別に計算。
 function recordWorkout(input) {
   var d = state, m = d.mon, date = input.date || today();
   var lvBefore = levelInfo(computeXP(d.records)).lv;
@@ -581,7 +571,7 @@ function recordWorkout(input) {
       else lg += 200;
     }
   }
-  res.leader = leaderExp(lg); res.lgain = res.leader ? lg : 0;
+  res.trainerUp = addTrainerExp(lg); res.trainerGain = lg;
   res.mails = mailSync(today());
   save();
   return res;
@@ -601,7 +591,7 @@ function deleteRecord(id) { state.records = state.records.filter(function (q) { 
 var RW_TYPES = [
   { v: "days", label: "実施した日が", unit: "日" }, { v: "streak", label: "連続日数が", unit: "日" },
   { v: "lv", label: "ランクが", unit: "" }, { v: "weeks", label: "ミッション達成が", unit: "週" },
-  { v: "cards", label: "集めたバディが", unit: "体" }
+  { v: "cards", label: "集めたキャラカードが", unit: "枚" }
 ];
 function rwType(v) { for (var i = 0; i < RW_TYPES.length; i++) if (RW_TYPES[i].v === v) return RW_TYPES[i]; return RW_TYPES[0] }
 function rwValue(type, c) {
@@ -638,7 +628,7 @@ function normMail(m) {
     m.mailSent.init = 1;
   }
 }
-function giftLabel(g) { return !g ? "" : g.exp ? "バディEXP +" + g.exp : g.egg ? EGG_NAME[g.egg] + " ×1" : "バーンストーン ×" + g.stones }
+function giftLabel(g) { return !g ? "" : g.exp ? "トレーナーEXP +" + g.exp : g.egg ? EGG_NAME[g.egg] + " ×1" : "バーンストーン ×" + g.stones }
 function mailAdd(key, o, t) {
   var m = state.mon;
   if (m.mailSent[key]) return null;
@@ -657,7 +647,7 @@ function mailSync(t) {
     var wd = weekDays(state.records, lw), sets = 0;
     state.records.forEach(function (r) { if (weekStart(r.date) === lw) sets++ });
     if (wd > 0) {
-      o = mailAdd(key, { from: m.leader, title: "先週のふりかえり（" + md(lw) + "〜）", body: "先週は " + wd + "日・" + sets + "セット。" + (wd >= 5 ? "ボスまで倒して、5日やりきったね！" : wd >= 3 ? "中ボス撃破。最低ラインはクリア！" : "やった日があった。それで十分。") + " 今週もこの調子で。", gift: { exp: 50 } }, t);
+      o = mailAdd(key, { from: "trainer", title: "先週のふりかえり（" + md(lw) + "〜）", body: "先週は " + wd + "日・" + sets + "セット。" + (wd >= 5 ? "ボスまで倒して、5日やりきったね！" : wd >= 3 ? "中ボス撃破。最低ラインはクリア！" : "やった日があった。それで十分。") + " 今週もこの調子で。", gift: { exp: 50 } }, t);
       if (o) added.push(o);
     } else m.mailSent[key] = 1;
   }
@@ -669,7 +659,7 @@ function mailSync(t) {
     if (o) added.push(o);
   });
   // プレゼントBOX開設のお知らせ（一度だけ）
-  o = mailAdd("welcome", { from: "trainer", title: "プレゼントBOXができたよ！", body: "ここには、やった日の節目のお祝いや、毎週のふりかえりが届くよ。育てたいバディを選んだら、プレゼントの経験値を受け取ってね。", gift: { exp: 50 } }, t);
+  o = mailAdd("welcome", { from: "trainer", title: "プレゼントBOXができたよ！", body: "ここには、やった日の節目のお祝いや、毎週のふりかえりが届くよ。3人共通のトレーナーEXPを受け取ってね。", gift: { exp: 50 } }, t);
   if (o) added.push(o);
   if (added.length) save();
   return added;
@@ -678,21 +668,18 @@ function mailCount() { return state.mon.mail.filter(function (x) { return !x.got
 function mailById(id) { var a = state.mon.mail; for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null }
 function applyGift(g) {
   if (!g) return;
-  if (g.exp) { leaderExp(g.exp); return }
+  if (g.exp) { addTrainerExp(g.exp); return }
   if (g.egg) state.mon.eggs[g.egg]++;
   else if (g.stones) state.mon.stones += g.stones;
 }
-function canReceiveGift(g) {
-  return !g || !g.exp || !!leaderMon();
-}
 function mailReceive(id) {
-  var x = mailById(id); if (!x || x.got || !canReceiveGift(x.gift)) return null;
+  var x = mailById(id); if (!x || x.got) return null;
   x.got = true; applyGift(x.gift); save();
   return x;
 }
 function mailReceiveAll() {
   var got = [];
-  state.mon.mail.forEach(function (x) { if (!x.got && x.gift && canReceiveGift(x.gift)) { x.got = true; applyGift(x.gift); got.push(x) } });
+  state.mon.mail.forEach(function (x) { if (!x.got && x.gift) { x.got = true; applyGift(x.gift); got.push(x) } });
   if (got.length) save();
   return got;
 }
