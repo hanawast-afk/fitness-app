@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BURN UP! トレーナー成長の試作</title>
+<link rel="stylesheet" href="../css/app.css?v=7">
+<style>
+html,body{height:auto;overflow:auto;background:var(--bg);color:var(--fg)}
+main{width:min(100%,480px);margin:auto;padding:var(--sp-4)}
+h1{font-size:var(--fs-xl);margin:var(--sp-3) 0}
+h2{font-size:var(--fs-lg)}
+p,summary{font-size:var(--fs-md);color:var(--sub);line-height:1.65}
+button,summary{cursor:pointer}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--sp-4);margin:var(--sp-3) 0}
+.team, .pets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2);text-align:center}
+figure{margin:0;position:relative;font-size:var(--fs-sm)}
+img{width:100%;aspect-ratio:1;object-fit:contain;display:block}
+.team img{border-radius:var(--r-md);object-fit:cover;border:2px solid var(--color)}
+.team figure:nth-child(1){--color:var(--c-fire)}
+.team figure:nth-child(2){--color:var(--c-water)}
+.team figure:nth-child(3){--color:var(--c-wood)}
+.team figure{color:var(--color);font-weight:800}
+[data-stage="1"] img{border-color:var(--acc)}
+[data-stage="2"] img,[data-stage="3"] img{box-shadow:0 0 12px var(--color);outline:1px solid var(--color);outline-offset:2px}
+[data-stage="3"] img{border-color:var(--acc);box-shadow:0 0 18px var(--acc)}
+[data-stage="3"] figure:after{content:"★";position:absolute;top:0;right:0;border-radius:var(--r-sm);background:var(--acc);color:var(--acc-fg);padding:var(--sp-1) var(--sp-2)}
+#status blockquote{margin:var(--sp-3) 0;background:var(--card2);padding:var(--sp-3);border-radius:var(--r-md);font-size:var(--fs-md)}
+#status b{display:block;color:var(--acc-t);margin-bottom:var(--sp-1)}
+figcaption{margin:var(--sp-2) 0;text-wrap:balance}
+small{color:var(--acc-t);font-size:var(--fs-sm)}
+summary{padding:var(--sp-2) 0;font-weight:700;color:var(--fg)}
+progress{width:100%;accent-color:var(--acc)}
+.actions{display:flex;gap:var(--sp-2);margin-top:var(--sp-3)}
+.actions button{border:0;border-radius:var(--r-sm);padding:var(--sp-3);font-size:var(--fs-md);background:var(--card2)}
+.actions button:first-child{flex:1;background:var(--pri);color:var(--pri-fg);font-weight:800}
+#guest{display:flex;align-items:center;gap:var(--sp-3)}
+#guest img{width:28%}
+</style>
+<main>
+<small>体験版　／　記録は保存されません</small>
+<h1>一緒に強くなる、3人のトレーナー</h1>
+<p>どの種目でも、筋トレした日が3人の力に。1日1回、休んでも続きから。</p>
+<section>
+<div class="team"></div>
+<div aria-live="polite" id="status"></div>
+<progress></progress>
+<div class="actions"><button id="add">1日分を試す</button><button id="jump">次の節目へ</button><button id="reset">最初から</button></div>
+</section>
+<section id="guest"></section>
+<details><summary>バディ図鑑を見る（全20体）</summary><div class="pets"></div></details>
+<p>この案ではバディは応援係。選択や経験値の管理は不要です。進化した姿は表情と枠の変化で仮表示しています。</p>
+</main>
+<script src="../js/monsters.js?v=5"></script>
+<script>
+IMG_BASE="../";
+const trainers=[["homura","ホムラ"],["shizuku","シズク"],["futaba","フタバ"]];
+const steps=[0,3,10,20], names=["出会い","信頼","共鳴","絆の進化"];
+const find=q=>document.querySelector(q);
+let count=2;
+function draw(){
+  const level=steps.filter(n=>count>=n).length-1, next=steps[level+1];
+  const lines=[
+    ["ホムラ","最初の一歩、一緒に踏み出そう！"],
+    ["フタバ","3日分の足あと、見つけたよ。私たちの旅、始まったね。"],
+    ["シズク","10日目だね。あなたのペース、もうすっかり覚えたよ。"],
+    ["ホムラ","20日も一緒に鍛えたんだ。私たち、初めの頃よりずっと強くなったよ！"]
+  ];
+  find(".team").dataset.stage=level;
+  find(".team").innerHTML=trainers.map(([id,name])=>'<figure><img src="../chara/'+id+'-'+(level?'joy':'home')+'.webp" alt=""><figcaption>'+name+'</figcaption></figure>').join("");
+  find("#status").innerHTML='<small>累計 '+count+' 日</small><h2>'+names[level]+'</h2><p>'+(next?'次は「'+names[level+1]+'」まであと'+(next-count)+'日':'3人に絆の星がつきました！')+'</p><blockquote><b>'+lines[level][0]+'</b>'+lines[level][1]+'</blockquote>';
+  find("progress").max=20;
+  find("progress").value=count;
+  find("#add").disabled=find("#jump").disabled=!next;
+  const buddy=MONSTERS[(count+1)%20];
+  find("#guest").innerHTML=monArt(buddy.id)+'<div><small>今日の応援係</small><h2>'+buddy.n+'</h2><p>'+buddy.t+'</p></div>';
+}
+find(".pets").innerHTML=MONSTERS.map(m=>'<figure>'+monArt(m.id)+'<figcaption>'+m.n+'</figcaption></figure>').join("");
+find("#add").onclick=()=>{count++;draw()};
+find("#jump").onclick=()=>{count=steps.find(n=>n>count);draw()};
+find("#reset").onclick=()=>{count=0;draw()};
+draw();
+</script>
+</html>

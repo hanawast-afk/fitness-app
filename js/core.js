@@ -638,7 +638,7 @@ function normMail(m) {
     m.mailSent.init = 1;
   }
 }
-function giftLabel(g) { return !g ? "" : g.exp ? "リーダーに経験値 +" + g.exp : g.egg ? EGG_NAME[g.egg] + " ×1" : "バーンストーン ×" + g.stones }
+function giftLabel(g) { return !g ? "" : g.exp ? "バディEXP +" + g.exp : g.egg ? EGG_NAME[g.egg] + " ×1" : "バーンストーン ×" + g.stones }
 function mailAdd(key, o, t) {
   var m = state.mon;
   if (m.mailSent[key]) return null;
@@ -669,7 +669,7 @@ function mailSync(t) {
     if (o) added.push(o);
   });
   // プレゼントBOX開設のお知らせ（一度だけ）
-  o = mailAdd("welcome", { from: "trainer", title: "プレゼントBOXができたよ！", body: "ここには、やった日の節目のお祝いや、毎週のふりかえりが届くよ。開けると卵やバーンストーンがもらえる。まずは開設記念の星卵をどうぞ！", gift: { exp: 50 } }, t);
+  o = mailAdd("welcome", { from: "trainer", title: "プレゼントBOXができたよ！", body: "ここには、やった日の節目のお祝いや、毎週のふりかえりが届くよ。育てたいバディを選んだら、プレゼントの経験値を受け取ってね。", gift: { exp: 50 } }, t);
   if (o) added.push(o);
   if (added.length) save();
   return added;
@@ -682,14 +682,17 @@ function applyGift(g) {
   if (g.egg) state.mon.eggs[g.egg]++;
   else if (g.stones) state.mon.stones += g.stones;
 }
+function canReceiveGift(g) {
+  return !g || !g.exp || !!leaderMon();
+}
 function mailReceive(id) {
-  var x = mailById(id); if (!x || x.got) return null;
+  var x = mailById(id); if (!x || x.got || !canReceiveGift(x.gift)) return null;
   x.got = true; applyGift(x.gift); save();
   return x;
 }
 function mailReceiveAll() {
   var got = [];
-  state.mon.mail.forEach(function (x) { if (!x.got && x.gift) { x.got = true; applyGift(x.gift); got.push(x) } });
+  state.mon.mail.forEach(function (x) { if (!x.got && x.gift && canReceiveGift(x.gift)) { x.got = true; applyGift(x.gift); got.push(x) } });
   if (got.length) save();
   return got;
 }

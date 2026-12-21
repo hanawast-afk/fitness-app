@@ -146,6 +146,9 @@ function artSVG(cfg, opts) {
 function monName(id, evo) { var m = monById(id); if (!m) return ""; return evo ? (EVO_TITLE[m.el] + m.n) : m.n; }
 // チャッピーで描いた絵（あるものだけ）。無い子は下の SVG のまま。進化形はまだ無いので SVG。
 var MON_IMG = { c01: "chara/c01.png" };
+MONSTERS.slice(1).forEach(function (m) {
+  MON_IMG[m.id] = "chara/buddies/" + m.id + ".webp";
+});
 var IMG_BASE = "";
 function monArt(id, opts) {
   var m = monById(id); if (!m) return "";

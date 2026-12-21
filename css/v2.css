@@ -440,3 +440,18 @@ body{font-weight:500}
 .reiReveal b{position:absolute;bottom:12%;font-size:var(--fs-xl);color:white;text-shadow:0 2px 5px #090d24,0 0 14px var(--spark);letter-spacing:.08em}
 .reiReveal i{position:absolute;width:5px;height:5px;background:white;border-radius:50%;box-shadow:0 0 7px 3px var(--spark)}
 .reiReveal i:first-of-type{width:55%;height:auto;aspect-ratio:1;background:none;border:2px dashed var(--spark);outline:1px solid white;outline-offset:6px}
+
+/* BOX：ホームの担当と育成中のバディ */
+button.lead{width:100%;text-align:left;color:var(--fg)}
+button.lead .sy,.buddyHelp{font-size:var(--fs-md);line-height:1.6;font-weight:500}
+.buddyHelp{margin:var(--sp-3) 0;padding:var(--sp-3);border-radius:var(--r-sm);background:var(--card2)}
+.buddies{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
+.buddies .mt{height:auto;aspect-ratio:auto;padding:var(--sp-4) var(--sp-1) var(--sp-2);gap:var(--sp-1);overflow-wrap:anywhere}
+.buddies .mt .pic{width:90%;display:grid;place-items:center}
+.buddies .mt .el{top:var(--sp-1);left:var(--sp-1);bottom:auto}
+.buddies .mt.leader{border-color:var(--acc)}
+.buddies .mt.leader::before{content:none}
+.buddies .mt.lock{opacity:1;color:var(--sub)}
+.buddies .mt.lock .pic{filter:brightness(0) opacity(.38)}
+.undiscovered summary{cursor:pointer;color:var(--sub);font-size:var(--fs-md);padding:var(--sp-3) 0}
+.buddies .mt span{max-width:100%;text-wrap:balance}
