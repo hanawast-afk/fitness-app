@@ -146,6 +146,7 @@ function saveRec() {
   }
   var input = { date: r.date || today(), exercise: v.ex, minutes: v.min, feeling: r.feel, mode: r.mode, sets: v.sets };
   if (r.editId) {
+    forgetResult(r.editId);
     updateRecord(r.editId, input); ui.rec = newRec(); render(); snack("✓ 記録を更新しました"); sfx("ok"); return;
   }
   var res = recordWorkout(input);
@@ -274,12 +275,12 @@ var OLDACT = {
 };
 
 // ====================== v2 画面：ホーム／成長／BOX／設定 ======================
-var TKEY = "fitness-app-today-v1"; // 今日の番の途中の状態（動画を開いた・選んだ動画）。記録そのものは KEY に入る
+var TKEY = "fitness-app-today-v1"; // 今日の番の途中状態・直近の演出用の値。記録本体は KEY に入る
 var FACES = [["😊", "ラク", 2], ["🙂", "ふつう", 4], ["😐", "きつい", 6], ["😣", "かなり", 8], ["🥵", "限界", 10]];
 var EM = { fire: ["🔥", "炎", "腕立て"], water: ["💧", "雫", "腹筋"], wood: ["🌱", "双葉", "お尻"], light: ["⭐", "星", "レベルアップ"], dark: ["🌙", "月", "満月"] };
 var ELC = { fire: "#ff7a59", water: "#4aa8ff", wood: "#3ecf84", other: "#8d99ae" };
-var TS = { opened: null, vsel: {}, pick: null };
-function tload() { try { var o = JSON.parse(localStorage.getItem(TKEY)); if (o && typeof o === "object") TS = { opened: o.opened || null, vsel: o.vsel || {}, pick: o.pick || null } } catch (e) {} }
+var TS = { opened: null, vsel: {}, pick: null, result: null };
+function tload() { try { var o = JSON.parse(localStorage.getItem(TKEY)); if (o && typeof o === "object") TS = { opened: o.opened || null, vsel: o.vsel || {}, pick: o.pick || null, result: o.result || null } } catch (e) {} }
 function tsave() { try { localStorage.setItem(TKEY, JSON.stringify(TS)) } catch (e) {} }
 function faceOf(v) { var f = FACES.filter(function (x) { return x[2] === v })[0]; if (f) return f[0]; return v ? (v <= 3 ? "😊" : v <= 5 ? "🙂" : v <= 7 ? "😐" : v <= 9 ? "😣" : "🥵") : "・" }
 function label(s) { var d = parse(s); return (d.getMonth() + 1) + "月" + d.getDate() + "日（" + JP[d.getDay()] + "）" }
@@ -320,6 +321,7 @@ function renderView() {
   v.innerHTML = { home: viewHome, record: viewDetail, growth: viewGrowth, box: viewBox, set: viewSet }[ui.tab]();
   v.scrollTop = st;
   if (ui.tab === "home" || ui.tab === "growth") animateCrests(v);
+  if ((ui.tab === "home" && TS.opened && TS.opened.date === today()) || (ui.tab === "record" && !ui.rec.editId)) prepareResultArt();
 }
 
 // ホームと成長タブはフレームごとに直接描画。画面を離れたら終了する。
@@ -364,7 +366,8 @@ function todayCard(k, st) {
     return '<section class="today done ec ' + me.el + '"><div class="lab">今日の番<span class="lv">' + me.em + " " + me.n + '</span></div>' +
       '<div class="big">今日はクリア！' + (mine.length > 1 ? ' <span class="setn">' + mine.length + 'セット</span>' : '') + '</div>' +
       '<div class="got">' + mine.map(function (r, i) { return (mine.length > 1 ? (i + 1) + "セット目 " : "") + faceOf(r.feeling) }).join("　→　") + '</div>' +
-      '<div class="again"><div class="small" style="margin-bottom:8px">余力があれば、もう1セット？（やらなくてOK）</div>' +
+      resultReview(todayResult()) +
+      '<div class="again"><div class="small" style="margin-bottom:var(--sp-2)">今日はここまででもOK</div>' +
       '<a class="btn sec2" data-act="again" data-v="' + mk + '" href="' + ytUrl(mv.id) + '" target="_blank" rel="noopener">▶ もう1セット（' + (mine.length + 1) + 'セット目）</a>' +
       '<button class="linkb" data-act="againnv" data-v="' + mk + '">動画なしで記録</button></div></section>';
   }
@@ -404,6 +407,7 @@ function viewHome() {
   var cm = parse(t).getMonth() + 1, testDone = state.tests.some(function (x) { return x.date.slice(0, 7) === t.slice(0, 7) });
   var h = '<div class="say1"><div class="fig" aria-hidden="true">' + trainerArt(st === "done" ? "happy" : "normal") + '</div><div class="bubble' + (said !== ui._say ? " anim" : "") + '">' + esc(said) + '</div></div>' +
     todayCard(k, st) +
+    reishiaNext(t) +
     (testDone ? '' : '<button class="row1 test" data-act="tab" data-v="growth"><span class="en">' + enemyArt(ENEMIES[4]) + '</span><span class="tx">力だめし：先月の自分に挑戦<small>' + cm + '月はまだ。成長タブで数字を入れる</small></span><i class="chev"></i></button>') +
     '<section class="card wk"><div class="hd"><h2>今週</h2><span class="wtxt">' + wtxt + '</span><span class="wsum">' + n + '日・' + wsets + 'セット</span></div><div class="week">' + fl + '</div>' +
     '<div class="moon"><span class="mi">' + moonIcon(mn) + '</span><span>直近15日で' + mn + '日 <small>（15日ぜんぶで満月）</small></span></div></section>' +
@@ -417,28 +421,80 @@ function viewHome() {
 function recordFace(feel) {
   var t = today(), k = curEx(), round = roundsOn(t, k) + 1, vi = vIndex(k), v = state.menus[k].videos[vi], nv = TS.opened && TS.opened.nv;
   var res = recordWorkout({ date: t, exercise: EXK[k].rec, feeling: feel, round: round, v: nv ? "" : v.id });
-  TS.vsel[k] = { d: t, i: vi }; TS.opened = null; TS.pick = null; tsave();
+  TS.vsel[k] = { d: t, i: vi }; TS.opened = null; TS.pick = null;
   afterRecord(res);
 }
+// 今日の直近の演出だけを、記録本体と別に保持。再生から記録・報酬の処理は呼ばない。
+function rememberResult(o) {
+  if (o.rec.date !== today()) return;
+  TS.result = {
+    id:o.rec.id, n:o.n, firstToday:o.firstToday, mid:!!o.mid, boss:!!o.boss, newBuddy:o.newBuddy,
+    gain:o.gain, levelUp:o.levelUp, lvAfter:o.lvAfter,
+    trainerBefore:o.trainerBefore, trainerAfter:o.trainerAfter, trainerGain:o.trainerGain
+  };
+  tsave();
+}
+function forgetResult(id) {
+  if (TS.result && (!id || TS.result.id === id)) { TS.result = null; tsave() }
+}
+function todayResult() {
+  var s = TS.result;
+  if (!s || !s.trainerBefore || !s.trainerAfter) return null;
+  var rs = recsOn(today()), rec = rs[rs.length - 1];
+  if (!rec || rec.id !== s.id) return null;
+  var a = s.trainerBefore, b = s.trainerAfter;
+  if (![s.n,s.gain,s.lvAfter,s.trainerGain,a.lv,a.cur,b.lv,b.cur].every(Number.isSafeInteger) ||
+      s.n < 1 || s.n > 7 || a.lv < 1 || a.cur < 0 || a.cur >= 100 || b.cur < 0 || b.cur >= 100 ||
+      ![10,20,120,220].includes(s.trainerGain) || (b.lv-a.lv)*100 + b.cur-a.cur !== s.trainerGain) return null;
+  return {rec:rec, k:exKeyOf(rec.exercise), n:s.n, firstToday:s.firstToday, mid:s.mid, boss:s.boss, newBuddy:s.newBuddy,
+    gain:s.gain, levelUp:s.levelUp, lvAfter:s.lvAfter, trainerGain:s.trainerGain, trainerBefore:a, trainerAfter:b, trainerUp:b.lv > a.lv};
+}
+function resultReview(o) {
+  if (!o) return "";
+  var a = o.trainerBefore, b = o.trainerAfter;
+  return '<button class="resultReview" data-act="reviewResult">' +
+    '<span>トレーナー <b>Lv.' + (o.trainerUp ? a.lv + ' → ' : '') + b.lv +
+    '</b><small>今回 <strong>+' + o.trainerGain + ' EXP</strong></small></span>' +
+    '<span class="reviewAction"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>演出を再生</span></button>';
+}
+function replayResult(o, button) {
+  if ($("layer").firstChild || !o) return;
+  showResult(o, function () { button.focus({preventScroll:true}) });
+}
 function afterRecord(res) {
+  rememberResult(res);
   buzz(40);
-  if (res.firstToday) ui._newFloor = true;
-  showResult(res, function () { render(); if (res.rei) snack(res.rei); else if (res.mails && res.mails.length) setTimeout(function () { snack("📮 手紙が届いたよ") }, 400) });
+  if (res.firstToday && res.rec.date === today()) ui._newFloor = true;
+  showResult(res, function () {
+    render();
+    if (res.rei && (res.rec.date !== today() || !$("view").querySelector("[data-act=reiNext]"))) snack(res.rei);
+    else if (!res.rei && res.mails && res.mails.length) setTimeout(function () {
+      if (!$("layer").firstChild) snack("📮 手紙が届いたよ");
+    }, 400);
+  });
   renderHeader();
+}
+var RESULT_LOGO = "chara/trainer-level-up.webp";
+var resultArt = [];
+function prepareResultArt() {
+  if (resultArt.length || (navigator.connection && navigator.connection.saveData)) return;
+  resultArt = EXORDER.map(function (k) { return trImg(k,"happy") }).concat(RESULT_LOGO).map(function (src) {
+    var img = new Image(); img.src = src; return img;
+  });
 }
 function resultBanner(o) {
   var e = EXK[o.k] || EXK.push, n = Math.min(o.n, 5), special = o.mid || o.boss;
   var enemy = special ? ENEMIES[o.boss ? 3 : 2] : ENEMIES[(n + 1) % 2];
-  var round = o.rec.round || recsOn(o.rec.date).length;
+  var round = Number.isSafeInteger(o.rec.round) ? o.rec.round : recsOn(o.rec.date).length;
   var title = o.mid ? "中ボス撃破！" : o.boss ? "ボス撃破！" : o.firstToday ? "今日もクリア！" : round + "セット目クリア！";
   var battle = o.firstToday ? '<div class="stage hit ko"><span class="name">' + n + 'F ' + enemy.n + '</span>' +
     '<div class="fx fx-' + e.el + '"></div><div class="enemy">' + enemyArt(enemy) + '</div><div class="dmg">' + e.em + '</div>' +
     '<div class="stamp">' + (special ? 'K.O.!' : '撃破！') + '</div></div>' : '';
   return '<div class="resultBanner" aria-hidden="true">' + battle +
     '<div class="resultTeam">' + EXORDER.map(function (k) {
-      return '<img src="' + trImg(k, "happy") + '" alt="">';
+      return '<span class="portrait ec ' + EXK[k].el + '">' + trOf(k).n + '<img src="' + trImg(k, "happy") + '" alt=""></span>';
     }).join("") + '</div>' +
-    (o.trainerUp ? '<img class="levelLogo" src="chara/trainer-level-up.webp" alt="LEVEL UP!">' :
+    (o.trainerUp ? '<strong class="levelText">LEVEL UP!</strong><img class="levelLogo" src="' + RESULT_LOGO + '" alt="">' :
       '<strong class="clearTitle">' + title + '</strong>') + '</div>';
 }
 function resultStats(o) {
@@ -519,6 +575,12 @@ function showResult(o, done) {
     (special ? '<button class="btn gold">やったね！</button>' : '<button class="tap">タップで閉じる</button>') +
     '</div>', "center res-l");
   var panel = scrim.firstChild, timer;
+  // 通信を待たずに演出を開始。未読込・読込失敗の画像の場所には名前と文字を残す。
+  panel.querySelectorAll(".resultBanner img").forEach(function (img) {
+    function ready() { if (img.naturalWidth) img.parentNode.classList.add("loaded") }
+    if (img.complete) ready();
+    else img.addEventListener("load", ready, {once:true});
+  });
   function close() {
     if (scrim.classList.contains("closing")) return;
     clearTimeout(timer);
@@ -665,12 +727,33 @@ var REI_STORY = [
   "祈りに応えた水の精霊が、聖剣を蒼い槍と翼に変えた。",
   "呪いをその身に封じ、夜を切り開く黒焔の剣を手にした。"
 ];
+function reishiaBack(i) {
+  return '<span class="reiBack back' + i + '" role="img" aria-label="未獲得のカード・' + REISHIA[i].title + '"></span>';
+}
 function reiStatus(p,i) {
   return p.active === i ? "覚醒中" : p.eligible ? "覚醒できる" : "通常";
 }
 function reiGoal(p,i) {
   if (!i) return 3;
   return p.saved.first && p.saved.first !== i ? 20 : 10;
+}
+// 条件を満たしたら選択先を案内する。タップしても進化・覚醒は確定しない。
+function reishiaNext(t) {
+  var p = reiProgress(t), title, detail, target = "";
+  if (p.choose) {
+    title = "レイシアの進化先を選ぶ";
+    detail = "もう一方も累計20日で獲得";
+  } else if (p.eligible && !p.active && (p.owned[1] || p.owned[2])) {
+    if (!p.owned[1] || !p.owned[2]) target = p.owned[1] ? 1 : 2;
+    title = target ? "レイシアの覚醒ができるよ" : "今日のレイシアを選ぶ";
+    detail = target ? REISHIA[target].title + "のカードを見る" : "どちらも覚醒できます。切り替えも自由";
+  } else if (p.owned[0] === t && !p.saved.day10) {
+    title = "聖剣の少女・レイシアを獲得！";
+    detail = "カードを見る";
+    target = 0;
+  } else return "";
+  return '<button class="row1 hot" data-act="reiNext" data-v="' + target + '"><span class="tx">' + title +
+    '<small>' + detail + '</small></span><i class="chev"></i></button>';
 }
 function reishiaGallery() {
   var p = reiProgress(today());
@@ -683,7 +766,8 @@ function reishiaGallery() {
     '<div class="reiList">'+REISHIA.map(function (r,i) {
       var have = p.owned[i], pick = i && p.choose;
       var label = have ? (i ? reiStatus(p,i) : "獲得済み") : pick ? "選ぶ" : "累計"+reiGoal(p,i)+"日";
-      return '<button class="'+(!have ? "sealed" : i && p.active === i ? "lit" : "")+'" data-act="reiOpen" data-v="'+i+'"><span><img alt="" src="chara/reishia/'+r.img+'"></span><b>'+r.title+'</b><small>★'+r.star+'　'+r.attr+'</small><em>'+label+'</em></button>';
+      var art = have ? '<span><img alt="" src="chara/reishia/'+r.img+'"></span>' : reishiaBack(i);
+      return '<button class="'+(pick ? "pickable" : i && p.active === i ? "lit" : "")+'" data-act="reiOpen" data-v="'+i+'">'+art+'<b>'+r.title+'</b><small>★'+r.star+'　'+r.attr+'</small><em>'+label+'</em></button>';
     }).join("")+'</div><p>累計 '+p.total+'日　・　直近7日間 '+p.recent+'日</p>'+
     '<p>筋トレした日は★6を選んで覚醒。直近7日間で3日以上なら休養日も選べます。</p></section>';
 }
@@ -691,9 +775,9 @@ function showReishia(i) {
   var p = reiProgress(today()), r = REISHIA[i], path = "chara/reishia/";
   if (!r) return;
   var have = p.owned[i], canPlay = have && r.movie && p.active === i, pick = i && p.choose;
-  var art = canPlay ? '<video playsinline muted loop '+(reduced()?'preload="none"':'autoplay')+' poster="'+path+r.img+'" src="'+path+r.movie+'" aria-label="'+r.title+'"></video>' :
-    '<img class="'+(i ? "" : "reiBase")+'" src="'+path+r.img+'" alt="'+(have?r.title:"未獲得のシルエット")+'">';
-  var note = !have ? (pick ? "選んだ姿はすぐに獲得。もう一方は累計20日で解放されます。" :
+  var art = !have ? reishiaBack(i) : canPlay ? '<video playsinline muted loop '+(reduced()?'preload="none"':'autoplay')+' poster="'+path+r.img+'" src="'+path+r.movie+'" aria-label="'+r.title+'"></video>' :
+    '<img class="'+(i ? "" : "reiBase")+'" src="'+path+r.img+'" alt="'+r.title+'">';
+  var note = !have ? (pick ? "進化前のカードも残ります。もう一方の姿も累計20日で獲得できます。" :
     "累計"+reiGoal(p,i)+"日で"+(i && !p.saved.first ? "進化先を選べます" : "獲得できます")+"。あと"+(reiGoal(p,i)-p.total)+"日") :
     REI_STORY[i] + (i && !p.eligible ? " 今日の筋トレで覚醒できるようになります。" : "");
   var page = $("layer").querySelector(".reiSheet");
@@ -702,10 +786,10 @@ function showReishia(i) {
   page.classList.remove("immersive");
   page.innerHTML = '<header><div><h2>'+r.title+'・レイシア</h2><small>★'+r.star+'　'+r.attr+'　'+(have ? (i ? reiStatus(p,i) : "獲得済み") : "未獲得")+'</small></div><button class="chip sm" data-act="closeLayer">閉じる</button></header>'+
     '<button class="reiArt '+(!have?"sealed":"")+'" data-act="reiFocus" aria-label="表示を切り替える">'+art+'</button>'+
-    '<footer><p aria-live="polite">'+note+'</p>'+
+    '<footer>'+(pick ? '<strong class="reiHint">'+(i===1 ? '蒼い翼を広げ、光の槍を構える姿' : '火の粉の中で黒焔の剣を構える姿')+'</strong>' : '')+'<p aria-live="polite">'+note+'</p>'+
     (have ? '<small>獲得 '+have.replace(/-/g,"/")+'　獲得後の筋トレ '+p.dates.filter(function(d){return d>=have}).length+'日</small>' : "")+
-    (pick ? '<button class="btn block" data-act="reiChoose" data-v="'+i+'">この姿に進化する</button>' : "")+
-    (have && i && p.eligible ? '<button class="reiInvoke '+(canPlay ? 'chip sm' : 'btn block')+'" data-act="reiAwaken" data-v="'+i+'">'+(canPlay ? "演出をもう一度" : r.title+"を覚醒させる")+'</button>' : "")+
+    (pick ? '<button class="btn block" data-act="reiChoose" data-v="'+i+'">この姿を先に獲得する</button>' : "")+
+    (have && i && p.eligible ? '<button class="reiInvoke '+(canPlay ? 'chip sm' : 'btn block')+'" data-act="reiAwaken" data-v="'+i+'">'+(canPlay ? "演出をもう一度" : "今日はこの姿で覚醒する")+'</button>' : "")+
     (canPlay ? '<button class="chip sm reiPlay" data-act="reiPlay">再生</button>' : "")+
     '<div class="reiList">'+REISHIA.map(function (a,j) {return '<button class="chip sm" data-act="reiOpen" data-v="'+j+'" aria-pressed="'+(i===j)+'">'+a.title+'</button>'}).join("")+'</div></footer>';
   page.scrollTop = 0;
@@ -765,6 +849,7 @@ function watchReishiaDate() {
   function check() {
     if (day !== today()) {
       day = today();
+      if (ui.tab === "home" && !$("layer").firstChild) renderView();
       if (ui.tab === "box") {
         var page = $("layer").querySelector(".reiSheet");
         renderView();
@@ -873,6 +958,7 @@ var ACT = {
   vsel: function (el) { TS.vsel[curEx()] = { d: today(), i: +el.dataset.i }; tsave(); render() },
   again: function (el) { var k = el.dataset.v; TS.opened = { k: k, date: today(), round: roundsOn(today(), k) + 1 }; tsave(); setTimeout(function () { render() }, 600) },
   againnv: function (el) { var k = el.dataset.v; TS.opened = { k: k, date: today(), round: roundsOn(today(), k) + 1, nv: 1 }; tsave(); render() },
+  reviewResult: function (el) { replayResult(todayResult(), el) },
   feel: function (el) { el.classList.add("pop"); recordFace(+el.dataset.v) },
   newb: function () { var id = state.mon.newBuddy; delete state.mon.newBuddy; save(); go("box"); if (id && state.mon.owned[id]) monDetail(id) },
   bar: function (el) { snack(el.dataset.v) },
@@ -894,10 +980,20 @@ var ACT = {
     else { n.mode = "quick"; if (r.minutes) { if (MINS.indexOf(r.minutes) >= 0) n.min = r.minutes; else { n.minFree = true; n.minVal = String(r.minutes) } } }
     ui.rec = n; go("record");
   },
-  delRec: function (el) { deleteRecord(el.dataset.v); closeLayer(); render(); snack("記録を消しました") },
+  delRec: function (el) {
+    forgetResult(el.dataset.v);
+    deleteRecord(el.dataset.v); closeLayer(); render(); snack("記録を消しました");
+  },
   listAll: function () { ui.listAll = !ui.listAll; renderView() },
   closeLayer: function () { closeLayer() },
   filter: function (el) { ui.boxFilter = el.dataset.v; renderView() },
+  reiNext: function (el) {
+    go("box");
+    var gallery = $("view").querySelector(".rei");
+    gallery.scrollIntoView({block:"start"});
+    if (el.dataset.v !== "") showReishia(Number(el.dataset.v));
+    else gallery.querySelector('[data-v="1"]').focus({preventScroll:true});
+  },
   reiChoose: function (el) {
     var i = Number(el.dataset.v);
     if (!chooseReishia(i)) return;
@@ -964,7 +1060,7 @@ function boot() {
       var fr = new FileReader(); fr.onload = function () {
         var r = importData(fr.result); if (!r.ok) { snack(r.msg); return }
         if (!confirm(r.n + "件の記録で現在のデータを置き換えます。よろしいですか？")) return;
-        applyImport(r.d); ui.rec = newRec(); applyTheme(); render(); snack(r.n + "件を読み込みました");
+        applyImport(r.d); forgetResult(); ui.rec = newRec(); applyTheme(); render(); snack(r.n + "件を読み込みました");
       }; fr.readAsText(f); e.target.value = "";
     }
   });
