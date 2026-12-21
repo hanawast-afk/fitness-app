@@ -159,6 +159,7 @@ function layer(html, cls) {
 // 閉じるときも、すっと下がって消える（いきなり消さない）
 function closeLayer() {
   var L = $("layer"), s = L.firstChild;
+  if (s && s.classList.contains("res-l")) { s.click(); return }
   clearTimeout(ui._eggT); clearTimeout(ui._eggT2);
   if (ui._closing) return;
   if (!s || reduced()) { L.innerHTML = ""; nextOverlay(); return }
@@ -425,36 +426,113 @@ function afterRecord(res) {
   showResult(res, function () { render(); if (res.rei) snack(res.rei); else if (res.mails && res.mails.length) setTimeout(function () { snack("📮 手紙が届いたよ") }, 400) });
   renderHeader();
 }
-function showResult(o, done) {
-  var k = o.k || "push", e = EXK[k] || EXK.push, L = $("layer"), n = Math.min(o.n, 5);
-  var special = o.mid || o.boss, enemy = special ? ENEMIES[o.boss ? 3 : 2] : ENEMIES[(n + 1) % 2];
-  var d0 = special ? 2.1 : (o.firstToday ? .9 : .4), round = o.rec.round || 1;
-  function dl2(i) { return ' style="animation-delay:' + (d0 + i * .15).toFixed(2) + 's"' }
-  var gains = '<span' + dl2(0) + '>+' + o.gain + ' XP</span>' +
-    (o.trainerGain ? '<span' + dl2(1) + '><i class="mini">' + trainerArt("happy") + '</i>+' + o.trainerGain + (o.trainerUp ? ' Lv UP!' : '') + '</span>' : "") +
-    (o.levelUp ? '<span class="rankup"' + dl2(2) + '>Rank UP!</span>' : "");
-  var closed = false, tm;
-  function close() { if (closed) return; closed = true; clearTimeout(tm); var sc = L.firstChild; if (sc) sc.classList.add("closing"); setTimeout(function () { L.innerHTML = ""; done() }, reduced() ? 0 : 180) }
-  if (!special) {
-    L.innerHTML = '<div class="scrim center res-l"><div class="res">' +
-      (o.firstToday ? '<div class="stage hit ko"><span class="name">' + n + 'F ' + enemy.n + '</span><div class="fx fx-' + e.el + '"></div><div class="enemy">' + enemyArt(enemy) + '</div><div class="dmg">' + e.em + '</div><div class="stamp" style="animation-delay:1.05s">撃破！</div></div>'
-        : '<div class="stage"><span class="name">' + round + 'セット目ボーナス</span><div class="enemy">' + trainerArt("happy") + '</div><div class="stamp" style="animation-delay:.35s">' + round + 'セット目！</div></div>') +
-      '<div class="gain">' + gains + '</div><div class="tap">タップで閉じる</div></div></div>';
-    tm = setTimeout(close, reduced() ? 1200 : (o.firstToday ? 2100 : 1500));
-    sfx(o.firstToday ? "hit" : "ok");
-  } else {
-    var nb = o.newBuddy && monById(o.newBuddy);
-    L.innerHTML = '<div class="scrim center res-l"><div class="res big">' +
-      '<div class="stage hit" id="bstage"><span class="name">' + (o.boss ? "5F ボス" : "3F 中ボス") + '：' + enemy.n + '</span><div class="fx fx-' + e.el + '"></div><div class="enemy">' + enemyArt(enemy) + '</div><div class="dmg">' + e.em + e.em + '</div><div class="stamp" style="animation-delay:1.65s">K.O.!</div></div>' +
-      '<h3>' + (o.boss ? "👑 ボス撃破！" : "👹 中ボス撃破！") + '</h3><div class="sub2">' + (o.boss ? "今週クリア。週5日やりきった！" : "今週3日目。最低ラインはクリア！") + '</div>' +
-      '<div class="gain">' + gains + '</div>' +
-      (nb ? '<div class="join" style="animation-delay:2.6s"><div class="jp">' + monArt(nb.id, { mood: "happy" }) + '</div><div>' + esc(nb.n) + '<br>カード獲得！<small>' + EM[nb.el][0] + EM[nb.el][1] + '・' + RAR_NAME[nb.r] + '</small></div></div>' : '') +
-      '<button class="btn gold block">やったね！</button></div></div>';
-    setTimeout(function () { var s2 = $("bstage"); if (s2) s2.classList.add("ko") }, reduced() ? 0 : 700);
-    setTimeout(function () { confetti(80, o.boss); sfx("win") }, reduced() ? 0 : 1700);
-    sfx("hit");
+function resultBanner(o) {
+  var e = EXK[o.k] || EXK.push, n = Math.min(o.n, 5), special = o.mid || o.boss;
+  var enemy = special ? ENEMIES[o.boss ? 3 : 2] : ENEMIES[(n + 1) % 2];
+  var round = o.rec.round || recsOn(o.rec.date).length;
+  var title = o.mid ? "中ボス撃破！" : o.boss ? "ボス撃破！" : o.firstToday ? "今日もクリア！" : round + "セット目クリア！";
+  var battle = o.firstToday ? '<div class="stage hit ko"><span class="name">' + n + 'F ' + enemy.n + '</span>' +
+    '<div class="fx fx-' + e.el + '"></div><div class="enemy">' + enemyArt(enemy) + '</div><div class="dmg">' + e.em + '</div>' +
+    '<div class="stamp">' + (special ? 'K.O.!' : '撃破！') + '</div></div>' : '';
+  return '<div class="resultBanner" aria-hidden="true">' + battle +
+    '<div class="resultTeam">' + EXORDER.map(function (k) {
+      return '<img src="' + trImg(k, "happy") + '" alt="">';
+    }).join("") + '</div>' +
+    (o.trainerUp ? '<img class="levelLogo" src="chara/trainer-level-up.webp" alt="LEVEL UP!">' :
+      '<strong class="clearTitle">' + title + '</strong>') + '</div>';
+}
+function resultStats(o) {
+  var a = o.trainerBefore, b = o.trainerAfter;
+  var desc = 'トレーナー3人共通、' + o.trainerGain + ' EXP獲得。' +
+    (o.trainerUp ? 'レベル' + a.lv + 'から' : '') + 'レベル' + b.lv + '、' + b.cur + ' / 100 EXP';
+  return '<div class="resultStats" role="img" aria-label="' + desc + '">' +
+    '<div class="resultGain">トレーナー3人共通<strong>+' + o.trainerGain + ' <small>EXP</small></strong></div>' +
+    '<div class="resultProgress"><span class="oldLevel">Lv.' + a.lv + ' → </span><b class="nowLevel">Lv.' + a.lv + '</b>' +
+    '<span class="resultCount"><b>' + a.cur + '</b> / 100</span></div>' +
+    '<div class="resultBar"><i></i></div></div>' +
+    '<div class="resultRank">' + (o.levelUp ? 'Rank ' + o.lvAfter + ' UP!' : 'Rank') + ' <b>+' + o.gain + ' XP</b></div>';
+}
+
+// 100でいったん光らせてから次のLvへ。週ボーナスで複数Lvをまたぐときも順に見せる。
+function animateResult(panel, o, finished) {
+  var a = o.trainerBefore, b = o.trainerAfter, lv = a.lv, from = a.cur;
+  var number = panel.querySelector(".resultCount b"), bar = panel.querySelector(".resultBar i");
+  var level = panel.querySelector(".nowLevel"), special = o.mid || o.boss;
+  var revealAt = performance.now() + (special ? 1650 : o.firstToday ? 1100 : 0);
+  var fillAt = revealAt + 290, revealed = false;
+  function paint(value) {
+    bar.hidden = !value;
+    var count = String(Math.floor(value));
+    if (number.textContent !== count) number.textContent = count;
+    bar.style.width = value + "%";
   }
-  L.firstChild.addEventListener("click", function (ev) { ev.stopPropagation(); close() });
+  function frame(now) {
+    if (!panel.isConnected || panel.parentNode.classList.contains("closing")) return;
+    if (reduced()) {
+      panel.classList.add("revealed");
+      panel.classList.remove("full");
+      panel.classList.toggle("leveled", o.trainerUp);
+      level.textContent = "Lv." + b.lv;
+      paint(b.cur);
+      finished();
+      return;
+    }
+    if (now >= revealAt && !revealed) {
+      revealed = true;
+      panel.classList.add("revealed");
+      if (special) { confetti(60, o.boss); sfx("win") }
+    }
+    if (now >= fillAt) {
+      var crossing = lv < b.lv, end = crossing ? 100 : b.cur;
+      var duration = end === from ? 0 : (special ? 360 : 480);
+      var p = duration ? Math.min(1, (now - fillAt) / duration) : 1;
+      paint(from + (end - from) * (1 - Math.pow(1 - p, 2)));
+      if (p === 1) {
+        if (!crossing) { finished(); return }
+        if (lv === a.lv && !panel.classList.contains("full") && !special) sfx("win");
+        panel.classList.add("full");
+        if (now >= fillAt + duration + 160) {
+          panel.classList.remove("full");
+          panel.classList.add("leveled");
+          level.textContent = "Lv." + (++lv);
+          from = 0;
+          paint(0);
+          fillAt = now;
+        }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  paint(a.cur);
+  frame(performance.now());
+}
+
+function showResult(o, done) {
+  var special = o.mid || o.boss, nb = o.newBuddy && monById(o.newBuddy);
+  var bonus = o.mid ? "中ボス撃破！ 週3日目の +100 EXP 込み" :
+    o.boss ? (nb ? "今週5日間の筋トレを達成！" : "ボス撃破！ 週5日目の +200 EXP 込み") : "";
+  var scrim = layer('<div class="res' + (special ? ' big' : '') + '" role="dialog" aria-modal="true" aria-label="筋トレの記録完了">' +
+    resultBanner(o) + resultStats(o) +
+    (bonus ? '<div class="resultBonus">' + bonus + '</div>' : '') +
+    (nb ? '<div class="join"><div class="jp">' + monArt(nb.id, { mood: "happy" }) + '</div><div>' + esc(nb.n) +
+      '<br>カード獲得！<small>' + EM[nb.el][0] + EM[nb.el][1] + '・' + RAR_NAME[nb.r] + '</small></div></div>' : '') +
+    (special ? '<button class="btn gold">やったね！</button>' : '<button class="tap">タップで閉じる</button>') +
+    '</div>', "center res-l");
+  var panel = scrim.firstChild, timer;
+  function close() {
+    if (scrim.classList.contains("closing")) return;
+    clearTimeout(timer);
+    scrim.classList.add("closing");
+    setTimeout(function () { scrim.remove(); done() }, reduced() ? 0 : 180);
+  }
+  scrim.addEventListener("click", function (ev) { ev.stopPropagation(); close() });
+  panel.querySelector("button").focus({ preventScroll:true });
+  panel.scrollTop = 0;
+  if (reduced()) sfx(special || o.trainerUp ? "win" : "ok");
+  else sfx(o.firstToday ? "hit" : "ok");
+  animateResult(panel, o, function () {
+    if (!special) timer = setTimeout(close, reduced() ? 2000 : o.trainerUp ? 1350 : 1100);
+  });
 }
 
 // ---------- 詳しく記録（前の記録タブ） ----------

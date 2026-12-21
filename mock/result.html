@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../">
+<title>成長演出のプレビュー | BURN UP!</title>
+<link rel="stylesheet" href="css/app.css?v=7">
+<link rel="stylesheet" href="css/v2.css?v=17">
+<style>
+main{padding:var(--sp-6) var(--sp-4);overflow:auto;margin:auto 0}
+h1{font-size:var(--fs-2xl);margin:var(--sp-2) 0}
+p{font-size:var(--fs-md);color:var(--sub);margin:0 0 var(--sp-5)}
+main>small{color:var(--acc-t);font-weight:800;letter-spacing:.12em}
+main button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:var(--sp-4);margin:var(--sp-3) 0;text-align:left;font-weight:800;background:var(--card);border-radius:var(--r-md);border:1px solid var(--line)}
+main button:first-of-type{border-color:var(--acc);background:linear-gradient(130deg,#ffcb471a,transparent),var(--card)}
+main button::after{content:"";border:solid var(--acc-t);border-width:7px 0 7px 11px;border-block-color:transparent}
+main button small{display:block;color:var(--sub);font-size:var(--fs-md);font-weight:500;margin-top:var(--sp-1)}
+</style>
+<div id="app">
+  <main>
+    <small>BURN UP!</small>
+    <h1>成長演出を試す</h1>
+    <p>タップで再生。筋トレの記録やEXPは変わりません。</p>
+    <button><span>レベルアップ<small>Lv.3 → Lv.4　＋20 EXP</small></span></button>
+    <button><span>今日の1セット目<small>Lv.1　＋20 EXP</small></span></button>
+    <button><span>もう1セット<small>Lv.1　＋10 EXP</small></span></button>
+    <button><span>週3日目の中ボス<small>Lv.3 → Lv.5　＋120 EXP</small></span></button>
+  </main>
+  <div id="layer"></div>
+  <div class="pc" id="pc" aria-hidden="true"></div>
+</div>
+<script src="js/monsters.js?v=5"></script>
+<script src="js/core.js?v=10"></script>
+<script src="js/ui.js?v=19"></script>
+<script>
+// 本番の結果画面だけを使う。bootや記録処理を呼ばず、保存領域に触れない。
+state = {settings:{sound:false}};
+var samples = [
+  {lv:3,cur:90,gain:20}, {lv:1,cur:0,gain:20},
+  {lv:1,cur:20,gain:10}, {lv:3,cur:90,gain:120}
+];
+document.querySelectorAll("main button").forEach(function (button,i) {
+  button.onclick = function () {
+    if ($("layer").firstChild) return;
+    var s = samples[i], total = s.cur + s.gain;
+    showResult({
+      k:"push", n:i===3?3:1, mid:i===3, rec:{round:i===2?2:1}, firstToday:i!==2,
+      gain:i===2?10:40, levelUp:i===2, lvAfter:2,
+      trainerBefore:{lv:s.lv,cur:s.cur}, trainerGain:s.gain, trainerUp:total>=100,
+      trainerAfter:{lv:s.lv+Math.floor(total/100),cur:total%100}
+    }, function () { button.focus({preventScroll:true}) });
+  };
+});
+document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("layer").firstChild) closeLayer() });
+</script>
+</html>

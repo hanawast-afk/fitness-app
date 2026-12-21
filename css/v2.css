@@ -89,25 +89,73 @@
 .demo .row{margin-top:8px}
 .demo button{flex:1;min-height:40px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--card2);font-weight:800;font-size:var(--fs-md)}
 
-/* ---- 記録の結果（ふだんは短く） ---- */
-.res{width:min(330px,90vw);border-radius:var(--r-lg);background:var(--sheet);border:2px solid var(--line);padding:12px;box-shadow:var(--shadow);animation:trophy .45s cubic-bezier(.2,1.2,.3,1);text-align:center}
-.res .stage{height:130px}
+/* ---- 記録の結果。イラストから続く濃紺の地と金の文字は両テーマ共通 ---- */
+.scrim.center.res-l{padding:var(--sp-3)}
+.res{--night:#091331;--ivory:#fff8e1;--shine:linear-gradient(175deg,#fffad0 25%,var(--acc) 58%,#fff4a5 90%);--figures:"Times New Roman",serif;
+  width:min(350px,100%);max-height:100%;overflow:auto;text-align:center;color:var(--ivory);border:2px solid transparent;border-radius:var(--r-lg);
+  background:radial-gradient(ellipse at 50% 76%,#15244c,var(--night) 36%) padding-box,linear-gradient(135deg,#fff4ae,var(--acc-d) 26%,#fff6cb 46%,var(--acc) 70%,var(--acc-d)) border-box;
+  box-shadow:var(--shadow);animation:trophy .36s cubic-bezier(.2,1.2,.3,1)}
+.resultBanner{position:relative;aspect-ratio:1.8;overflow:hidden}
+.res .stage{position:absolute;inset:0;border:0;border-radius:0;background:radial-gradient(ellipse,#233764,var(--night))}
+.res .stage .name{color:var(--fg)}
 .res .stage .enemy{width:90px;height:90px}
-.res .stamp{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:var(--fs-3xl);font-weight:800;color:var(--acc);text-shadow:0 3px 0 #7d1530,0 0 18px rgba(0,0,0,.5);z-index:4;animation:getlab .4s cubic-bezier(.3,1.6,.5,1) both}
-.res.big .stamp{font-size:46px}
-.res .gain{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
-.res .gain span{display:inline-flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:4px 10px;font-weight:800;opacity:0;animation:popin .35s cubic-bezier(.3,1.6,.5,1) forwards}
-.res .gain .mini{display:inline-block;width:22px;height:22px;border-radius:var(--r-xs);overflow:hidden}
-.res .gain .mini img{width:100%;height:100%;object-fit:cover}
-.res .tap{font-size:var(--fs-xs);color:var(--sub);margin-top:8px}
-.res.big{border-color:var(--acc);box-shadow:0 0 40px rgba(255,203,71,.45)}
-.res.big h3{font-size:var(--fs-2xl);margin:10px 0 2px;animation:getlab .5s 1.9s cubic-bezier(.3,1.6,.5,1) both}
-.res.big .sub2{animation:fadein .3s 2.1s both}
-.res.big .sub2{font-weight:800;color:var(--sub);font-size:var(--fs-md)}
-.res.big .btn{margin-top:12px}
-.res .join{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:10px;padding:8px;border-radius:var(--r-md);border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card));font-weight:800;animation:popin .45s cubic-bezier(.3,1.6,.5,1) both}
+.res .stamp{position:absolute;inset:0;display:grid;place-content:center;z-index:4;font-size:var(--fs-3xl);font-weight:900;color:var(--acc);text-shadow:0 3px #7d1530,0 0 18px #0009;animation:getlab .32s .68s cubic-bezier(.3,1.6,.5,1) both}
+.res.big .stage.ko .enemy{animation-delay:.94s}
+.res.big .stamp{animation-delay:1.1s}
+.resultTeam{position:absolute;inset:0;z-index:5;background:linear-gradient(#ffeaaa,var(--acc) 56%,var(--night) 96%);visibility:hidden}
+.resultTeam img{position:absolute;inset:0 auto 0 0;width:39%;height:100%;object-fit:cover;object-position:63% center;clip-path:polygon(0 0,100% 0,62% 100%,0 100%)}
+.resultTeam img:nth-child(2){left:24.75%;width:47%;object-position:51% center;clip-path:polygon(31.5% 0,100% 0,68.5% 100%,0 100%)}
+.resultTeam img:last-child{inset:0 0 0 auto;width:42.5%;object-position:50% center;clip-path:polygon(35% 0,100% 0,100% 100%,0 100%)}
+.resultTeam::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 50%,#0a164044 63%,var(--night) 99%)}
+.revealed .resultTeam{visibility:visible;animation:teamIn .32s ease-out both}
+@keyframes teamIn{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0)}}
+.leveled .resultBanner::after{content:"";position:absolute;z-index:7;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 39%,#fff8da88 50%,transparent 61%);animation:rewardGlint .6s .18s both}
+@keyframes rewardGlint{from{transform:translateX(-90%)}to{transform:translateX(90%)}}
+.levelLogo,.clearTitle{position:absolute;z-index:6;left:2%;width:96%;visibility:hidden}
+.levelLogo{bottom:-10%;filter:drop-shadow(0 0 6px #ffba3a66)}
+.leveled .levelLogo{visibility:visible;animation:levelStamp .48s cubic-bezier(.22,.84,.34,1) both}
+@keyframes levelStamp{0%{opacity:0;transform:scale(1.35)}57%{opacity:1;transform:scale(.93)}78%{transform:scale(1.04)}100%{transform:none}}
+.clearTitle{bottom:var(--sp-2);font-size:var(--fs-2xl);font-weight:900;letter-spacing:.03em;text-shadow:0 2px 0 #6b320d,0 0 8px var(--night);font-style:italic}
+.revealed .clearTitle{visibility:visible;animation:popin .3s .2s cubic-bezier(.2,1.3,.4,1) both}
+.clearTitle::before,.clearTitle::after{content:"";display:inline-block;width:1.15em;height:.5em;margin:0 var(--sp-2);background:var(--shine);clip-path:polygon(0 0,100% 26%,100% 100%,30% 80%,72% 65%,20% 45%)}
+.clearTitle::after{transform:scaleX(-1)}
+.resultStats{margin:0 var(--sp-5);font-weight:800}
+.resultGain,.resultProgress,.resultRank{display:flex;align-items:center;gap:var(--sp-2)}
+.resultGain{position:relative;justify-content:space-between;flex-wrap:wrap;font-size:var(--fs-base);padding-bottom:var(--sp-1);line-height:1.3}
+.resultGain::after{content:"";position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--acc),transparent)}
+.resultGain strong,.nowLevel,.resultRank b{white-space:nowrap;font:italic 800 var(--fs-3xl)/1.2 var(--figures);color:var(--acc)}
+.resultGain strong{visibility:hidden}
+.resultGain strong small{font-size:var(--fs-xl)}
+.resultGain strong,.leveled .nowLevel{background:var(--shine);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1px 0 #a84708) drop-shadow(0 0 5px #ffba3a44)}
+.revealed .resultGain strong{visibility:visible;animation:popin .32s .1s cubic-bezier(.2,1.3,.4,1) both}
+.resultProgress{flex-wrap:wrap;font:italic 700 var(--fs-xl)/1.3 var(--figures);padding:var(--sp-1) 0}
+.nowLevel{color:var(--ivory)}
+.oldLevel{display:none}
+.leveled .oldLevel{display:inline}
+.leveled .nowLevel{animation:popin .25s ease-out}
+.resultCount{margin-left:auto;font-size:var(--fs-lg);font-variant-numeric:tabular-nums}
+.resultBar{position:relative;height:12px;background:#142043;border:1px solid var(--acc);border-radius:var(--r-xs);box-shadow:inset 0 2px 4px #000b}
+.resultBar i:not([hidden]){position:relative;display:block;height:100%;border-radius:inherit;background:linear-gradient(#fff8ac,#ffdd32 42%,var(--acc-d));box-shadow:0 0 8px #ffb62b66}
+.resultBar i::after{content:"";position:absolute;right:0;top:50%;width:15px;height:22px;transform:translate(50%,-50%);background:white;clip-path:polygon(50% 0,58% 41%,100% 50%,58% 59%,50% 100%,42% 59%,0 50%,42% 41%)}
+.res.full .resultBar{box-shadow:0 0 20px var(--acc);background:var(--ivory)}
+.res.full .resultBar i{background:var(--ivory)}
+.resultRank{justify-content:center;margin:var(--sp-3) var(--sp-6) 0;font:italic 700 var(--fs-base) var(--figures)}
+.resultRank b{font-size:var(--fs-lg)}
+.resultRank::before,.resultRank::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,var(--acc))}
+.resultRank::after{transform:scaleX(-1)}
+.res .tap{border:0;background:none;font-size:var(--fs-sm);font-weight:700;color:#e1e6f7;min-height:44px;width:100%;outline-offset:-4px}
+.resultBonus{text-wrap:balance;margin:var(--sp-2) var(--sp-3) 0;font-size:var(--fs-sm);font-weight:700}
+.res.big .btn{margin:var(--sp-3) auto var(--sp-4);width:calc(100% - 2 * var(--sp-4))}
+.res .join{display:flex;align-items:center;gap:var(--sp-3);justify-content:center;margin:var(--sp-2) var(--sp-4) 0;padding:var(--sp-2);border-radius:var(--r-md);border:1px solid var(--acc);background:#ffcb471a;font-weight:800;visibility:hidden}
+.res.revealed .join{visibility:visible;animation:popin .45s .9s cubic-bezier(.3,1.6,.5,1) both}
 .res .join .jp{flex:none;width:64px;height:64px}
-.res .join small{display:block;color:var(--sub);font-size:var(--fs-sm)}
+.res .join small{display:block;color:#e1e6f7;font-size:var(--fs-sm)}
+@media(max-width:350px){
+  .resultStats{margin:0 var(--sp-3)}
+  .resultGain{font-size:var(--fs-md)}
+  .clearTitle{font-size:var(--fs-xl)}
+  .resultGain strong{font-size:var(--fs-2xl)}
+}
 
 /* ---- シート（手紙・バディ・動画を足す） ---- */
 .sheet .btn{margin-top:8px}
@@ -212,7 +260,6 @@
 img.art.mimg{display:block;width:100%;height:100%;object-fit:contain}
 .say1 .fig img.mimg,.leader img.mimg,.lead .lp img.mimg,.bs .bp img.mimg{object-fit:contain;padding:2px}
 .mt .pic img.mimg{object-fit:contain}
-.res .gain .mini img.mimg{object-fit:contain}
 .oldv{display:block;text-align:center;margin:18px 0 6px}
 .tnum{display:flex;gap:8px;align-items:center}
 .tnum input{margin-top:0;font-size:var(--fs-2xl);font-weight:800;text-align:center}

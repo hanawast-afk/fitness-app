@@ -571,7 +571,10 @@ function recordWorkout(input) {
       else lg += 200;
     }
   }
+  // 結果画面は記録時点の前後を使う。演出の再生やスキップでEXPを変更しない。
+  res.trainerBefore = trainerProgress();
   res.trainerUp = addTrainerExp(lg); res.trainerGain = lg;
+  res.trainerAfter = trainerProgress();
   res.mails = mailSync(today());
   save();
   return res;

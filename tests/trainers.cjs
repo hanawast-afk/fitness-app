@@ -30,3 +30,42 @@ assert.equal(app.state.mon.owned.c04.exp,80);
 assert.equal(app.state.mon.owned.c01.evo,1);
 assert.equal(app.ownedCount(),2);
 console.log("Trainer and card migration passed");
+
+// 表示用の進捗は記録ごとのスナップショット。週の報酬が重なる場合も含む。
+const monday = app.weekStart(t);
+function workout(day) {
+  return app.recordWorkout({ date:app.addDays(monday, day), exercise:"腕立て" });
+}
+function checkProgress(o, from, to) {
+  assert.deepEqual([o.trainerBefore.lv,o.trainerBefore.cur],[1+Math.floor(from/100),from%100]);
+  assert.deepEqual([o.trainerAfter.lv,o.trainerAfter.cur],[1+Math.floor(to/100),to%100]);
+  assert.equal(o.trainerGain,to-from);
+  assert.equal(o.trainerUp,o.trainerAfter.lv > o.trainerBefore.lv);
+}
+function startWeek() {
+  data.clear();
+  app.initState();
+  app.state.mon.trainerExp = 290;
+}
+startWeek();
+const first = workout(0);
+checkProgress(first,290,310);
+checkProgress(workout(0),310,320);
+checkProgress(first,290,310);
+app.state.mon.trainerExp = 380;
+checkProgress(workout(1),380,400);
+app.state.mon.trainerExp = 490;
+checkProgress(workout(2),490,610);
+checkProgress(workout(2),610,620);
+workout(3);
+const boss = workout(4);
+assert.ok(boss.newBuddy);
+checkProgress(boss,640,660);
+startWeek();
+for(let i=0;i<4;i++) workout(i);
+for(const m of app.MONSTERS) app.state.mon.owned[m.id] = {exp:0,evo:0};
+app.state.mon.trainerExp = 690;
+checkProgress(workout(4),690,910);
+app.initState();
+assert.equal(app.state.mon.trainerExp,910);
+console.log("Workout EXP snapshots passed");
