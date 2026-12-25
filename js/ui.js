@@ -933,6 +933,10 @@ function monDetail(id) {
   var m = monById(id), o = state.mon.owned[id]; if (!m || !o) return;
   layer('<div class="sheet cardPortrait" role="dialog" aria-modal="true"><small>'+RAR_STAR[m.r]+'　'+RAR_NAME[m.r]+'・'+EM[m.el][1]+'</small><h2>'+esc(monName(id,o.evo))+'</h2><div>'+monArt(id,{evo:o.evo})+'</div><p>'+esc(m.t)+'</p><button class="btn sec2 block" data-act="closeLayer">閉じる</button></div>');
 }
+// 体験版は本番データに触れず、リンクから効果音の初期値だけ受け取る。
+function dawnTrialUrl(k) {
+  return "mock/dawn.html?v=3&amp;sound=" + (state.settings.sound ? "1" : "0") + (k ? "&amp;trainer=" + k : "");
+}
 function dawnTeam() {
   var p = trainerProgress();
   return '<section class="card teamCard"><div class="dawnHeading"><h2><i class="dawnSun" aria-hidden="true"></i>夜明けを運ぶ三人</h2><b>共通 Lv.' + p.lv + '</b></div>' +
@@ -945,7 +949,7 @@ function dawnTeam() {
     '<div class="gauge"><i style="width:' + p.cur + '%"></i></div>' +
     '<details><summary>トレーナーの成長<span>次のLvまで ' + (100-p.cur) + ' EXP</span></summary>' +
     '<p>どの種目でも3人が一緒に成長します。1日の最初の記録で20 EXP、2回目からは10 EXP。週3日目はさらに100 EXP。100 EXPごとに共通レベルが上がります。</p></details>' +
-    '<a class="dawnLink" href="mock/dawn.html?v=2">進化を体験する<span>保存なし ›</span></a></section>';
+    '<a class="dawnLink" href="' + dawnTrialUrl() + '">進化を体験する<span>保存なし ›</span></a></section>';
 }
 // 進化は体験版のページ内だけ。本番では「旅立ち」を表示し、記録にも設定にも書き込まない。
 function dawnProfile(k, i) {
@@ -964,7 +968,7 @@ function trainerDetail(k) {
     '<div class="dawnTabs" role="group" aria-label="トレーナー">' + EXORDER.map(function (key) {
       return '<button class="ec ' + EXK[key].el + '" data-act="trainerDetail" data-v="' + key + '" aria-pressed="' + (k === key) + '">' + trOf(key).n + '</button>';
     }).join("") + '</div>' + dawnProfile(k, 0) +
-    '<a class="dawnLink" href="mock/dawn.html?v=2&amp;trainer=' + k + '">' + trOf(k).n + 'の進化を体験<span>保存なし ›</span></a>';
+    '<a class="dawnLink" href="' + dawnTrialUrl(k) + '">' + trOf(k).n + 'の進化を体験<span>保存なし ›</span></a>';
   sheet.querySelector('[aria-pressed=true]').focus({preventScroll:true});
 }
 

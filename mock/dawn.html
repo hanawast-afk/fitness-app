@@ -12,6 +12,15 @@ main{overflow:auto;padding:calc(var(--sp-3) + env(safe-area-inset-top)) var(--sp
 h1{font-size:var(--fs-lg);margin:0}
 header{display:flex;align-items:center;justify-content:space-between}
 header a{line-height:44px;color:var(--pri);font-size:var(--fs-md);font-weight:700}
+.soundToggle{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-1);background:transparent;border:0;min-height:44px;color:var(--sub);font-size:var(--fs-md);font-weight:700;padding:0 var(--sp-1);white-space:nowrap}
+.soundToggle[aria-pressed=true]{color:var(--pri)}
+.soundToggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#ask .soundToggle{margin-bottom:var(--sp-2);padding:0 var(--sp-3);border:1px solid var(--line);border-radius:var(--r-sm)}
+#ask p{margin-bottom:var(--sp-2)}
+@media(max-width:365px){
+  header h1{font-size:var(--fs-base)}
+  header .soundToggle{font-size:var(--fs-sm);padding:0}
+}
 .intro{margin:0 0 var(--sp-3);font-size:var(--fs-md);color:var(--sub)}
 .intro b{color:var(--acc-t);margin-right:var(--sp-2)}
 .dawnTabs button{padding:var(--sp-1);display:grid;gap:var(--sp-1);justify-items:center}
@@ -82,7 +91,7 @@ dialog .btn+.btn{margin-top:var(--sp-3)}
 </style>
 <div id="app">
   <main>
-    <header><h1>夜明けを運ぶ三人</h1><a href="./#dawn">BOXに戻る</a></header>
+    <header><h1>夜明けを運ぶ三人</h1><button class="soundToggle" aria-label="効果音"></button><a href="./#dawn">BOXに戻る</a></header>
     <p class="intro"><b>進化体験版</b>共通Lv.30<span aria-hidden="true"> ｜ </span><span id="remaining"></span><br>記録やEXPは変わりません。進化は保存されません。</p>
     <div class="dawnTabs" role="group" aria-label="トレーナー" id="roster"></div>
     <section id="profile"></section>
@@ -91,6 +100,7 @@ dialog .btn+.btn{margin-top:var(--sp-3)}
     <div class="pair"></div>
     <h2 id="question"></h2>
     <p>体験中は、前の姿に戻せません。<br>進化は保存されません。</p>
+    <button class="soundToggle" aria-label="効果音"></button>
     <button class="btn block" id="confirm">進化させる</button>
     <button class="btn sec2 block" id="cancel" autofocus>今は見送る</button>
   </dialog>
@@ -98,14 +108,33 @@ dialog .btn+.btn{margin-top:var(--sp-3)}
 </div>
 <script src="js/monsters.js?v=5"></script>
 <script src="js/core.js?v=10"></script>
-<script src="js/ui.js?v=22"></script>
+<script src="js/ui.js?v=23"></script>
 <script src="mock/dawn-fx.js?v=1"></script>
+<script src="mock/dawn-sound.js?v=1"></script>
 <script>
 "use strict";
 // boot、initState、記録・保存処理は呼ばない。開いている間だけ各人の段階を持つ。
 const stages = {push:0, abs:0, glute:0};
-const requested = new URLSearchParams(location.search).get("trainer");
+const params = new URLSearchParams(location.search);
+const requested = params.get("trainer");
 let trainer = EXORDER.includes(requested) ? requested : EXORDER[0];
+let soundOn = params.get("sound") === "1";
+const audioAvailable = typeof dawnSound !== "undefined" && !!(window.AudioContext || window.webkitAudioContext);
+function renderSound() {
+  const wave = soundOn ? "M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14" : "M16 9l6 6m0-6-6 6";
+  document.querySelectorAll(".soundToggle").forEach(button => {
+    button.disabled = !audioAvailable;
+    button.setAttribute("aria-pressed", String(audioAvailable && soundOn));
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z ' +
+      wave + '"/></svg>' + (!audioAvailable ? "音声非対応" : "効果音 " + (soundOn ? "オン" : "オフ"));
+    button.onclick = () => {
+      soundOn = !soundOn;
+      if (soundOn && $("ask").open) dawnSound.preload(trainer);
+      renderSound();
+    };
+  });
+}
+renderSound();
 function renderTrial() {
   const left = EXORDER.reduce((n, k) => n + 2 - stages[k], 0);
   $("remaining").textContent = left ? "あと" + left + "回進化できます" : "全員が最終進化しました";
@@ -135,6 +164,7 @@ function askEvolution() {
   if (i >= 2) return;
   $("ask").querySelector(".pair").innerHTML = trainerArt(trainer,i) + "→" + trainerArt(trainer,i+1);
   $("question").textContent = trOf(trainer).n + "を" + DAWN_FORMS[i+1] + "させますか？";
+  if (audioAvailable && soundOn) dawnSound.preload(trainer);
   $("ask").showModal();
 }
 $("cancel").onclick = () => $("ask").close();
@@ -159,8 +189,20 @@ function showEvolution() {
   const action = panel.querySelector("button"), vow = panel.querySelector(".vow"), finale = panel.querySelector(".finale");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const play = !motion.matches && typeof createDawnScene === "function" && images.every(img => img.decode);
+  const rate = i === 2 ? 1/1.15 : 1;
+  const sound = audioAvailable && soundOn ? dawnSound.prepare(trainer,rate) : null;
   let frame, loading;
+  function leavePage() {
+    if (panel.classList.contains("play")) finish();
+    else sound?.stop();
+  }
+  function checkVisibility() { if (document.hidden) leavePage() }
+  window.addEventListener("pagehide", leavePage);
+  document.addEventListener("visibilitychange", checkVisibility);
   function stop() {
+    window.removeEventListener("pagehide", leavePage);
+    document.removeEventListener("visibilitychange", checkVisibility);
+    sound?.stop();
     clearTimeout(loading);
     cancelAnimationFrame(frame);
     panel.classList.remove("play");
@@ -190,7 +232,11 @@ function showEvolution() {
     action.textContent = "スキップ";
   }
   panel.showModal();
-  if (!play) return;
+  if (!play) {
+    // 動きを減らす設定では結果と短い決め音だけ。
+    sound?.play(3.84);
+    return;
+  }
 
   // 絵がそろってから時計を進める。読み込み中にもスキップ可。
   loading = setTimeout(finish, 6000);
@@ -198,11 +244,14 @@ function showEvolution() {
     if (!canvas.isConnected) return;
     clearTimeout(loading);
     const paint = createDawnScene(canvas,images,trainer,i);
-    let prev, time = 0;
+    let start;
     function tick(now) {
       if (!panel.open || !canvas.isConnected) return;
-      if (prev != null) time += Math.min(80, now-prev) / (i === 2 ? 1150 : 1000);
-      prev = now;
+      if (start == null) {
+        start = now;
+        sound?.play();
+      }
+      const time = (now-start)*rate/1000;
       if (time >= 5.6 || motion.matches) return finish();
       paint(time);
       if (time === 0) images[0].style.visibility = "hidden";

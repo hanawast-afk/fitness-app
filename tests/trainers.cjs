@@ -77,10 +77,15 @@ for (const html of [app.viewHome(),app.viewGrowth(),app.viewBox(),app.mailAvatar
   assert.match(html, /chara\/dawn\/start\.webp/);
   assert.doesNotMatch(html, /chara\/dawn\/(middle|final)\.webp/);
 }
-assert.match(app.viewBox(), /href="mock\/dawn\.html\?v=\d+"/);
+assert.match(app.viewBox(), /href="mock\/dawn\.html\?v=\d+&amp;sound=0"/);
+app.state.settings.sound = true;
+assert.match(app.viewBox(), /href="mock\/dawn\.html\?v=\d+&amp;sound=1"/);
+assert.match(app.dawnTrialUrl("abs"), /&amp;sound=1&amp;trainer=abs$/);
+app.state.settings.sound = false;
 for (const k of app.EXORDER) {
   // 進化の前後に台詞がひとつずつあり、物語と使い回さない。
   const t = app.trOf(k);
+  assert.ok(fs.existsSync(__dirname + "/../mock/sfx/" + app.EXK[k].el + ".mp3"));
   assert.equal(t.evolution.length, app.DAWN_FORMS.length-1);
   for (const pair of t.evolution) {
     assert.equal(pair.length,2);
