@@ -186,7 +186,7 @@ function cardsCheck() {
 
 // ---------- プレゼントBOX（届く → 開く → 受け取る） ----------
 // パズドラのメールBOXの「型」：開いた窓がすべって消える → 一瞬の間 → 一覧が上から時間差ですべり込む。
-function mailAvatar() { return '<img src="' + trImg(trKey()) + '" alt="" width="44" height="44" decoding="async">' }
+function mailAvatar() { return trainerArt(trKey(), 0, true) }
 function mailFrom() { return trOf(trKey()).n }
 function giftIcon(g, sz) {
   if (!g) return '<span class="gi" style="font-size:' + Math.round(sz * .8) + 'px">💌</span>';
@@ -288,15 +288,43 @@ function curEx() { var t = today(); return (TS.opened && TS.opened.date === t &&
 function vIndex(k) { var c = TS.vsel[k], vs = state.menus[k].videos; if (c && c.d === today() && c.i < vs.length) return c.i; return defaultVid(k) }
 function vName(k, id) { var v = k && state.menus[k].videos.filter(function (x) { return x.id === id })[0]; return v ? (v.s || v.t) : "" }
 // トレーナー3人（2026-12-20〜）。今日の番の種目の担当が出る。今の子（home/joy.webp）は画像を残して使わない。
+// 夜明けを運ぶ三人。ホームとBOXの担当。進化の物語と画像は保存なしの体験版と共有。
+var DAWN_FORMS = ["旅立ち", "進化", "最終進化"];
+var DAWN_SHEETS = ["start", "middle", "final"];
 var TRAINERS = {
-  push:  { id: "homura",  n: "ホムラ", em: "🔥", t: "腕立て担当。熱血で、褒めるときは大げさ。" },
-  abs:   { id: "shizuku", n: "シズク", em: "💧", t: "腹筋担当。落ち着いていて、続けることを褒めてくれる。" },
-  glute: { id: "futaba",  n: "フタバ", em: "🌱", t: "お尻のピラティス担当。元気なお姉さん。根っこから育てる。" }
+  push: { n:"ホムラ", move:"天門開き", titles:["火守り見習い", "狐火の巫女", "暁の巫女"],
+    scenes:[
+      "朝が来なくなっても、里で稽古の鐘を鳴らす。一撃で火を使い切る拳士に、最後の太陽が託された。",
+      "嵐の夜、三本の尾で風を遮り、初めて一晩中火を守り抜いた。白い狐面は夜番を任された証。",
+      "左手に太陽を抱き、右の拳を開く。炎の狐の前脚がその掌に重なり、夜明けの門を押し開ける。"
+    ], line:"ほら、聞こえる？ みんなの「おはよう」だ！" },
+  abs: { n:"シズク", move:"海縫い", titles:["入江の歌姫", "潮騒の奏者", "凪の射手"],
+    scenes:[
+      "帰る船を歌で迎える港の歌姫。嵐の夜、最後の一隻を呼び続けた。息継ぎした一拍だけ、波が止まった。",
+      "貝殻に弦を張り、あの一拍を探す。竪琴の音が消えた瞬間、水滴が一粒、また一粒と宙に残る。",
+      "竪琴の弦を引き絞ると、水の矢が生まれる。大波を空に縫い止め、海底に沈んだ道を開く。"
+    ], line:"私が次の音を鳴らすまで、海は動きません。" },
+  glute: { n:"フタバ", move:"森渡り", titles:["森の案内人", "若葉の精霊使い", "樹海の女王"],
+    scenes:[
+      "人の荷物はすぐ持つのに、自分の荷物は絶対に渡さない。崩れた橋で脚を痛めた子鹿を拾い、肩に担ぐ。",
+      "子鹿が自分の脚で立った。二人並んで駆け出すと、角には若葉が、蹄の跡には小さな芽が顔を出す。",
+      "谷の前で、大鹿に育った相棒が膝を折る。初めてその背に身を預けると、蹄の先から根の橋が伸びていく。"
+    ], line:"今日はあたしが乗る番か。じゃ、頼んだよ！" }
 };
 function trKey() { var rs = recsOn(today()); return (rs.length && exKeyOf(rs[0].exercise)) || curEx() || "push" }
 function trOf(k) { return TRAINERS[k] || TRAINERS.push }
-function trImg(k, mood) { return "chara/" + trOf(k).id + "-" + (mood === "happy" ? "joy" : "home") + ".webp" }
-function trainerArt(mood) { return '<img src="' + trImg(trKey(), mood) + '" alt="">' }
+function dawnSrc(i) { return "chara/dawn/" + DAWN_SHEETS[i] + ".webp" }
+// 1枚に横3人。全身と小さな顔枠に同じ絵を使う。
+function trainerArt(k, i, face) {
+  return '<span class="dawnArt ' + k + ' form' + i + (face ? ' dawnFace' : '') + '" aria-hidden="true"><img src="' + dawnSrc(i) + '" alt=""></span>';
+}
+function trainerGreeting(said) {
+  var k = trKey(), t = trOf(k);
+  return '<button class="say1 ec ' + EXK[k].el + '" data-act="trainerDetail" data-v="' + k + '">' +
+    '<span class="fig">' + trainerArt(k, 0, true) + '</span><span class="bubble' + (said !== ui._say ? ' anim' : '') + '">' +
+    '<span class="dawnName">' + t.n + ' <span>' + t.titles[0] + '</span><i class="chev"></i></span>' +
+    esc(said) + '</span></button>';
+}
 function renderHeader() {
   var c = levelInfo(computeXP(state.records)), pct = Math.round(c.cur / c.need * 100), p = ui._hdr, pct0 = (p && p.lv === c.lv && p.pct !== pct) ? p.pct : pct;
   $("mh").innerHTML = '<div class="rk"><b>Rank <span class="num">' + c.lv + '</span></b><div class="gauge" role="progressbar" aria-label="次のRankまで" aria-valuemin="0" aria-valuemax="' + c.need + '" aria-valuenow="' + c.cur + '"><i id="xpbar" style="width:' + pct0 + '%"></i></div><small>あと ' + (c.need - c.cur) + ' XP で Rank ' + (c.lv + 1) + '</small></div>';
@@ -348,9 +376,9 @@ function go(tab) { ui.tab = tab; render(); $("view").scrollTop = 0 }
 
 // ---------- ホーム ----------
 var TRLINES = {
-  push:  { step: function (e) { return "今日は" + e + "の番！ 燃やしてこ！" }, gap: function (e) { return "おかえり！ 待ってたよ。今日は" + e + "、燃やしてこ！" }, back: "おかえり！ どうだった？ アツかった？", done1: "アツい！ 今日はクリア！ また明日ね！", doneN: function (n) { return n + "セットも！？ 燃えてるね！" } },
-  abs:   { step: function (e) { return "今日は" + e + "の日。ゆっくりでいいよ" }, gap: function (e) { return "おかえりなさい。記録はそのままだよ。今日は" + e + "、ゆっくりね" }, back: "おかえり。どうだった？", done1: "ちゃんと続いてる。それが一番えらい", doneN: function (n) { return n + "セット。ぶれてない、いい感じ" } },
-  glute: { step: function (e) { return "今日は" + e + "の日！ 根っこから育てよっ" }, gap: function (e) { return "おかえり〜！ 記録はちゃんと残ってるよ。今日は" + e + "ね" }, back: "おかえり！ どうだった〜？", done1: "今日もちゃんと芽が出たね！ また明日！", doneN: function (n) { return n + "セットも！ ぐんぐん伸びてる！" } }
+  push:  { step: function (e) { return "今日は" + e + "の番！ 燃やしてこ！" }, gap: function (e) { return "おかえり！ 火は守ってたよ。今日は" + e + "！" }, back: "おかえり！ どうだった？ アツかった？", done1: "アツい！ 今日はクリア！ また明日ね！", doneN: function (n) { return n + "セットも！？ 燃えてるね！" } },
+  abs:   { step: function (e) { return "今日は" + e + "の日。ゆっくりでいいよ" }, gap: function (e) { return "おかえり。ひと呼吸おいて、" + e + "からいこう" }, back: "おかえり。どうだった？", done1: "ちゃんと続いてる。それが一番えらい", doneN: function (n) { return n + "セット。ぶれてない、いい感じ" } },
+  glute: { step: function (e) { return "今日は" + e + "の日！ 根っこから育てよっ" }, gap: function (e) { return "おかえり！ また並んで進もう。今日は" + e + "ね" }, back: "おかえり！ どうだった〜？", done1: "今日もちゃんと芽が出たね！ また明日！", doneN: function (n) { return n + "セットも！ ぐんぐん伸びてる！" } }
 };
 function sayText(k, st) {
   var tk = trKey(), L = TRLINES[tk] || TRLINES.push;
@@ -405,7 +433,7 @@ function viewHome() {
   if (nm) news.push('<button class="row1 hot" data-act="mail"><span>手紙が' + nm + '通 届いています</span><i class="chev"></i></button>');
   if (state.mon.newBuddy) news.push('<button class="row1 hot" data-act="newb"><span>新しいカードを獲得しました</span><i class="chev"></i></button>');
   var cm = parse(t).getMonth() + 1, testDone = state.tests.some(function (x) { return x.date.slice(0, 7) === t.slice(0, 7) });
-  var h = '<div class="say1"><div class="fig" aria-hidden="true">' + trainerArt(st === "done" ? "happy" : "normal") + '</div><div class="bubble' + (said !== ui._say ? " anim" : "") + '">' + esc(said) + '</div></div>' +
+  var h = trainerGreeting(said) +
     todayCard(k, st) +
     reishiaNext(t) +
     (testDone ? '' : '<button class="row1 test" data-act="tab" data-v="growth"><span class="en">' + enemyArt(ENEMIES[4]) + '</span><span class="tx">力だめし：先月の自分に挑戦<small>' + cm + '月はまだ。成長タブで数字を入れる</small></span><i class="chev"></i></button>') +
@@ -478,7 +506,7 @@ var RESULT_LOGO = "chara/trainer-level-up.webp";
 var resultArt = [];
 function prepareResultArt() {
   if (resultArt.length || (navigator.connection && navigator.connection.saveData)) return;
-  resultArt = EXORDER.map(function (k) { return trImg(k,"happy") }).concat(RESULT_LOGO).map(function (src) {
+  resultArt = [dawnSrc(0), RESULT_LOGO].map(function (src) {
     var img = new Image(); img.src = src; return img;
   });
 }
@@ -492,7 +520,7 @@ function resultBanner(o) {
     '<div class="stamp">' + (special ? 'K.O.!' : '撃破！') + '</div></div>' : '';
   return '<div class="resultBanner" aria-hidden="true">' + battle +
     '<div class="resultTeam">' + EXORDER.map(function (k) {
-      return '<span class="portrait ec ' + EXK[k].el + '">' + trOf(k).n + '<img src="' + trImg(k, "happy") + '" alt=""></span>';
+      return '<span class="portrait ec ' + EXK[k].el + '">' + trOf(k).n + trainerArt(k, 0, true) + '</span>';
     }).join("") + '</div>' +
     (o.trainerUp ? '<strong class="levelText">LEVEL UP!</strong><img class="levelLogo" src="' + RESULT_LOGO + '" alt="">' :
       '<strong class="clearTitle">' + title + '</strong>') + '</div>';
@@ -502,7 +530,7 @@ function resultStats(o) {
   var desc = 'トレーナー3人共通、' + o.trainerGain + ' EXP獲得。' +
     (o.trainerUp ? 'レベル' + a.lv + 'から' : '') + 'レベル' + b.lv + '、' + b.cur + ' / 100 EXP';
   return '<div class="resultStats" role="img" aria-label="' + desc + '">' +
-    '<div class="resultGain">トレーナー3人共通<strong>+' + o.trainerGain + ' <small>EXP</small></strong></div>' +
+    '<div class="resultGain"><span><i class="dawnSun" aria-hidden="true"></i>トレーナー3人共通</span><strong>+' + o.trainerGain + ' <small>EXP</small></strong></div>' +
     '<div class="resultProgress"><span class="oldLevel">Lv.' + a.lv + ' → </span><b class="nowLevel">Lv.' + a.lv + '</b>' +
     '<span class="resultCount"><b>' + a.cur + '</b> / 100</span></div>' +
     '<div class="resultBar"><i></i></div></div>' +
@@ -650,7 +678,7 @@ function growthCard(k) {
   var vl = Object.keys(cnt).map(function (x) { return esc(x) + " " + cnt[x] + "回" }).join("・");
   var T = trOf(k);
   return '<section class="gq ec ' + e.el + '"><span class="gqtab">' + GQTAB[e.el] + '</span>' +
-    '<div class="gqb"><img class="gqtr" src="' + trImg(k) + '" alt="" loading="lazy"><span class="gqc" aria-hidden="true"><span>' + e.em + '</span></span>' +
+    '<div class="gqb"><span class="gqtr">' + trainerArt(k, 0, true) + '</span><span class="gqc" aria-hidden="true"><span>' + e.em + '</span></span>' +
     '<div class="gqt"><h3>' + e.n + '</h3><small>担当 ' + T.n + '</small></div><span class="gqlv">Lv.' + state.menus[k].lv + '</span></div>' +
     '<div class="gqd">' + tb +
     '<div class="gp"><div class="gpl"><span class="plq">週のセット</span><span class="gps">1マス＝1セット</span></div>' + pips(k) + '</div>' +
@@ -864,12 +892,10 @@ function watchReishiaDate() {
   check();
 }
 function viewBox() {
-  var cnt = ownedCount(), f = ui.boxFilter, p = trainerProgress();
+  var cnt = ownedCount(), f = ui.boxFilter;
   var total = MONSTERS.length + REISHIA.length + CARDS.length;
   var collected = cnt + reiProgress(today()).owned.filter(Boolean).length + CARDS.filter(cardOwned).length;
-  var h = '<button class="card teamCard" data-act="trainerDetail"><strong>トレーナー</strong><b>共通 Lv.' + p.lv + '</b><div class="teamFaces">' +
-    EXORDER.map(function(k) { return '<span><img src="'+trImg(k)+'" alt="">'+trOf(k).n+'</span>' }).join("") +
-    '</div><div class="gauge"><i style="width:'+p.cur+'%"></i></div><small>次のレベルまで '+(100-p.cur)+' EXP</small><small>成長のしくみ ›</small></button>' +
+  var h = dawnTeam() +
     '<h2 class="collectionTitle">カード図鑑　'+collected+' / '+total+'枚</h2>';
   h += reishiaGallery();
   h += '<section class="card"><h2>キャラカード　' + cnt + ' / ' + MONSTERS.length + '</h2><div class="bfil"><button class="chip sm" data-act="filter" data-v="all" aria-pressed="' + (f === "all") + '">すべて</button>' +
@@ -898,12 +924,39 @@ function monDetail(id) {
   var m = monById(id), o = state.mon.owned[id]; if (!m || !o) return;
   layer('<div class="sheet cardPortrait" role="dialog" aria-modal="true"><small>'+RAR_STAR[m.r]+'　'+RAR_NAME[m.r]+'・'+EM[m.el][1]+'</small><h2>'+esc(monName(id,o.evo))+'</h2><div>'+monArt(id,{evo:o.evo})+'</div><p>'+esc(m.t)+'</p><button class="btn sec2 block" data-act="closeLayer">閉じる</button></div>');
 }
-function trainerDetail() {
-  layer('<div class="sheet" role="dialog" aria-modal="true"><h2>トレーナー共通 Lv.' + trainerProgress().lv + '</h2>' +
-    '<div class="trs">' + EXORDER.map(function (k) { var T = trOf(k); return '<div class="tr1"><img src="' + trImg(k) + '" alt="" loading="lazy"><div><b>' + T.em + ' ' + T.n + '</b><small>' + T.t + '</small></div></div>' }).join("") + '</div>' +
-    '<p class="teamHelp">どの種目でも3人が一緒に成長します。1日の最初の記録で20 EXP、追加は1セット10 EXP。週3日目はさらに100 EXP。100 EXPごとに1レベル上がります。</p>' +
-
-    '<button class="btn sec2 block" style="margin-top:8px" data-act="closeLayer">とじる</button></div>');
+function dawnTeam() {
+  var p = trainerProgress();
+  return '<section class="card teamCard"><div class="dawnHeading"><h2><i class="dawnSun" aria-hidden="true"></i>夜明けを運ぶ三人</h2><b>共通 Lv.' + p.lv + '</b></div>' +
+    '<p>小さな太陽を、東の山の頂へ。休む日は三人が交代で火を守ります。</p>' +
+    '<div class="dawnRoster">' + EXORDER.map(function (k) {
+      var t = trOf(k);
+      return '<button class="ec ' + EXK[k].el + '" data-act="trainerDetail" data-v="' + k + '" aria-label="' + t.n + 'の物語を見る">' +
+        trainerArt(k, 0) + '<b>' + t.n + '<i class="chev"></i></b><small>' + t.titles[0] + '</small></button>';
+    }).join("") + '</div>' +
+    '<div class="gauge"><i style="width:' + p.cur + '%"></i></div>' +
+    '<details><summary>トレーナーの成長<span>次のLvまで ' + (100-p.cur) + ' EXP</span></summary>' +
+    '<p>どの種目でも3人が一緒に成長します。1日の最初の記録で20 EXP、2回目からは10 EXP。週3日目はさらに100 EXP。100 EXPごとに共通レベルが上がります。</p></details>' +
+    '<a class="dawnLink" href="mock/dawn.html">進化を体験する<span>保存なし ›</span></a></section>';
+}
+// 進化は体験版のページ内だけ。本番では「旅立ち」を表示し、記録にも設定にも書き込まない。
+function dawnProfile(k, i) {
+  var t = trOf(k);
+  return '<div class="dawnScene">' + trainerArt(k, i) + '</div>' +
+    '<div class="dawnStory" aria-live="polite"><small>' + EXK[k].rec + '担当　' + DAWN_FORMS[i] +
+    (i === 2 ? '　奥義「' + t.move + '」' : '') + '</small>' +
+    '<h2>' + t.titles[i] + '・' + t.n + '</h2><p>' + t.scenes[i] + '</p></div>';
+}
+function trainerDetail(k) {
+  if (!EXORDER.includes(k)) k = trKey();
+  var sheet = $("layer").querySelector(".dawnSheet");
+  if (!sheet) sheet = layer('<section class="sheet dawnSheet" role="dialog" aria-modal="true" aria-label="夜明けを運ぶ三人"></section>').firstChild;
+  sheet.className = "sheet dawnSheet ec " + EXK[k].el;
+  sheet.innerHTML = '<div class="dawnHeading"><b>夜明けを運ぶ三人</b><button class="tbtn" data-act="closeLayer">閉じる</button></div>' +
+    '<div class="dawnTabs" role="group" aria-label="トレーナー">' + EXORDER.map(function (key) {
+      return '<button class="ec ' + EXK[key].el + '" data-act="trainerDetail" data-v="' + key + '" aria-pressed="' + (k === key) + '">' + trOf(key).n + '</button>';
+    }).join("") + '</div>' + dawnProfile(k, 0) +
+    '<a class="dawnLink" href="mock/dawn.html?trainer=' + k + '">' + trOf(k).n + 'の進化を体験<span>保存なし ›</span></a>';
+  sheet.querySelector('[aria-pressed=true]').focus({preventScroll:true});
 }
 
 // ---------- 設定 ----------
@@ -1014,7 +1067,7 @@ var ACT = {
   },
   reiOpen: function (el) { showReishia(Number(el.dataset.v)) },
   monDetail: function (el) { monDetail(el.dataset.v) },
-  trainerDetail: function () { trainerDetail() },
+  trainerDetail: function (el) { trainerDetail(el.dataset.v) },
   srCard: function () { showSRCard(CARDS[0], false) },
   locked: function () { snack("週5日目のボスを倒すとカードを獲得できます") },
   mail: function () { openMail(true) },
@@ -1069,6 +1122,7 @@ function boot() {
   // YouTube から戻ったとき（読み込み直さずに戻る場合）にも2ステップ目を出す
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { tload(); if (ui.tab === "home" && !$("layer").firstChild) render() } });
   var arrived = mailSync(today());
+  if (location.hash === "#dawn") ui.tab = "box";
   render();
   // 手紙が届いたことはホームの行で伝える（起動時のお知らせは出さない。カードの演出と重なるため）
   setTimeout(cardsCheck, 900);

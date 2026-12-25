@@ -114,8 +114,6 @@
 .resultTeam .portrait:nth-child(2){left:24.75%;width:47%;padding-right:0;clip-path:polygon(31.5% 0,100% 0,68.5% 100%,0 100%)}
 .resultTeam .portrait:last-child{inset:0 0 0 auto;width:42.5%;padding:0 0 var(--sp-6) var(--sp-5);clip-path:polygon(35% 0,100% 0,100% 100%,0 100%)}
 .resultTeam img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;visibility:hidden}
-.resultTeam .portrait:first-child img{object-position:63% center}
-.revealed .portrait.loaded img{visibility:visible}
 .resultTeam::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 50%,#0a164044 63%,var(--night) 99%)}
 .revealed .resultTeam{visibility:visible;animation:teamIn .32s ease-out both}
 @keyframes teamIn{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0)}}
@@ -284,13 +282,6 @@ img.art.mimg{display:block;width:100%;height:100%;object-fit:contain}
 .backbar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .mail .gi{font-size:var(--fs-xl)}
 
-/* トレーナー3人の紹介（トレーナーの詳細シート） */
-.trs{display:grid;gap:8px;margin:4px 0 12px}
-.tr1{display:flex;gap:10px;align-items:center}
-.tr1 img{width:52px;height:52px;border-radius:var(--r-md);object-fit:cover;flex:none}
-.tr1 b{display:block}
-.tr1 small{opacity:.8}
-
 /* ===== 2026-12-20 土台とホームの作り直し（主役は今日の番だけ。ほかは静かに） ===== */
 body{font-weight:500}
 /* ヘッダー：Rank と XP だけ（顔はホームのセリフに1か所だけ） */
@@ -380,7 +371,7 @@ body{font-weight:500}
 .rrow .tx b{display:block;font-size:var(--fs-base);font-weight:600}
 .rrow .tx small{display:block;font-size:var(--fs-sm);color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rrow .fc{flex:none;font-size:var(--fs-xl)}
-.rrow .chev,.row1 .chev{flex:none;width:8px;height:8px;border-right:2px solid var(--sub);border-top:2px solid var(--sub);transform:rotate(45deg);margin-right:4px}
+.rrow .chev,.row1 .chev,.dawnRoster .chev,.dawnName .chev{flex:none;width:8px;height:8px;border-right:2px solid var(--sub);border-top:2px solid var(--sub);transform:rotate(45deg);margin-right:4px}
 .tbtn.block{display:block;width:100%;text-align:center}
 .tbtn.more{margin-top:var(--sp-2);border-top:1px solid var(--line)}
 .tbtn.del{color:var(--danger);margin-top:var(--sp-2)}
@@ -506,9 +497,7 @@ body{font-weight:500}
 .reiReveal i{position:absolute;width:5px;height:5px;background:white;border-radius:50%;box-shadow:0 0 7px 3px var(--spark)}
 .reiReveal i:first-of-type{width:55%;height:auto;aspect-ratio:1;background:none;border:2px dashed var(--spark);outline:1px solid white;outline-offset:6px}
 
-/* BOX：ホームの担当と育成中のバディ */
-.teamHelp{font-size:var(--fs-md);line-height:1.6;font-weight:500}
-.teamHelp{margin:var(--sp-3) 0;padding:var(--sp-3);border-radius:var(--r-sm);background:var(--card2)}
+/* BOX：カード図鑑とトレーナー */
 .characterCards{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
 .characterCards .mt{height:auto;aspect-ratio:auto;padding:var(--sp-4) var(--sp-1) var(--sp-2);gap:var(--sp-1);overflow-wrap:anywhere}
 .characterCards .mt .pic{width:90%;display:grid;place-items:center}
@@ -517,16 +506,81 @@ body{font-weight:500}
 .characterCards .mt.lock .pic{filter:brightness(0) opacity(.38)}
 .undiscovered summary{cursor:pointer;color:var(--sub);font-size:var(--fs-md);padding:var(--sp-3) 0}
 .characterCards .mt span{max-width:100%;text-wrap:balance}
-.teamCard{width:100%;display:grid;grid-template-columns:1fr auto;text-align:left;gap:var(--sp-2);align-items:center}
-.teamCard strong,.collectionTitle{font-size:var(--fs-lg)}
-.teamCard b{color:var(--acc-t);font-size:var(--fs-base);text-align:right}
-.teamCard small{font-size:var(--fs-sm);color:var(--sub)}
-.teamCard small:last-child{text-align:right;color:var(--pri)}
-.teamFaces,.teamCard .gauge{grid-column:1/-1}
-.teamFaces{display:flex;gap:var(--sp-2);text-align:center;font-size:var(--fs-md);font-weight:700}
-.teamFaces span{flex:1;min-width:0}
-.teamFaces img{width:100%;display:block;aspect-ratio:1;object-fit:cover;border-radius:var(--r-md);margin-bottom:var(--sp-1)}
-.collectionTitle{margin:var(--sp-5) 0 var(--sp-3)}
+/* 夜明けを運ぶ三人。絵は左から腕立て、腹筋、お尻の正方形が並んだシート。 */
+.dawnArt{display:block;position:relative;overflow:hidden;aspect-ratio:1;background:#020714}
+.dawnArt.push{--pos:0%}
+.dawnArt.abs{--pos:50%}
+.dawnArt.glute{--pos:100%}
+.dawnArt img,.say1 .fig .dawnArt img{display:block;width:100%;height:100%;object-fit:cover;object-position:var(--pos) center}
+.dawnArt.abs.form2:not(.dawnFace) img{clip-path:inset(0 1.8% 0 0)}
+.dawnFace img{transform:scale(var(--zoom));transform-origin:var(--focus)}
+.dawnFace.push.form0{--focus:55% 11%;--zoom:2.7}
+.dawnFace.push.form1{--focus:40% 34%;--zoom:2.8}
+.dawnFace.push.form2{--focus:62% 33%;--zoom:3}
+.dawnFace.abs.form0{--focus:40% 0%;--zoom:3.2}
+.dawnFace.abs.form1{--focus:55% 8%;--zoom:3.3}
+.dawnFace.abs.form2{--focus:57% 23%;--zoom:3.7}
+.dawnFace.glute.form0{--focus:37% 3%;--zoom:2.9}
+.dawnFace.glute.form1{--focus:61% 12%;--zoom:3.1}
+.dawnFace.glute.form2{--focus:63% 12%;--zoom:3.7}
+button.say1{width:100%;text-align:left;padding:0;border:0;background:none}
+.say1 .dawnName{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);font-weight:800;color:var(--sub);margin-bottom:var(--sp-1)}
+.say1 .dawnName span{font-size:var(--fs-xs);font-weight:600}
+.say1 .dawnName .chev{margin-left:auto}
+.resultTeam .dawnArt{position:absolute;top:0;left:50%;height:100%;transform:translateX(-50%);background:none}
+.resultTeam .portrait:first-child .dawnArt{left:43%}
+.resultTeam .portrait:last-child .dawnArt{left:59%}
+.resultTeam .portrait .dawnArt img{object-position:var(--pos) center}
+.revealed .dawnArt.loaded img{visibility:visible}
+.dawnSun{display:inline-block;vertical-align:middle;width:1em;height:1em;border-radius:50%;margin-right:var(--sp-2);
+  background:radial-gradient(circle at 42% 40%,#fffde1 5%,var(--acc) 47%,var(--c-fire) 78%);box-shadow:0 0 0 1px var(--acc-d),0 0 12px #ffb3257a}
+.dawnHeading{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-1)}
+.teamCard .dawnHeading h2,.dawnHeading>b{font-size:var(--fs-lg);font-weight:850;margin:0;color:var(--fg)}
+.teamCard .dawnHeading b{color:var(--acc-t);font-size:var(--fs-md);white-space:nowrap}
+.teamCard p{font-size:var(--fs-md);line-height:1.55;color:var(--sub);margin:var(--sp-2) 0 0}
+.dawnRoster,.dawnTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
+.dawnRoster{margin:var(--sp-3) 0}
+.dawnRoster button{overflow:hidden;position:relative;border:1px solid var(--line);border-radius:var(--r-md);padding:0 0 var(--sp-2);background:var(--card2)}
+.dawnRoster .dawnArt{box-shadow:0 2px var(--c)}
+.dawnRoster b{font-size:var(--fs-base);margin-top:var(--sp-1);display:flex;align-items:center;justify-content:center;gap:var(--sp-1)}
+.dawnRoster small{display:block;font-size:var(--fs-xs);font-weight:600;color:var(--sub)}
+.dawnRoster button:active{transform:scale(.97)}
+.dawnRoster button:focus-visible,.dawnRoster button:hover{border-color:var(--c)}
+.teamCard summary{cursor:pointer;font-weight:700;font-size:var(--fs-md);padding:var(--sp-2) 0 0}
+.dawnLink{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-1);text-decoration:none;min-height:44px;margin-top:var(--sp-3);background:var(--card2);color:var(--pri);border:1px solid var(--line);border-radius:var(--r-sm);padding:var(--sp-2) var(--sp-3);font-weight:750;font-size:var(--fs-md)}
+.dawnLink span{font-size:var(--fs-sm);font-weight:600;color:var(--sub)}
+.dawnLink:hover,.dawnLink:focus-visible{border-color:var(--pri)}
+.teamCard summary span{float:right;font-size:var(--fs-sm);font-weight:500;color:var(--sub)}
+.dawnSheet{padding:var(--sp-2) var(--sp-4) calc(var(--sp-5) + env(safe-area-inset-bottom));overscroll-behavior:contain}
+.dawnSheet .tbtn{color:var(--pri);min-width:44px}
+.dawnTabs button{padding:0 var(--sp-1);min-height:44px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card2);font-weight:750;font-size:var(--fs-md)}
+.dawnTabs button[aria-pressed=true]{background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c),white 12%));color:var(--on-c);border-color:var(--c)}
+.dawnScene{position:relative;background:#020714;overflow:hidden;margin:var(--sp-3) 0;border-radius:var(--r-md);box-shadow:0 0 0 1px var(--line)}
+.dawnScene .dawnArt{margin:auto;width:min(100%,38dvh);max-width:100%}
+.dawnScene::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(125deg,color-mix(in srgb,var(--c) 14%,transparent),transparent 30%,transparent 70%,color-mix(in srgb,var(--c) 12%,transparent))}
+.dawnStory{margin-top:var(--sp-3)}
+.dawnStory small{font-size:var(--fs-sm);font-weight:700;color:var(--sub)}
+.dawnStory h2{font-size:var(--fs-xl);margin:0;line-height:1.45}
+.dawnStory p{font-size:var(--fs-md);line-height:1.6;margin:var(--sp-1) 0 var(--sp-2)}
+@media(prefers-reduced-motion:no-preference){
+  .revealed .dawnSun{animation:dawnLight 1s ease-out both}
+  .dawnScene img{animation:dawnAppear .27s ease-out}
+  @keyframes dawnLight{35%{box-shadow:0 0 15px 5px var(--acc);transform:scale(1.3)}}
+  @keyframes dawnAppear{from{opacity:.35;filter:brightness(2)}}
+}
+@media(max-width:360px){
+  .dawnTabs,.dawnRoster{gap:var(--sp-1)}
+  .dawnTabs button{font-size:var(--fs-sm)}
+  .teamCard .dawnHeading h2{font-size:var(--fs-base)}
+}
+@media(max-height:680px){
+  .dawnSheet{padding-top:0;padding-bottom:calc(var(--sp-3) + env(safe-area-inset-bottom))}
+  .dawnScene{margin:var(--sp-2) 0}
+  .dawnScene .dawnArt{width:clamp(140px,calc(90dvh - 350px),34dvh)}
+  .dawnStory{margin-top:var(--sp-2)}
+  .dawnStory p{margin-bottom:0}
+}
+.collectionTitle{font-size:var(--fs-lg);margin:var(--sp-5) 0 var(--sp-3)}
 .cardPortrait{text-align:center}
 .cardPortrait>div{width:min(76%,32dvh);aspect-ratio:1;margin:var(--sp-4) auto}
 .cardPortrait p{margin:var(--sp-4) 0}

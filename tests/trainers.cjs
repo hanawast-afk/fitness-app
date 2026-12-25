@@ -69,3 +69,22 @@ checkProgress(workout(4),690,910);
 app.initState();
 assert.equal(app.state.mon.trainerExp,910);
 console.log("Workout EXP snapshots passed");
+
+// 本番で表示するのは「旅立ち」。体験用の絵・物語を組み立てても保存状態は変えない。
+vm.runInContext(fs.readFileSync(__dirname + "/../js/ui.js", "utf8"), app);
+const saved = [...data], snapshot = JSON.stringify(app.state);
+for (const html of [app.viewHome(),app.viewGrowth(),app.viewBox(),app.mailAvatar(),app.resultBanner(boss)]) {
+  assert.match(html, /chara\/dawn\/start\.webp/);
+  assert.doesNotMatch(html, /chara\/dawn\/(middle|final)\.webp/);
+}
+assert.match(app.viewBox(), /href="mock\/dawn.html"/);
+for (const k of app.EXORDER) {
+  for (let i=0; i<3; i++) {
+    const html = app.dawnProfile(k,i);
+    assert.ok(html.includes(app.trOf(k).titles[i]) && html.includes(app.trOf(k).scenes[i]));
+    assert.ok(html.includes(app.dawnSrc(i)) && fs.existsSync(__dirname + "/../" + app.dawnSrc(i)));
+  }
+}
+assert.equal(JSON.stringify(app.state),snapshot);
+assert.deepEqual([...data],saved);
+console.log("Dawn trainer profiles passed");
