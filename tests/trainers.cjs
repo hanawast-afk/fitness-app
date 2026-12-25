@@ -77,8 +77,16 @@ for (const html of [app.viewHome(),app.viewGrowth(),app.viewBox(),app.mailAvatar
   assert.match(html, /chara\/dawn\/start\.webp/);
   assert.doesNotMatch(html, /chara\/dawn\/(middle|final)\.webp/);
 }
-assert.match(app.viewBox(), /href="mock\/dawn.html"/);
+assert.match(app.viewBox(), /href="mock\/dawn\.html\?v=\d+"/);
 for (const k of app.EXORDER) {
+  // 進化の前後に台詞がひとつずつあり、物語と使い回さない。
+  const t = app.trOf(k);
+  assert.equal(t.evolution.length, app.DAWN_FORMS.length-1);
+  for (const pair of t.evolution) {
+    assert.equal(pair.length,2);
+    assert.notEqual(pair[0],pair[1]);
+    for (const line of pair) assert.ok(line.trim() && !t.scenes.includes(line));
+  }
   for (let i=0; i<3; i++) {
     const html = app.dawnProfile(k,i);
     assert.ok(html.includes(app.trOf(k).titles[i]) && html.includes(app.trOf(k).scenes[i]));
