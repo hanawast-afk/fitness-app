@@ -30,6 +30,9 @@
 - **デザインのルール（2026-12-20）**：文字サイズ・角丸・余白は `css/app.css` 先頭のトークン（`--fs-*` `--r-*` `--sp-*`）だけを使い、その場で数値を決めない。色は「種目の3色（`--c-fire` など）＝その種目」「`--pri`（白／ライトは紺）＝操作」「`--acc`（金）＝ごほうび」。目立たせるのは今日の番だけ。アイコンに絵文字を増やさない。
 - **記録が消えるのが最悪の事故。** localStorage のキーとデータ形式（`records` 配列）を壊さない。`mon` / `settings` / `rewards` / `cards` は後から足した任意項目で、無い古いデータは `normState()` が補う。形式を変えるなら `core.js` の移行に足す。形式を変えるなら、読み込み時に古い形式を移行する処理を入れる。
 - 今のトーン（できた日を褒める・休んでも責めない）と、スマホ縦画面での押しやすさを保つ。
+- **自動テストは音を消して実行する。** 画面に出ないブラウザでも、効果音がオンだと Mac のスピーカーから鳴る。Playwright では `goto` の前に次を入れる（音の処理は動いたまま、出力だけ止まる。`settings.sound` は true のままでよい）。
+  `await page.addInitScript(() => { const c = AudioNode.prototype.connect; AudioNode.prototype.connect = function (d, ...a) { return d instanceof AudioDestinationNode ? d : c.call(this, d, ...a); }; });`
+  動画や音声ファイルを再生するテストでは、その要素も `muted` にする。
 
 ## 運用ルール（必須）
 - **作業で決まったことは decisions.md に日付つきで追記し、コミットして push する。機密は書かない。**
