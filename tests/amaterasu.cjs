@@ -10,8 +10,10 @@ const app = vm.createContext({
 for (const file of ["monsters","core","ama-fx","ui"]) {
   vm.runInContext(fs.readFileSync(__dirname+"/../js/"+file+".js","utf8"),app);
 }
-const t = app.today();
-const rec = n => ({id:"d"+n,date:app.addDays(t,-n),exercise:"腕立て"});
+// 今日は金曜。記録は月・水・金で、n は新しい順の番号
+const t = "2026-12-25";
+app.today = () => t;
+const rec = n => ({id:"d"+n,date:app.addDays(t,-7*Math.floor(n/3)-2*(n%3)),exercise:"腕立て"});
 const days = (count,from=0) => Array.from({length:count},(_,i)=>rec(i+from));
 function load(records, mon) {
   data.clear();
@@ -21,17 +23,23 @@ function load(records, mon) {
 const plain = v => JSON.parse(JSON.stringify(v));
 const progress = () => app.amaProgress(t);
 
-// ---- 達成条件：有効・今日まで・重複なしの日数で 6 / 12 / 24 ----
-for (const [n,stage,left] of [[0,0,6],[5,0,1],[6,1,6],[11,1,1],[12,2,12],[23,2,1],[24,3,0],[40,3,0]]) {
+// ---- 達成条件：累計6日で降臨、その後は週3日できた週が2週・6週で進化 ----
+for (const [n,stage,left] of [[0,0,6],[5,0,1],[6,1,2],[12,2,4],[24,3,0],[40,3,0]]) {
   load(days(n));
   assert.equal(progress().stage,stage,n+"日");
-  assert.equal(progress().left,left,n+"日のあと何日");
+  assert.equal(progress().left,left,n+"日のあと");
   assert.deepEqual(plain(app.amaUnseen()),[0,1,2].slice(0,stage)); // 過去の記録で届いていた人もさかのぼって見られる
 }
 load([...days(5),rec(0),rec(0),{...rec(0),date:app.addDays(t,1)},{id:"x",date:"2026-02-31",exercise:"腹筋"}]);
 assert.equal(progress().total,5);
+for (const [n,stage] of [[11,1],[23,2]]) { // 今週の3日目の直前
+  load(days(n,1));
+  assert.equal(progress().stage,stage);
+  assert.equal(progress().left,1);
+  assert.equal(progress().unit,"週");
+}
 load(days(24));
-assert.equal(progress().saved.day6,app.addDays(t,-18));
+assert.equal(progress().saved.day6,rec(18).date);
 assert.equal(progress().saved.day24,t);
 
 // ---- 記録した瞬間だけ res.ama が付き、同じ日の2セット目や見終えた後は出ない ----
@@ -60,11 +68,10 @@ app.amaMarkSeen(0);
 app.deleteRecord("d0"); app.deleteRecord("d1");
 app.initState();
 assert.equal(progress().stage,1);
-assert.equal(progress().total,4);
 assert.equal(app.recordWorkout({exercise:"腕立て",date:t}).ama,undefined);
 load([...days(5),{...rec(0),id:"dup"}]);
 assert.equal(progress().stage,0);
-app.updateRecord("dup",{exercise:"腕立て",date:app.addDays(t,-9)});
+app.updateRecord("dup",{exercise:"腕立て",date:app.addDays(t,-8)});
 assert.equal(progress().stage,1);
 assert.match(app.amaNext(),/降臨/);
 app.amaMarkSeen(0);
@@ -97,27 +104,27 @@ assert.ok(twin.mon.trainerExp<app.state.mon.trainerExp);
 const stages = ["thread","weave","sun"];
 load(days(1));
 let html = app.viewBox();
-const heroes = (app.reiProgress(t).owned[0] ? 1 : 0)+app.CARDS.filter(app.cardOwned).length;
-assert.ok(html.includes("英雄　"+heroes+" / "+(2+app.CARDS.length)+"人"));
-assert.ok(html.includes("仲間モンスター　"+app.ownedCount()+" / "+app.MONSTERS.length+"体"));
-assert.doesNotMatch(html, /スペシャルカード|キャラカード|カード図鑑/);
-assert.deepEqual([...html.matchAll(/amaterasu\/(\w+)-small\.webp/g)].map(m=>m[1]),stages);
-assert.doesNotMatch(html, /日輪の弓|_draft/);
+assert.match(html,/id="amaterasu" data-act="cardLocked"/);
+assert.doesNotMatch(html,/heroes\/amaterasu|日輪の弓|_draft/); // 出会う前は絵を見せない
 assert.doesNotMatch(app.viewHome(), /アマテラス/);
-assert.match(html,/降臨まで あと5日/);
-assert.equal((html.match(/class="sealed"/g)||[]).length,3);
+load(days(6));
+html = app.viewBox();
+assert.match(html,/id="amaterasu" data-act="amaNew"/);
+assert.match(html,/降臨できます/);
+assert.doesNotMatch(html,/heroes\/amaterasu/);
 load(days(12));
 app.amaMarkSeen(0);
 html = app.viewBox();
-assert.equal((html.match(/class="sealed ready"/g)||[]).length,1);
-assert.match(html,/進化の演出を見る/);
-assert.match(html,/最終進化まで あと12日/);
+assert.match(html,/thread-small/);
+assert.match(html,/id="amaterasu" data-act="amaNew"/);
 assert.match(app.viewHome(),/アマテラスが進化できるよ/);
+app.amaMarkSeen(1);
+assert.match(app.viewBox(),/weave-small.*アマテラス<\/b><small>進化まで あと4週/);
 load(days(24));
 [0,1,2].forEach(app.amaMarkSeen);
 html = app.viewBox();
-assert.doesNotMatch(html,/class="sealed/);
-assert.match(html,/すべての姿がそろいました/);
+assert.match(html,/id="amaterasu" data-act="amaOpen" data-v="2"/);
+assert.match(html,/sun-small.*アマテラス<\/b><small>進化ずみ/);
 const before = JSON.stringify(app.state), saved = [...data];
 
 // ---- 鑑賞画面：切り替えは記録も既読も変えない ----
@@ -166,7 +173,7 @@ app.showAmaterasu(2);
 assert.equal(sealed,true);
 assert.match(nodes.img.src,/sun-small/);
 assert.equal(nodes[".amaPlay"].hidden,true);
-assert.match(nodes.p.textContent,/累計24日.*あと18日/);
+assert.match(nodes.p.textContent,/あと6週で最終進化/);
 app.showAmaterasu(0);
 assert.equal(nodes[".amaPlay"]["data-act"],"amaNew");
 

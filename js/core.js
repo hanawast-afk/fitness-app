@@ -114,10 +114,29 @@ function addTrainerExp(n) {
   state.mon.trainerExp += n;
   return trainerProgress().lv > before;
 }
-function pickNewBuddy() { // まだ仲間にいない子から（コモンが来やすい）
+function pickNewBuddy(rars) { // まだ持っていないカードから（コモンが来やすい）。rars = 引けるレア度
   var pool = [];
-  MONSTERS.forEach(function (m) { if (!state.mon.owned[m.id]) for (var i = 0; i < [6, 3, 1][m.r]; i++) pool.push(m.id) });
+  MONSTERS.forEach(function (m) {
+    if (!state.mon.owned[m.id] && (!rars || rars.indexOf(m.r) >= 0)) for (var i = 0; i < (m.r ? 1 : 3); i++) pool.push(m.id);
+  });
   return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+}
+// 進化は「出会ってから、週3日できた週」の累計。連続でなくてよく、休んでも減らない。
+var EVO_WEEKS = [1, 2, 3], LEGEND_WEEKS = [2, 6]; // モンスターはレア度別、レジェンドは進化・最終進化
+function weekHits(dates, after) { // after より後に、その週の3日目を達成した日
+  var n = {};
+  return dates.filter(function (d) { var w = weekStart(d); n[w] = (n[w] || 0) + 1; return n[w] === 3 && d > after });
+}
+function monWeeks(o) { return Number.isSafeInteger(o.w) && o.w > 0 ? o.w : 0 }
+function growMonsters() { // 持っているモンスター全部に1週ぶん。進化した id を返す
+  var out = [];
+  MONSTERS.forEach(function (m) {
+    var o = state.mon.owned[m.id];
+    if (!o || o.evo) return;
+    o.w = monWeeks(o) + 1;
+    if (o.w >= EVO_WEEKS[m.r]) { o.evo = 1; out.push(m.id) }
+  });
+  return out;
 }
 function addTest(k, v, date) {
   state.tests.push({ date: date || today(), ex: k, v: +v }); save();
@@ -129,6 +148,7 @@ function validRec(r) {
   return r && typeof r.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && typeof r.exercise === "string" && r.exercise;
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)) } catch (e) {} }
+function isDay(s) { return typeof s === "string" && /^\d{4}-\d\d-\d\d$/.test(s) }
 // レイシアの獲得履歴とその日の選択を mon に保存。覚醒は端末の今日を基準に毎回判定する。
 function reiProgress(t) {
   var days = daysSet(state.records.filter(validRec));
@@ -136,11 +156,11 @@ function reiProgress(t) {
   var recent = countWeek(days, addDays(t, -6));
   var saved = state.mon.reishia || {};
   var first = saved.first === 1 || saved.first === 2 ? saved.first : 0;
-  var next = { first: first };
-  [3, 10, 20].forEach(function (n) {
-    var key = "day" + n, old = saved[key];
-    if (typeof old === "string" && /^\d{4}-\d\d-\d\d$/.test(old)) next[key] = old;
-    else if (dates.length >= n) next[key] = dates[n - 1];
+  // day3＝出会い、day10＝進化先を選べる、day20＝両方の姿。名前は日数で進化していた頃のまま（保存データの互換）
+  var next = { first: first }, met = isDay(saved.day3) ? saved.day3 : dates[2], hits = met ? weekHits(dates, met) : [];
+  [["day3", met], ["day10", hits[LEGEND_WEEKS[0] - 1]], ["day20", hits[LEGEND_WEEKS[1] - 1]]].forEach(function (x) {
+    var day = isDay(saved[x[0]]) ? saved[x[0]] : x[1];
+    if (day) next[x[0]] = day;
   });
   var owned = [next.day3, null, null];
   if (first && next.day10) owned[first] = next.day10;
@@ -153,7 +173,7 @@ function reiProgress(t) {
     next.activeDay = t;
     next.active = saved.active;
   }
-  return { active:next.active || 0, saved:next, owned:owned, total:dates.length, recent:recent, dates:dates,
+  return { active:next.active || 0, saved:next, owned:owned, total:dates.length, weeks:hits.length, recent:recent, dates:dates,
     choose:!!(next.day10 && !next.day20 && !first), eligible:eligible };
 }
 function syncReishia() {
@@ -161,22 +181,45 @@ function syncReishia() {
   state.mon.reishia = progress.saved;
   return progress;
 }
-// アマテラスは累計の筋トレ日数で降臨・進化。達成日と、演出を見終えた段階を mon.ama に残す。
+// 日数で進化していた頃（2026-12-29まで）に届いていた姿を、一度だけ獲得済みとして残す。
+function keepDayForms() {
+  var m = state.mon;
+  if (m.evoWeeks) return;
+  var dates = reiProgress(today()).dates;
+  [["reishia", { day10: 10, day20: 20 }], ["ama", { day12: 12, day24: 24 }]].forEach(function (x) {
+    var o = m[x[0]];
+    if (!o || typeof o !== "object" || Array.isArray(o)) o = m[x[0]] = {};
+    Object.keys(x[1]).forEach(function (key) { var d = dates[x[1][key] - 1]; if (!isDay(o[key]) && d) o[key] = d });
+  });
+  m.evoWeeks = 1;
+}
+function syncSilver() { // 一度出会ったら、記録を消してRankが下がっても残る
+  if (!isDay(state.mon.silver)) {
+    delete state.mon.silver;
+    if (levelInfo(computeXP(state.records)).lv >= 5) state.mon.silver = today();
+  }
+}
+function syncLegends() { keepDayForms(); syncReishia(); syncAma(); syncSilver() }
+// アマテラスは累計6日で降臨、その後は週3日できた週で進化。達成日と、演出を見終えた段階を mon.ama に残す。
 // 一度届いた姿は、記録を消したり日付を直したりしても失わない。
-var AMA_DAYS = [6, 12, 24];
+var AMA_DAYS = [6, 12, 24]; // 保存データの名前（day6 など）。12 と 24 は週3日で続けたときの目安
+var AMA_HOW = ["累計6日", "週3日を" + LEGEND_WEEKS[0] + "週", "週3日を" + LEGEND_WEEKS[1] + "週"];
 function amaProgress(t) {
   var dates = reiProgress(t).dates, old = state.mon.ama, saved = {}, stage = 0, later = "";
   if (!old || typeof old !== "object") old = {};
+  var met = isDay(old.day6) ? old.day6 : dates[5], hits = met ? weekHits(dates, met) : [];
+  var reach = [met, hits[LEGEND_WEEKS[0] - 1], hits[LEGEND_WEEKS[1] - 1]];
   for (var i = AMA_DAYS.length - 1; i >= 0; i--) {
     var n = AMA_DAYS[i], key = "day" + n, day = old[key];
-    if (typeof day !== "string" || !/^\d{4}-\d\d-\d\d$/.test(day)) day = dates[n - 1] || later;
+    if (!isDay(day)) day = reach[i] || later;
     if (!day) continue;
     saved[key] = later = day;
     stage = Math.max(stage, i + 1);
   }
   saved.seen = Math.min(stage, Number.isSafeInteger(old.seen) && old.seen > 0 ? old.seen : 0);
-  var need = AMA_DAYS[stage] || 0;
-  return { stage: stage, seen: saved.seen, saved: saved, total: dates.length, need: need, left: need ? Math.max(1, need - dates.length) : 0 };
+  // 降臨までは日数、その後は週数で数える
+  var need = [AMA_DAYS[0]].concat(LEGEND_WEEKS)[stage] || 0, total = stage ? hits.length : dates.length;
+  return { stage: stage, seen: saved.seen, saved: saved, total: total, need: need, unit: stage ? "週" : "日", left: need ? Math.max(1, need - total) : 0 };
 }
 function syncAma() {
   var p = amaProgress(today());
@@ -219,8 +262,7 @@ function initState() {
   }
   state = d || { records: [] };
   normState();
-  syncReishia();
-  syncAma();
+  syncLegends();
   save();
   return state;
 }
@@ -586,25 +628,27 @@ function recordWorkout(input) {
   var before = d.mon.reishia || {}, amaBefore = amaProgress(today()).stage;
   d.records.push(rec);
   var rp = syncReishia(), amaNow = syncAma();
+  syncSilver();
 
   var res = { rec: rec, k: k, attr: attrOfName(rec.exercise), firstToday: firstToday, isBack: isBack };
   if (!before.day20 && rp.saved.day20) res.rei = "レイシアの全形態がそろった！";
-  else if (!before.day10 && rp.choose) res.rei = "BOXでレイシアの進化先を選ぼう";
-  else if (!before.day3 && rp.saved.day3) res.rei = "聖剣の少女を獲得！ BOXで会おう";
-  else if (firstToday && date === today() && (rp.owned[1] || rp.owned[2])) res.rei = "BOXでレイシアを覚醒させよう";
+  else if (!before.day10 && rp.choose) res.rei = "コレクションでレイシアの進化先を選ぼう";
+  else if (!before.day3 && rp.saved.day3) res.rei = "聖剣の少女を獲得！ コレクションで会おう";
+  else if (firstToday && date === today() && (rp.owned[1] || rp.owned[2])) res.rei = "コレクションでレイシアを覚醒させよう";
   if (amaNow.stage > amaBefore) res.ama = amaUnseen(); // 今回の記録で新しい姿に届いた
   res.gain = recXP(rec, firstToday);
   res.lvAfter = levelInfo(computeXP(d.records)).lv; res.levelUp = res.lvAfter > lvBefore;
   var ws = weekStart(date), n = weekDays(d.records, ws), lg = firstToday ? 20 : 10;
   res.n = n;
   if (firstToday && ws >= weekStart(m.v2since)) {
-    if (n === 3 && !m.mid3[ws]) { m.mid3[ws] = 1; res.mid = true; lg += 100 }
-    if (n === 5 && !m.boss5[ws]) {
-      m.boss5[ws] = 1; res.boss = true;
-      var nb = pickNewBuddy();
-      if (nb) { m.owned[nb] = { exp: 0, evo: 0 }; m.newBuddy = nb; res.newBuddy = nb }
-      else lg += 200;
-    }
+    // 週3日目：持っているカードが育ち、コモンかレアが1枚。週5日目：超レアが1枚。引くカードがなければEXP
+    if (n === 3 && !m.mid3[ws]) { m.mid3[ws] = 1; res.mid = true; lg += 100; res.evolved = growMonsters(); drawCard([0, 1]) }
+    if (n === 5 && !m.boss5[ws]) { m.boss5[ws] = 1; res.boss = true; drawCard([2]) }
+  }
+  function drawCard(rars) {
+    var nb = pickNewBuddy(rars);
+    if (nb) { m.owned[nb] = { exp: 0, evo: 0 }; m.newBuddy = nb; res.newBuddy = nb }
+    else lg += 200;
   }
   // 結果画面は記録時点の前後を使う。演出の再生やスキップでEXPを変更しない。
   res.trainerBefore = trainerProgress();
@@ -620,10 +664,10 @@ function updateRecord(id, input) {
   if (input.mode === "sets" && Array.isArray(input.sets) && input.sets.length) { r.mode = "sets"; r.sets = input.sets.map(function (s) { return { kg: +s.kg || 0, reps: +s.reps || 0 } }) }
   else { delete r.mode; delete r.sets }
   state.mon.eggDays[r.date] = state.mon.eggDays[r.date] || 1; // 日付を動かしても卵は二重に出さない
-  syncReishia(); syncAma();
+  syncLegends();
   save(); return true;
 }
-function deleteRecord(id) { state.records = state.records.filter(function (q) { return q.id !== id }); syncReishia(); syncAma(); save() }
+function deleteRecord(id) { state.records = state.records.filter(function (q) { return q.id !== id }); syncLegends(); save() }
 
 // ---------- ごほうび（自分で決める。v1.1 から継続） ----------
 var RW_TYPES = [
@@ -749,8 +793,7 @@ function applyImport(d) {
   if (d.menus && typeof d.menus === "object") state.menus = d.menus;
   if (Array.isArray(d.tests)) state.tests = d.tests;
   normState();
-  syncReishia();
-  syncAma();
+  syncLegends();
   // 取り込んだ記録ぶんの卵・ボスを後から二重に出さない
   state.records.forEach(function (r) { state.mon.eggDays[r.date] = state.mon.eggDays[r.date] || 1 });
   weeksDoneList(state.records).forEach(function (w) { state.mon.bossWeeks[w] = state.mon.bossWeeks[w] || 1 });

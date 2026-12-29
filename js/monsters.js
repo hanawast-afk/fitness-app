@@ -10,7 +10,7 @@ var ATTR_INFO = {
   light: { n: "光", icon: "⚡", c: "#ffd43b", parts: "全身・有酸素・その他" },
   dark:  { n: "闇", icon: "🌙", c: "#9a6bff", parts: "背中・きつさ8以上" }
 };
-var RAR_NAME = ["コモン", "レア", "超レア"];
+var RAR_NAME = ["コモン", "レア", "超レア", "レジェンド"];
 var RAR_STAR = ["★", "★★★", "★★★★★"];
 var EVO_TITLE = { fire: "紅蓮の", water: "蒼海の", wood: "翠緑の", light: "天光の", dark: "常闇の" };
 // 進化素材：レベルMAX＋このバッジがシルバー以上
@@ -144,7 +144,7 @@ function artSVG(cfg, opts) {
   return svg + '</svg>';
 }
 function monName(id, evo) { var m = monById(id); if (!m) return ""; return evo ? (EVO_TITLE[m.el] + m.n) : m.n; }
-// チャッピーで描いた絵（あるものだけ）。無い子は下の SVG のまま。進化形はまだ無いので SVG。
+// チャッピーで描いた絵（あるものだけ）。無い子は下の SVG のまま。進化形は chara/buddies/evo/。
 var MON_IMG = { c01: "chara/c01.png" };
 MONSTERS.slice(1).forEach(function (m) {
   MON_IMG[m.id] = "chara/buddies/" + m.id + ".webp";
@@ -154,6 +154,7 @@ function monArt(id, opts) {
   var m = monById(id); if (!m) return "";
   opts = opts || {};
   if (MON_IMG[id] && !opts.evo) return '<img class="art mimg" src="' + IMG_BASE + MON_IMG[id] + '" alt="' + monName(id) + '" decoding="async">';
+  if (MON_IMG[id]) return '<img class="art mimg" src="' + IMG_BASE + 'chara/buddies/evo/' + id + '.webp" alt="' + monName(id, 1) + '" decoding="async">';
   return artSVG(m, { evo: opts.evo, mood: opts.mood, cls: opts.cls, label: monName(id, opts.evo) });
 }
 function enemyArt(e, opts) { opts = opts || {}; return artSVG(e, { mood: opts.mood || "normal", cls: opts.cls, label: e.n }); }

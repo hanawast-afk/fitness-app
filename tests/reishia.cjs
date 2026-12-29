@@ -29,25 +29,38 @@ assert.equal(progress().recent,3);
 assert.equal(app.reiProgress(app.addDays(t,1)).eligible,false);
 load([-1,-4,-7]);
 assert.equal(progress().eligible,false);
+// 出会ったあと、週3日できた週が2週で進化先を選べ、6週で両方そろう
+const friday = "2026-12-25";
+const mwf = n => { const w = Math.floor(n/3); return {id:"m"+n,date:app.addDays(friday,-7*w-2*(n%3)),exercise:"腕立て"} }; // n番目に新しい月水金
+const realToday = app.today;
 for (const id of [1,2]) {
-  load(Array.from({length:9},(_,i)=>-i-1));
-  assert.equal(progress().choose,false);
-  app.recordWorkout(rec(0));
-  assert.equal(progress().choose,true);
+  let now = friday;
+  app.today = () => now;
+  const at = () => app.reiProgress(now);
+  data.set(app.KEY,JSON.stringify({records:Array.from({length:8},(_,i)=>mwf(i+1))}));
+  app.initState();
+  assert.equal(at().choose,false);
+  app.recordWorkout(mwf(0));
+  assert.equal(at().choose,true);
   assert.equal(app.chooseReishia(id),true);
   assert.equal(app.chooseReishia(3-id),false);
   app.initState();
-  assert.ok(progress().owned[id]);
-  assert.equal(progress().owned[3-id],null);
-  app.deleteRecord("-1");
+  assert.ok(at().owned[id]);
+  assert.equal(at().owned[3-id],null);
+  app.deleteRecord("m1");
   const backup = JSON.stringify(app.exportData());
   load([]);
   app.applyImport(app.importData(backup).d);
-  assert.ok(progress().owned[id]);
-  assert.equal(progress().total,9);
-  for(let i=10;i<=20;i++) app.recordWorkout(rec(-i));
-  assert.ok(progress().owned.every(Boolean));
+  assert.ok(at().owned[id]);
+  assert.equal(at().total,8);
+  // 記録を1日消したので達成は1週ぶん減り、残り5週
+  for (let w=1;w<=5;w++) {
+    assert.equal(at().owned[3-id],null);
+    for (const d of [-4,-2,0]) { now = app.addDays(friday,7*w+d); app.recordWorkout({exercise:"腕立て",date:now}) }
+  }
+  assert.ok(at().owned.every(Boolean));
 }
+app.today = realToday;
 load(Array.from({length:20},(_,i)=>-i-10));
 assert.ok(progress().owned.every(Boolean));
 assert.equal(progress().eligible,false);

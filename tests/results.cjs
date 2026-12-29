@@ -21,6 +21,10 @@ function seed(n) {
   app.syncReishia();
   app.state.mon.trainerExp = 290;
 }
+function byDays() { // 日数で進化していた頃の姿を引き継いだ状態にする
+  delete app.state.mon.evoWeeks;
+  app.syncLegends();
+}
 function record(day=date) {
   const result = app.recordWorkout({exercise:"腕立て",date:day});
   app.rememberResult(result);
@@ -73,6 +77,7 @@ assert.equal(app.todayResult(),null);
 for (const days of [10,20]) {
   seed(days);
   record();
+  byDays();
   if (days===10) {
     assert.match(app.reishiaNext(date),/進化先を選ぶ/);
     assert.equal(app.reiProgress(date).saved.first,0);
@@ -85,14 +90,16 @@ for (const days of [10,20]) {
 }
 console.log("Result replay and Reishia links passed");
 seed(1);
-const locked = app.reishiaGallery();
-assert.equal((locked.match(/class="reiBack /g)||[]).length,3);
+const locked = app.viewBox();
+assert.match(locked,/id="reishia" data-act="cardLocked"/);
 assert.doesNotMatch(locked,/Azure\.jpg|Regal\.jpg|base\.webp/);
 seed(10);
 record();
-const choices = app.reishiaGallery();
-assert.equal((choices.match(/class="pickable"/g)||[]).length,2);
+byDays();
+const choices = app.viewBox();
+assert.match(choices,/進化先を選べます/);
+assert.doesNotMatch(choices,/Azure\.jpg|Regal\.jpg/);
 assert.ok(app.chooseReishia(2));
-assert.match(app.reishiaGallery(),/Regal\.jpg/);
-assert.doesNotMatch(app.reishiaGallery(),/Azure\.jpg/);
+assert.match(app.viewBox(),/Regal\.jpg/);
+assert.doesNotMatch(app.viewBox(),/Azure\.jpg/);
 console.log("Locked card artwork passed");

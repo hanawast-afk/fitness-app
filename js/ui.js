@@ -1,5 +1,5 @@
 "use strict";
-// ===== BURN UP! UI v2：ヘッダー（Rank）＋ボトムタブ4つ（ホーム／成長／BOX／設定） =====
+// ===== BURN UP! UI v2：ヘッダー（Rank）＋ボトムタブ4つ（ホーム／成長／コレクション／設定） =====
 // 設計は design.md の7章。前の版の画面は v1/ に残している。
 
 function $(id) { return document.getElementById(id) }
@@ -180,12 +180,12 @@ function closeLayer() {
 function queueOverlay(fn) { ui.queue.push(fn) }
 function nextOverlay() { var f = ui.queue.shift(); if (f) setTimeout(f, 220); else cardsCheck() }
 
-var CARDS = [{ id: "silver", name: "シルバー", star: 4, img: "chara/card-silver.webp", t: "Rank 5", need: function (lv) { return lv >= 5 } }];
-function cardOwned(cd) { return cd.need(levelInfo(computeXP(state.records)).lv) }
+var CARDS = [{ id: "silver", name: "シルバー", img: "chara/card-silver.webp", t: "Rank 5", need: function (lv) { return lv >= 5 } }];
+function cardOwned(cd) { return !!state.mon[cd.id] || cd.need(levelInfo(computeXP(state.records)).lv) }
 function cardsSeen() { try { var o = JSON.parse(localStorage.getItem(CARDS_KEY)); return o && o.seen instanceof Array ? o.seen : [] } catch (e) { return [] } }
 function cardsMarkSeen(id) { var a = cardsSeen(); if (a.indexOf(id) < 0) a.push(id); try { localStorage.setItem(CARDS_KEY, JSON.stringify({ seen: a })) } catch (e) {} }
 function showSRCard(cd, fresh) {
-  layer('<div class="cov-img"><img src="' + cd.img + '" alt="' + esc(cd.name) + '"></div><div style="margin-top:12px;text-align:center"><div style="font-size:26px;font-weight:900;letter-spacing:.1em">★' + cd.star + '</div><div style="font-weight:800;margin:4px 0 12px">' + (fresh ? "英雄と出会った！ " : "") + esc(cd.name) + '</div><button class="btn sec2" data-act="closeLayer">とじる</button></div>', "center");
+  layer('<div class="cov-img"><img src="' + cd.img + '" alt="' + esc(cd.name) + '"></div><div style="margin-top:12px;text-align:center"><div style="font-size:26px;font-weight:900;letter-spacing:.1em">' + RAR_NAME[3] + '</div><div style="font-weight:800;margin:4px 0 12px">' + (fresh ? "新しいカード！ " : "") + esc(cd.name) + '</div><button class="btn sec2" data-act="closeLayer">とじる</button></div>', "center");
   if (fresh) { cardsMarkSeen(cd.id); sfx("win"); confetti(80, true) }
 }
 function cardsCheck() {
@@ -284,7 +284,7 @@ var OLDACT = {
   tmReset: function () { var tm = ui.timer; tmStop(); tm.total = tm.preset; tm.left = tm.preset; renderView() },
 };
 
-// ====================== v2 画面：ホーム／成長／BOX／設定 ======================
+// ====================== v2 画面：ホーム／成長／コレクション／設定 ======================
 var TKEY = "fitness-app-today-v1"; // 今日の番の途中状態・直近の演出用の値。記録本体は KEY に入る
 var FACES = [["😊", "ラク", 2], ["🙂", "ふつう", 4], ["😐", "きつい", 6], ["😣", "かなり", 8], ["🥵", "限界", 10]];
 var EM = { fire: ["🔥", "炎", "腕立て"], water: ["💧", "雫", "腹筋"], wood: ["🌱", "双葉", "お尻"], light: ["⭐", "星", "レベルアップ"], dark: ["🌙", "月", "満月"] };
@@ -298,7 +298,7 @@ function curEx() { var t = today(); return (TS.opened && TS.opened.date === t &&
 function vIndex(k) { var c = TS.vsel[k], vs = state.menus[k].videos; if (c && c.d === today() && c.i < vs.length) return c.i; return defaultVid(k) }
 function vName(k, id) { var v = k && state.menus[k].videos.filter(function (x) { return x.id === id })[0]; return v ? (v.s || v.t) : "" }
 // トレーナー3人（2026-12-20〜）。今日の番の種目の担当が出る。今の子（home/joy.webp）は画像を残して使わない。
-// 夜明けを運ぶ三人。ホームとBOXの担当。進化の物語と画像は保存なしの体験版と共有。
+// 夜明けを運ぶ三人。ホームと成長タブの担当。進化の物語と画像は保存なしの体験版と共有。
 var DAWN_FORMS = ["旅立ち", "進化", "最終進化"];
 var DAWN_SHEETS = ["start", "middle", "final"];
 var TRAINERS = {
@@ -349,7 +349,7 @@ var TICON = { // 線のアイコン（絵文字はやめる。端末で見た目
   box: '<circle cx="6.5" cy="10" r="1.9"/><circle cx="10" cy="5.8" r="1.9"/><circle cx="14" cy="5.8" r="1.9"/><circle cx="17.5" cy="10" r="1.9"/><path d="M12 11.5c-3.2 0-5.5 3.3-5.5 5.6 0 1.7 1.3 2.6 2.9 2.6 1.2 0 1.7-.6 2.6-.6s1.4.6 2.6.6c1.6 0 2.9-.9 2.9-2.6 0-2.3-2.3-5.6-5.5-5.6z"/>',
   set: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>'
 };
-var TABS = [["home", "home", "ホーム"], ["growth", "growth", "成長"], ["box", "box", "BOX"], ["set", "set", "設定"]];
+var TABS = [["home", "home", "ホーム"], ["growth", "growth", "成長"], ["box", "box", "コレクション"], ["set", "set", "設定"]];
 function renderTabs() {
   var idx = 0, cur = ui.tab === "record" ? "home" : ui.tab;
   $("tabs").innerHTML = TABS.map(function (t, i) { if (t[0] === cur) idx = i; return '<button role="tab" aria-selected="' + (t[0] === cur) + '" data-act="tab" data-v="' + t[0] + '"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TICON[t[1]] + '</svg>' + t[2] + '</button>' }).join("");
@@ -460,7 +460,7 @@ function viewHome() {
   ui._newFloor = false;
   var news = [], nm = mailCount();
   if (nm) news.push(homeRow("mail", homeArt("mail"), "手紙", "手紙が" + nm + "通 届いています", "開いて読む", 'data-act="mail"'));
-  if (state.mon.newBuddy) news.push(homeRow("info", "", "知らせ", "新しい仲間モンスター", "だれが来たか見に行く", 'data-act="newb"'));
+  if (state.mon.newBuddy) news.push(homeRow("info", "", "カード", "新しいカード", "だれが来たか見に行く", 'data-act="newb"'));
   var cm = parse(t).getMonth() + 1, testDone = state.tests.some(function (x) { return x.date.slice(0, 7) === t.slice(0, 7) });
   var h = todayCard(k, st, said) +
     reishiaNext(t) + amaNext() + news.join("") +
@@ -483,7 +483,7 @@ function recordFace(feel) {
 function rememberResult(o) {
   if (o.rec.date !== today()) return;
   TS.result = {
-    id:o.rec.id, n:o.n, firstToday:o.firstToday, mid:!!o.mid, boss:!!o.boss, newBuddy:o.newBuddy,
+    id:o.rec.id, n:o.n, firstToday:o.firstToday, mid:!!o.mid, boss:!!o.boss, newBuddy:o.newBuddy, evolved:o.evolved,
     gain:o.gain, levelUp:o.levelUp, lvAfter:o.lvAfter,
     trainerBefore:o.trainerBefore, trainerAfter:o.trainerAfter, trainerGain:o.trainerGain
   };
@@ -500,8 +500,8 @@ function todayResult() {
   var a = s.trainerBefore, b = s.trainerAfter;
   if (![s.n,s.gain,s.lvAfter,s.trainerGain,a.lv,a.cur,b.lv,b.cur].every(Number.isSafeInteger) ||
       s.n < 1 || s.n > 7 || a.lv < 1 || a.cur < 0 || a.cur >= 100 || b.cur < 0 || b.cur >= 100 ||
-      ![10,20,120,220].includes(s.trainerGain) || (b.lv-a.lv)*100 + b.cur-a.cur !== s.trainerGain) return null;
-  return {rec:rec, k:exKeyOf(rec.exercise), n:s.n, firstToday:s.firstToday, mid:s.mid, boss:s.boss, newBuddy:s.newBuddy,
+      ![10,20,120,220,320].includes(s.trainerGain) || (b.lv-a.lv)*100 + b.cur-a.cur !== s.trainerGain) return null;
+  return {rec:rec, k:exKeyOf(rec.exercise), n:s.n, firstToday:s.firstToday, mid:s.mid, boss:s.boss, newBuddy:s.newBuddy, evolved:s.evolved,
     gain:s.gain, levelUp:s.levelUp, lvAfter:s.lvAfter, trainerGain:s.trainerGain, trainerBefore:a, trainerAfter:b, trainerUp:b.lv > a.lv};
 }
 function resultReview(o) {
@@ -626,14 +626,15 @@ function animateResult(panel, o, finished) {
 }
 
 function showResult(o, done) {
-  var special = o.mid || o.boss, nb = o.newBuddy && monById(o.newBuddy);
-  var bonus = o.mid ? "中ボス撃破！ 週3日目の +100 EXP 込み" :
+  var special = o.mid || o.boss, nb = o.newBuddy && monById(o.newBuddy), evo = Array.isArray(o.evolved) ? o.evolved.filter(monById) : [];
+  var bonus = o.mid ? "中ボス撃破！ 週3日目の +" + (nb ? 100 : 300) + " EXP 込み" :
     o.boss ? (nb ? "今週5日間の筋トレを達成！" : "ボス撃破！ 週5日目の +200 EXP 込み") : "";
   var scrim = layer('<div class="res' + (special ? ' big' : '') + '" role="dialog" aria-modal="true" aria-label="筋トレの記録完了">' +
     resultBanner(o) + resultStats(o) +
     (bonus ? '<div class="resultBonus">' + bonus + '</div>' : '') +
     (nb ? '<div class="join"><div class="jp">' + monArt(nb.id, { mood: "happy" }) + '</div><div>' + esc(nb.n) +
-      '<br>仲間になった！<small>' + EM[nb.el][0] + EM[nb.el][1] + '・' + RAR_NAME[nb.r] + '</small></div></div>' : '') +
+      '<br>新しいカード！<small>' + EM[nb.el][0] + EM[nb.el][1] + '・' + RAR_NAME[nb.r] + '</small></div></div>' : '') +
+    (evo.length ? '<div class="join evos"><b>' + evo.length + '枚が進化！</b><div>' + evo.map(function (id) { return monArt(id, { evo: 1 }) }).join("") + '</div></div>' : '') +
     (special ? '<button class="btn gold">やったね！</button>' : '<button class="tap">タップで閉じる</button>') +
     '</div>', "center res-l");
   var panel = scrim.firstChild, timer;
@@ -764,7 +765,7 @@ function viewGrowth() {
     var same = r.date === pd; pd = r.date;
     list += recRow(r, same);
   });
-  return EXORDER.map(growthCard).join("") +
+  return dawnTeam() + EXORDER.map(growthCard).join("") +
     '<section class="card"><h2>📷 体の写真（月1回・この端末の中だけ）</h2><div class="small">これから作ります。</div></section>' +
     '<section class="card"><h2>カレンダー（直近6週）　<span style="font-weight:700">いちばん長く続いた：' + st.best + '日</span></h2>' + calendar() + '</section>' +
     '<section class="card rlist"><h2>記録<span class="cnt">' + rs.length + '件</span></h2>' + (list || '<div class="small">まだ記録がありません</div>') +
@@ -778,7 +779,7 @@ function testSheet(k) {
   setTimeout(function () { var i = $("in-test"); if (i) i.focus() }, 300);
 }
 
-// ---------- BOX：英雄と仲間モンスター ----------
+// ---------- コレクション：レジェンド3人とモンスター20体を1つの一覧に ----------
 var REISHIA = [
   { title:"聖剣の少女", attr:"光", star:4, img:"base.webp" },
   { title:"蒼翼の戦乙女", attr:"水・光", star:6, img:"Azure.jpg", movie:"Azure.mp4" },
@@ -796,15 +797,14 @@ function reiStatus(p,i) {
   return p.active === i ? "覚醒中" : p.eligible ? "覚醒できる" : "通常";
 }
 function reiGoal(p,i) {
-  if (!i) return 3;
-  return p.saved.first && p.saved.first !== i ? 20 : 10;
+  return LEGEND_WEEKS[p.saved.first && p.saved.first !== i ? 1 : 0];
 }
 // 条件を満たしたら選択先を案内する。タップしても進化・覚醒は確定しない。
 function reishiaNext(t) {
   var p = reiProgress(t), title, detail, target = "";
   if (p.choose) {
     title = "レイシアの進化先を選ぶ";
-    detail = "もう一方も累計20日で獲得";
+    detail = "もう一方の姿も、続けると獲得できます";
   } else if (p.eligible && !p.active && (p.owned[1] || p.owned[2])) {
     if (!p.owned[1] || !p.owned[2]) target = p.owned[1] ? 1 : 2;
     title = target ? "レイシアの覚醒ができるよ" : "今日のレイシアを選ぶ";
@@ -814,23 +814,10 @@ function reishiaNext(t) {
     detail = "カードを見る";
     target = 0;
   } else return "";
-  return homeRow("info", '<img class="hart rei" src="chara/reishia/base.webp" alt="">', "英雄", title, detail, 'data-act="reiNext" data-v="' + target + '"');
+  return homeRow("info", '<img class="hart rei" src="chara/reishia/base.webp" alt="">', "カード", title, detail, 'data-act="reiNext" data-v="' + target + '"');
 }
-function reishiaGallery() {
-  var p = reiProgress(today());
-  var goal = !p.owned[0] ? 3 : !p.saved.day10 ? 10 : 20;
-  var message = p.choose ? "進化先を選ぼう。もう一方は累計20日で解放" :
-    p.saved.day20 ? "全3形態を獲得！" :
-    (goal === 3 ? "聖剣の少女まで" : goal === 10 ? "分岐進化まで" : "もう一方の進化まで") + "あと" + (goal-p.total) + "日";
-  if (p.eligible && p.saved.day20) message = p.active ? "今日は"+REISHIA[p.active].title+"が覚醒中。切り替えも自由です" : "今日はどちらを覚醒させる？";
-  return '<section class="card rei"><h2>レイシア</h2><div class="reiGoal">'+message+'</div>'+
-    '<div class="reiList">'+REISHIA.map(function (r,i) {
-      var have = p.owned[i], pick = i && p.choose;
-      var label = have ? (i ? reiStatus(p,i) : "獲得済み") : pick ? "選ぶ" : "累計"+reiGoal(p,i)+"日";
-      var art = have ? '<span><img alt="" src="chara/reishia/'+r.img+'"></span>' : reishiaBack(i);
-      return '<button class="'+(pick ? "pickable" : i && p.active === i ? "lit" : "")+'" data-act="reiOpen" data-v="'+i+'">'+art+'<b>'+r.title+'</b><small>★'+r.star+'　'+r.attr+'</small><em>'+label+'</em></button>';
-    }).join("")+'</div><p>累計 '+p.total+'日　・　直近7日間 '+p.recent+'日</p>'+
-    '<p>筋トレした日は★6を選んで覚醒。直近7日間で3日以上なら休養日も選べます。</p></section>';
+function reiFace(p) { // 一覧に出す姿：今日の覚醒 → 先に選んだ姿 → 進化前
+  return p.active || (p.owned[p.saved.first] ? p.saved.first : p.owned[1] ? 1 : 0);
 }
 function showReishia(i) {
   var p = reiProgress(today()), r = REISHIA[i], path = "chara/reishia/";
@@ -838,14 +825,15 @@ function showReishia(i) {
   var have = p.owned[i], canPlay = have && r.movie && p.active === i, pick = i && p.choose;
   var art = !have ? reishiaBack(i) : canPlay ? '<video playsinline muted loop '+(reduced()?'preload="none"':'autoplay')+' poster="'+path+r.img+'" src="'+path+r.movie+'" aria-label="'+r.title+'"></video>' :
     '<img class="'+(i ? "" : "reiBase")+'" src="'+path+r.img+'" alt="'+r.title+'">';
-  var note = !have ? (pick ? "進化前のカードも残ります。もう一方の姿も累計20日で獲得できます。" :
-    "累計"+reiGoal(p,i)+"日で"+(i && !p.saved.first ? "進化先を選べます" : "獲得できます")+"。あと"+(reiGoal(p,i)-p.total)+"日") :
+  var note = !have ? (pick ? "進化前の姿も残ります。もう一方の姿も、あと"+Math.max(1,LEGEND_WEEKS[1]-p.weeks)+"週で獲得できます。" :
+    !p.owned[0] ? "累計3日で出会えます。あと"+(3-p.total)+"日" :
+    "週3日できた週が、あと"+Math.max(1,reiGoal(p,i)-p.weeks)+"週で"+(p.saved.first ? "獲得できます" : "進化先を選べます")) :
     REI_STORY[i] + (i && !p.eligible ? " 今日の筋トレで覚醒できるようになります。" : "");
   var page = $("layer").querySelector(".reiSheet");
   if (!page) page = layer('<div class="reiSheet artSheet" role="dialog" aria-modal="true" aria-label="レイシアの分岐進化"></div>').firstChild;
   page.dataset.index = i;
   page.classList.remove("immersive");
-  page.innerHTML = '<header><div><h2>'+r.title+'・レイシア</h2><small>★'+r.star+'　'+r.attr+'　'+(have ? (i ? reiStatus(p,i) : "獲得済み") : "未獲得")+'</small></div><button class="chip sm" data-act="closeLayer">閉じる</button></header>'+
+  page.innerHTML = '<header><div><h2>'+r.title+'・レイシア</h2><small>'+RAR_NAME[3]+'　'+r.attr+'　'+(have ? (i ? reiStatus(p,i) : "獲得済み") : "未獲得")+'</small></div><button class="chip sm" data-act="closeLayer">閉じる</button></header>'+
     '<button class="reiArt '+(!have?"sealed":"")+'" data-act="reiFocus" aria-label="表示を切り替える">'+art+'</button>'+
     '<footer>'+(pick ? '<strong class="reiHint">'+(i===1 ? '蒼い翼を広げ、光の槍を構える姿' : '火の粉の中で黒焔の剣を構える姿')+'</strong>' : '')+'<p aria-live="polite">'+note+'</p>'+
     (have ? '<small>獲得 '+have.replace(/-/g,"/")+'　獲得後の筋トレ '+p.dates.filter(function(d){return d>=have}).length+'日</small>' : "")+
@@ -927,7 +915,7 @@ function watchReishiaDate() {
   window.addEventListener("pageshow", check);
   check();
 }
-// 和の神の物語。累計の筋トレ日数で降臨・進化する。英雄の人数に1人として数え、報酬・トレーナーLvとは独立。
+// 和の神の物語。累計6日で降臨、その後は週3日できた週で進化する。報酬・トレーナーLvとは独立。
 var AMATERASU = [
   { stage:"進化前", title:"最初の一糸", art:"thread", alt:"掌の小さな太陽から金の糸を引く姿",
     story:"三人が守ってきた小さな太陽。アマテラスがそっと指を添えると、光が一本の糸になった。" },
@@ -944,11 +932,12 @@ function prepareAmaArt() {
   if (!p.need || p.left > 1 || (navigator.connection && navigator.connection.saveData)) return;
   [p.stage - 1, p.stage].forEach(function (i) { if (i >= 0) new Image().src = amaSrc(i) });
 }
-// 演出を見終えた（スキップも含む）ところで既読にする。途中でアプリを閉じたら、ホームとBOXから見られる。
+// 演出を見終えた（スキップも含む）ところで既読にする。途中でアプリを閉じたら、ホームとコレクションから見られる。
 function playAma(list, opt, done) {
   showAmaFx(list, { box: opt.box, seen: amaMarkSeen }, done);
 }
 function openAmaBox(i) {
+  ui.boxFilter = "all";
   go("box");
   $("amaterasu").scrollIntoView({ block: "center", behavior: "instant" });
   showAmaterasu(i);
@@ -956,24 +945,7 @@ function openAmaBox(i) {
 function amaNext() {
   var list = amaUnseen();
   if (!list.length) return "";
-  return homeRow("info", "", "英雄", list[0] ? "アマテラスが" + AMA_GOAL[list[0]] + "できるよ" : "アマテラスが降臨するよ", "タップで演出を見る", 'data-act="amaNew"');
-}
-function amaterasuGallery() {
-  var p = amaProgress(today()), fresh = p.stage > p.seen;
-  return '<section class="card amaGallery" id="amaterasu"><div class="dawnHeading"><h2>アマテラス</h2><small>英雄 · 和の神</small></div>' +
-    '<p>小さな太陽の光を糸に、朝を織る太陽神。</p>' +
-    '<div class="amaStages">' + AMATERASU.map(function (a,i) {
-      var open = i < p.seen, ready = !open && i < p.stage;
-      return '<button class="' + (open ? "" : ready ? "sealed ready" : "sealed") + '" data-act="' + (ready ? "amaNew" : "amaOpen") + '" data-v="'+i+'" aria-label="' +
-        (open ? a.stage+'・'+a.title+'を見る' : ready ? AMA_GOAL[i]+'の演出を見る' : a.stage+'は未解放。累計'+AMA_DAYS[i]+'日で'+AMA_GOAL[i]) + '">' +
-        '<span><img loading="lazy" alt="" src="'+amaSrc(i,true)+'"></span><b>'+a.stage+'</b>' +
-        '<small>' + (open ? a.title : ready ? AMA_GOAL[i]+"できる" : "累計"+AMA_DAYS[i]+"日") + '</small></button>';
-    }).join("") + '</div>' +
-    (fresh ? '<button class="btn gold block" data-act="amaNew">' + AMA_GOAL[p.seen] + 'の演出を見る</button>' : "") +
-    (p.need ? '<div class="amaGoal"><span>' + AMA_GOAL[p.stage] + 'まで あと' + p.left + '日</span><small>累計 ' + p.total + ' / ' + p.need + '日</small></div>' +
-      '<div class="gauge"><i style="width:' + Math.min(100, 100*p.total/p.need) + '%"></i></div>' :
-      fresh ? "" : '<div class="amaGoal"><span>すべての姿がそろいました</span></div>') +
-    '<a class="dawnLink" href="mock/amaterasu.html?v=3&amp;sound=' + (state.settings.sound ? "1" : "0") + '">3つの演出を体験する<span>保存なし ›</span></a></section>';
+  return homeRow("info", "", "カード", list[0] ? "アマテラスが" + AMA_GOAL[list[0]] + "できるよ" : "アマテラスが降臨するよ", "タップで演出を見る", 'data-act="amaNew"');
 }
 function showAmaterasu(i) {
   var a = AMATERASU[i];
@@ -987,7 +959,7 @@ function showAmaterasu(i) {
       '<footer><p aria-live="polite"></p><button class="chip sm amaPlay"></button><div class="reiList" role="group" aria-label="アマテラスの姿">' +
       AMATERASU.map(function (form,j) {
         return '<button class="chip sm" data-act="amaOpen" data-v="'+j+'">'+form.stage+'</button>';
-      }).join("") + '</div></footer>';
+      }).join("") + '</div><a class="dawnLink" href="mock/amaterasu.html?v=4&amp;sound=' + (state.settings.sound ? "1" : "0") + '">3つの演出を体験する<span>保存なし ›</span></a></footer>';
   }
   var img = page.querySelector("img"), play = page.querySelector(".amaPlay");
   page.classList.toggle("amaSealed", !open);
@@ -995,8 +967,10 @@ function showAmaterasu(i) {
   img.parentNode.setAttribute("aria-label", img.alt+"。絵だけの表示を切り替える");
   img.src = amaSrc(i, !open);
   page.querySelector("small").textContent = open ? a.title + "　獲得 " + p.saved["day" + AMA_DAYS[i]].replace(/-/g, "/") : "未解放";
-  page.querySelector("p").textContent = open ? a.story : ready ? "累計" + AMA_DAYS[i] + "日を達成しました。" :
-    "累計" + AMA_DAYS[i] + "日の筋トレで" + AMA_GOAL[i] + "します。あと" + Math.max(1, AMA_DAYS[i] - p.total) + "日";
+  page.querySelector("p").textContent = open ? a.story : ready ? AMA_HOW[i] + "、達成しました。" :
+    !i ? "累計6日の筋トレで降臨します。あと" + p.left + "日" :
+    !p.stage ? "降臨のあと、週3日できた週を重ねると" + AMA_GOAL[i] + "します。" :
+    "週3日できた週が、あと" + Math.max(1, LEGEND_WEEKS[i - 1] - p.total) + "週で" + AMA_GOAL[i] + "します。";
   play.hidden = !open && !ready;
   play.textContent = open ? "演出をもう一度" : AMA_GOAL[i] + "の演出を見る";
   play.setAttribute("data-act", open ? "amaReplay" : "amaNew");
@@ -1014,42 +988,70 @@ function showAmaterasu(i) {
     }
   };
 }
-function heroCard(cd) {
-  var have = cardOwned(cd);
-  return '<section class="card heroCard">' +
-    (have ? '<button class="mt sr" data-act="srCard" aria-label="' + esc(cd.name) + 'の絵を見る"><img src="' + cd.img + '" alt="" loading="lazy"></button>'
-      : '<div class="mt lock sr" aria-hidden="true"><span>？</span></div>') +
-    '<div><h2>' + esc(cd.name) + '</h2><small>★' + cd.star + '</small><p>' + (have ? '出会いました' : cd.t + 'で出会える') + '</p></div></section>';
+function cardFace(r, img, off) { // カード1枚の見た目。img が無ければ裏面
+  return '<span class="kc k' + r + (img ? '' : ' back') + (off ? ' off' : '') + '">' + (img || '') + '<i>' + RAR_NAME[r] + '</i></span>';
+}
+function evoLeft(n) { return "進化まで あと" + n + "週" }
+// 一覧の1枚：{ id, r, own, act, v, name, note, face, hot }。レジェンドは1人1枚で、別の姿は開いた先で見せる。
+function legendCards() {
+  var rp = reiProgress(today()), ap = amaProgress(today()), fresh = ap.stage > ap.seen, f = reiFace(rp);
+  function img(src) { return '<img src="' + src + '" alt="" loading="lazy">' }
+  return [
+    { id:"reishia", own:!!rp.owned[0], act:"reiOpen", v:rp.choose ? 1 : f, name:"レイシア", how:"累計3日", hot:rp.choose,
+      note:rp.choose ? "進化先を選べます" : rp.active ? "覚醒中" : rp.saved.day20 ? (rp.eligible ? "覚醒できます" : "進化ずみ") :
+        evoLeft(Math.max(1, LEGEND_WEEKS[rp.saved.day10 ? 1 : 0] - rp.weeks)), face:img("chara/reishia/" + REISHIA[f].img) },
+    { id:"amaterasu", own:!!ap.stage, act:fresh ? "amaNew" : "amaOpen", v:Math.max(0, ap.seen - 1), name:ap.seen ? "アマテラス" : "？？？", how:"累計6日", hot:fresh,
+      note:fresh ? AMA_GOAL[ap.seen] + "できます" : ap.need ? evoLeft(ap.left) : "進化ずみ", face:ap.seen ? img(amaSrc(ap.seen - 1, true)) : "" }
+  ].concat(CARDS.map(function (cd) {
+    return { id:cd.id, own:cardOwned(cd), act:"srCard", v:cd.id, name:cd.name, how:cd.t, note:"", face:img(cd.img) };
+  })).map(function (c) { c.r = 3; return c });
+}
+function monsterCards() {
+  return MONSTERS.map(function (m) {
+    var o = state.mon.owned[m.id];
+    return { id:m.id, r:m.r, own:!!o, act:"monDetail", v:m.id, name:o ? monName(m.id, o.evo) : "", how:m.r === 2 ? "週5日目" : "週3日目",
+      note:o ? monNote(m, o) : "", face:monArt(m.id, { evo:o && o.evo }) };
+  });
+}
+function monNote(m, o) { return o.evo ? "進化ずみ" : evoLeft(Math.max(1, EVO_WEEKS[m.r] - monWeeks(o))) }
+function allCards() { return legendCards().concat(monsterCards()).sort(function (a, b) { return b.r - a.r }) }
+function cardTile(c) {
+  if (!c.own) return '<button class="shut" id="' + c.id + '" data-act="cardLocked" data-v="' + c.id + '" aria-label="まだ出会っていない' + RAR_NAME[c.r] + 'カード。' + c.how + 'で出会える">' +
+    cardFace(c.r, c.r === 3 ? "" : c.face, true) + '<b>？？？</b><small>' + c.how + 'で出会える</small></button>';
+  return '<button id="' + c.id + '" data-act="' + c.act + '" data-v="' + c.v + '">' + cardFace(c.r, c.face) + '<b>' + esc(c.name) + '</b><small' + (c.hot ? ' class="hot"' : '') + '>' + c.note + '</small></button>';
 }
 function viewBox() {
-  var cnt = ownedCount(), f = ui.boxFilter;
-  var heroes = (reiProgress(today()).owned[0] ? 1 : 0) + CARDS.filter(cardOwned).length + (amaProgress(today()).stage ? 1 : 0);
-  var h = dawnTeam() +
-    '<h2 class="collectionTitle">英雄　' + heroes + ' / ' + (2 + CARDS.length) + '人</h2>' +
-    '<p class="collectionNote">通算の積み重ねで出会う人物です。</p>' +
-    reishiaGallery() + CARDS.map(heroCard).join("") + amaterasuGallery() +
-    '<h2 class="collectionTitle">仲間モンスター　' + cnt + ' / ' + MONSTERS.length + '体</h2>' +
-    '<p class="collectionNote">毎週のがんばりで出会うモンスターです。</p>';
-  h += '<section class="card"><div class="bfil"><button class="chip sm" data-act="filter" data-v="all" aria-pressed="' + (f === "all") + '">すべて</button>' +
-    ATTRS.map(function (a) { return '<button class="chip sm" data-act="filter" data-v="' + a + '" aria-pressed="' + (f === a) + '" aria-label="' + EM[a][1] + '">' + EM[a][0] + '</button>' }).join("") + '</div><div class="bgrid characterCards">';
-  var missing = [], shown = 0;
-  MONSTERS.forEach(function (mm) {
-    if (f !== "all" && mm.el !== f) return;
-    var oo = state.mon.owned[mm.id];
-    if (oo) {
-      shown++;
-      h += '<button class="mt r' + mm.r + '" data-act="monDetail" data-v="' + mm.id + '"><span class="lv">' + RAR_NAME[mm.r] + '</span><div class="pic">' + monArt(mm.id, { evo: oo.evo }) + '</div><span>' + esc(monName(mm.id, oo.evo)) + '</span><span class="el">' + EM[mm.el][0] + '</span></button>';
-    } else missing.push('<button class="mt lock r' + mm.r + '" data-act="locked" aria-label="未発見の仲間モンスター ' + RAR_NAME[mm.r] + '"><div class="pic">' + monArt(mm.id) + '</div><span>未発見</span><span class="el">' + EM[mm.el][0] + '</span></button>');
-  });
-  h += '</div>';
-  if (!shown && cnt) h += '<p class="small">この属性の仲間はまだいません。</p>';
-  if (missing.length) h += '<details class="undiscovered"><summary>未発見の仲間モンスター　' + missing.length + '体</summary><div class="bgrid characterCards">' + missing.join("") + '</div></details>';
-  h += '<div class="howto">' + (cnt === MONSTERS.length ? "全員と出会いました！ 週5日目はトレーナーに追加で200 EXP。" : "週5日目のボスを倒すと、まだ出会っていない1体が仲間になります。") + '</div></section>';
-  return h;
+  var all = allCards(), f = ui.boxFilter, list = all.filter(function (c) { return f === "all" || c.r === Number(f) });
+  var have = list.filter(function (c) { return c.own }), none = list.filter(function (c) { return !c.own });
+  function done(rs) { return all.every(function (c) { return c.own || rs.indexOf(c.r) < 0 }) }
+  var over = [[[0, 1], "3"], [[2], "5"]].filter(function (x) { return done(x[0]) }).map(function (x) { return "週" + x[1] + "日目" });
+  return '<div class="colHead"><h2>コレクション</h2><b>' + all.filter(function (c) { return c.own }).length + ' / ' + all.length + '枚</b></div>' +
+    '<div class="colRules"><div><b>頑張ると手に入る</b>週3日目に1枚。週5日目は超レア</div><div><b>続けると進化する</b>週3日できた週を重ねる</div></div>' +
+    '<div class="bfil" role="group" aria-label="レア度で絞り込む">' + [["all", "すべて"], ["3", RAR_NAME[3]], ["2", RAR_NAME[2]], ["1", RAR_NAME[1]], ["0", RAR_NAME[0]]].map(function (x) {
+      return '<button class="chip sm" data-act="filter" data-v="' + x[0] + '" aria-pressed="' + (f === x[0]) + '">' + x[1] + '</button>';
+    }).join("") + '</div>' +
+    (have.length ? '<div class="colCards">' + have.map(cardTile).join("") + '</div>' : '<p class="colNote">' + (f === "all" ? "最初のカードは、筋トレ3日目にやってきます。" : "このレア度のカードは、まだありません。") + '</p>') +
+    (none.length ? '<h3 class="colSub">まだ出会っていないカード　' + none.length + '枚</h3><div class="colCards">' + none.map(cardTile).join("") + '</div>' : '') +
+    (over.length ? '<p class="colNote">' + over.join("と") + 'のカードは全部そろいました。かわりにトレーナーへ200 EXP。</p>' : '');
 }
-function monDetail(id) {
+function cardSheet(html) { // 開いている間の姿の切り替えは、中身だけ差し替える
+  var sheet = $("layer").querySelector(".cardSheet");
+  if (!sheet) sheet = layer('<div class="sheet cardSheet" role="dialog" aria-modal="true" aria-label="カード"></div>').firstChild;
+  sheet.innerHTML = html + '<button class="btn sec2 block" data-act="closeLayer">閉じる</button>';
+}
+function cardLocked(id) {
+  var c = allCards().filter(function (x) { return x.id === id })[0];
+  if (!c) return;
+  cardSheet(cardFace(c.r, c.r === 3 ? "" : c.face, true) + '<h2>？？？</h2><p>' + (c.r === 3 ? c.how + "で必ず出会えます。" :
+    c.r === 2 ? "1週間に5日できると、超レアが1枚届きます。" : "1週間に3日できると、まだ持っていない1枚が届きます。") + '</p>');
+}
+function monDetail(id, i) {
   var m = monById(id), o = state.mon.owned[id]; if (!m || !o) return;
-  layer('<div class="sheet cardPortrait" role="dialog" aria-modal="true"><small>'+RAR_NAME[m.r]+'・'+EM[m.el][1]+'</small><h2>'+esc(monName(id,o.evo))+'</h2><div>'+monArt(id,{evo:o.evo})+'</div><p>'+esc(m.t)+'</p><button class="btn sec2 block" data-act="closeLayer">閉じる</button></div>');
+  i = i === undefined ? (o.evo ? 1 : 0) : Number(i) && o.evo ? 1 : 0;
+  cardSheet(cardFace(m.r, monArt(id, { evo:i })) + '<h2>' + esc(monName(id, i)) + '</h2><small>' + RAR_NAME[m.r] + '・' + EM[m.el][1] + '</small><p>' + esc(m.t) + '</p>' +
+    '<div class="cardForms"><button data-act="monDetail" data-v="' + id + '" data-i="0" aria-pressed="' + !i + '">' + cardFace(m.r, monArt(id)) + '最初の姿</button>' +
+    '<button data-act="monDetail" data-v="' + id + '" data-i="1" aria-pressed="' + !!i + '"' + (o.evo ? '' : ' disabled') + '>' +
+    cardFace(m.r, monArt(id, { evo:1 }), !o.evo) + (o.evo ? '進化の姿' : monNote(m, o)) + '</button></div>');
 }
 // 体験版は本番データに触れず、リンクから効果音の初期値だけ受け取る。
 function dawnTrialUrl(k) {
@@ -1109,7 +1111,7 @@ function viewSet() {
     [["auto", "自動"], ["dark", "ダーク"], ["light", "ライト"]].map(function (x) { return '<button data-act="theme" data-v="' + x[0] + '" aria-pressed="' + (t === x[0]) + '">' + x[1] + '</button>' }).join("") + '</div>' +
     '<div class="sr2" style="margin-top:8px">効果音<button class="btn sec2" style="min-height:40px;font-size:14px" data-act="sound">' + (state.settings.sound ? "オン" : "オフ") + '</button></div></section>' +
     '<div class="secn">データ（この端末の中だけ。サーバーには送らない）</div><section class="card">' +
-    '<div class="sr2">バックアップ<span>記録・仲間モンスター・英雄・トレーナー・種目と動画・力だめし</span></div><div class="row"><button class="btn sec2" style="flex:1" data-act="export">書き出す</button><button class="btn sec2" style="flex:1" data-act="import">読み込む</button></div><input type="file" id="file" accept="application/json,.json" hidden></section>' +
+    '<div class="sr2">バックアップ<span>記録・コレクション・トレーナー・種目と動画・力だめし</span></div><div class="row"><button class="btn sec2" style="flex:1" data-act="export">書き出す</button><button class="btn sec2" style="flex:1" data-act="import">読み込む</button></div><input type="file" id="file" accept="application/json,.json" hidden></section>' +
     '<a class="linkb oldv" href="v1/">前の版の画面を開く（記録は同じものを使います）</a>';
   return h;
 }
@@ -1173,10 +1175,7 @@ var ACT = {
   filter: function (el) { ui.boxFilter = el.dataset.v; renderView() },
   reiNext: function (el) {
     go("box");
-    var gallery = $("view").querySelector(".rei");
-    gallery.scrollIntoView({block:"start"});
-    if (el.dataset.v !== "") showReishia(Number(el.dataset.v));
-    else gallery.querySelector('[data-v="1"]').focus({preventScroll:true});
+    showReishia(el.dataset.v !== "" ? Number(el.dataset.v) : reiFace(reiProgress(today())) || 1);
   },
   reiChoose: function (el) {
     var i = Number(el.dataset.v);
@@ -1206,10 +1205,10 @@ var ACT = {
     playAma([i], {}, function () { showAmaterasu(i) });
   },
   reiOpen: function (el) { showReishia(Number(el.dataset.v)) },
-  monDetail: function (el) { monDetail(el.dataset.v) },
+  monDetail: function (el) { monDetail(el.dataset.v, el.dataset.i) },
+  cardLocked: function (el) { cardLocked(el.dataset.v) },
   trainerDetail: function (el) { trainerDetail(el.dataset.v) },
   srCard: function () { showSRCard(CARDS[0], false) },
-  locked: function () { snack("週5日目のボスを倒すと仲間になります") },
   mail: function () { openMail(true) },
   mailOpen: function (el) { mailRead(el.dataset.v) },
   mailBack: function () { openMail(false) },
@@ -1262,7 +1261,8 @@ function boot() {
   // YouTube から戻ったとき（読み込み直さずに戻る場合）にも2ステップ目を出す
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { tload(); if (ui.tab === "home" && !$("layer").firstChild) render() } });
   var arrived = mailSync(today());
-  if (location.hash === "#dawn" || location.hash === "#amaterasu") ui.tab = "box";
+  if (location.hash === "#dawn") ui.tab = "growth";
+  if (location.hash === "#amaterasu") ui.tab = "box";
   render();
   if (location.hash === "#amaterasu") {
     $("amaterasu").scrollIntoView({block:"center",behavior:"instant"});

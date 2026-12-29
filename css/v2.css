@@ -451,13 +451,11 @@ body{font-weight:500}
 .reiList button:first-child img{width:132%;left:-3%;top:-6%}
 .reiList button:last-child img{left:-55%}
 .reiList small{display:block;color:var(--acc-t);font-size:var(--fs-sm);margin:var(--sp-1) 0}
-.rei p{margin:var(--sp-2) 0 0;color:var(--sub);font-size:var(--fs-sm)}
 .artSheet h2{margin:0;font-size:var(--fs-lg)}
 .reiBase{width:auto;max-width:100%;clip-path:polygon(0 0,78% 0,80% 8%,89% 18%,89% 24%,100% 28%,100% 47%,89% 51%,89% 79%,96% 91%,95% 100%,0 100%)}
 .artSheet .chip{padding:var(--sp-1);min-height:44px;white-space:normal}
 .artSheet .block{margin-top:var(--sp-3)}
 .rei .reiList button{background:none;border:0;color:var(--fg)}
-.reiGoal{font-size:var(--fs-md);margin-bottom:var(--sp-3);font-weight:700}
 .reiList em{display:block;font-size:var(--fs-xs);font-weight:700;font-style:normal;color:var(--sub)}
 .reiList .lit span{border-color:var(--acc);box-shadow:0 0 10px color-mix(in srgb,var(--acc) 45%,transparent)}
 .reiList .lit em{color:var(--acc-t)}
@@ -497,14 +495,13 @@ body{font-weight:500}
 .reiReveal i{position:absolute;width:5px;height:5px;background:white;border-radius:50%;box-shadow:0 0 7px 3px var(--spark)}
 .reiReveal i:first-of-type{width:55%;height:auto;aspect-ratio:1;background:none;border:2px dashed var(--spark);outline:1px solid white;outline-offset:6px}
 
-/* BOX：トレーナー・英雄・仲間モンスター */
+/* モンスターの一覧（mock/box.html も使う） */
 .characterCards{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
 .characterCards .mt{height:auto;aspect-ratio:auto;padding:var(--sp-4) var(--sp-1) var(--sp-2);gap:var(--sp-1);overflow-wrap:anywhere}
 .characterCards .mt .pic{width:90%;display:grid;place-items:center}
 .characterCards .mt .el{top:var(--sp-1);left:var(--sp-1);bottom:auto}
 .characterCards .mt.lock{opacity:1;color:var(--sub)}
 .characterCards .mt.lock .pic{filter:brightness(0) opacity(.38)}
-.undiscovered summary{cursor:pointer;color:var(--sub);font-size:var(--fs-md);padding:var(--sp-3) 0}
 .characterCards .mt span{max-width:100%;text-wrap:balance}
 /* 夜明けを運ぶ三人。絵は左から腕立て、腹筋、お尻の正方形が並んだシート。 */
 .dawnArt{display:block;position:relative;overflow:hidden;aspect-ratio:1;background:#020714}
@@ -580,42 +577,11 @@ button.say1{width:100%;text-align:left;padding:0;border:0;background:none}
   .dawnStory{margin-top:var(--sp-2)}
   .dawnStory p{margin-bottom:0}
 }
-.collectionTitle{font-size:var(--fs-lg);margin:var(--sp-5) 0 var(--sp-3)}
-.collectionTitle:has(+.collectionNote){margin-bottom:var(--sp-1)}
-.collectionNote{font-size:var(--fs-md);color:var(--sub);margin:0 0 var(--sp-3)}
-.heroCard{display:flex;align-items:center;gap:var(--sp-4)}
-.heroCard .mt{flex:none;width:30%}
-.heroCard .mt span{margin:auto;font-size:var(--fs-xl)}
-.heroCard .mt.lock{opacity:1;background:var(--card2);border-color:var(--line);color:var(--sub)}
-.rei h2,.heroCard h2{margin:0;color:var(--fg);font-size:var(--fs-lg)}
-.heroCard small{font-size:var(--fs-sm);color:var(--acc-t)}
-.heroCard p{font-size:var(--fs-md);color:var(--sub);margin:var(--sp-1) 0 0}
-.cardPortrait{text-align:center}
-.cardPortrait>div{width:min(76%,32dvh);aspect-ratio:1;margin:var(--sp-4) auto}
-.cardPortrait p{margin:var(--sp-4) 0}
-.cardPortrait small{color:var(--acc-t)}
 
-/* BOX・和の神。絵の上下を切らず、床の日輪まで見せる。 */
-.amaGallery h2{margin:0;color:var(--fg);font-size:var(--fs-lg)}
-.amaGallery small{font-size:var(--fs-sm);color:var(--sub)}
-.amaGallery p{font-size:var(--fs-md);color:var(--sub);margin:var(--sp-1) 0 var(--sp-3)}
-.amaStages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
-.amaStages button{padding:0 0 var(--sp-2);border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;background:var(--card2);color:var(--pri);font-size:var(--fs-md)}
-.amaStages img{display:block;width:100%;aspect-ratio:4/5;object-fit:contain;margin-bottom:var(--sp-2)}
-.amaStages button:hover,.amaStages button:focus-visible{border-color:var(--pri)}
+/* 和の神の鑑賞画面。絵の上下を切らず、床の日輪まで見せる。 */
 .amaSheet footer p{min-height:3em;text-align:left}
 .amaSheet .reiArt img{width:100%}
-.amaStages button{line-height:1.4}
-.amaStages small{display:block}
-.amaStages span{display:block;overflow:hidden;margin-bottom:var(--sp-2)}
-.amaStages span img{margin:0}
 /* まだ届いていない姿は、夜の中の影だけ見せる */
-.amaStages .sealed img{filter:brightness(.3) saturate(.5) blur(3px)}
-.amaStages .ready{border-color:var(--acc)}
-.amaStages .ready img{filter:brightness(.55) blur(2px)}
-.amaStages .ready small{color:var(--acc-t);font-weight:700}
-.amaGallery .btn{margin-top:var(--sp-3)}
-.amaGoal{display:flex;justify-content:space-between;align-items:baseline;font-size:var(--fs-md);font-weight:700;margin:var(--sp-3) 0 var(--sp-1)}
 .amaSealed .reiArt img{filter:brightness(.3) saturate(.5) blur(9px)}
 .artSheet .amaPlay{margin-top:var(--sp-2);padding-inline:var(--sp-4)}
 .artSheet .amaPlay[hidden]{display:none}
@@ -646,3 +612,44 @@ button.say1{width:100%;text-align:left;padding:0;border:0;background:none}
   .amaFinale h2{animation-delay:.12s}.amaFinale p{animation-delay:.3s}.amaFinale .row{animation-delay:.5s}
   @keyframes amaTell{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 }
+
+/* コレクション：23枚を同じ大きさのカードで並べる。--k はレア度の色 */
+.colHead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:var(--sp-2)}
+.colHead h2{font-size:var(--fs-xl);margin:0;color:var(--fg)}
+.colHead b{font-size:var(--fs-base);color:var(--acc-t)}
+.colRules{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);margin-bottom:var(--sp-3)}
+.colRules div{background:var(--card2);border-radius:var(--r-sm);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-sm);color:var(--sub)}
+.colRules b{display:block;color:var(--fg);font-size:var(--fs-md)}
+.colHead~.bfil .chip{font-size:var(--fs-sm);white-space:nowrap;min-height:44px}
+.colNote{font-size:var(--fs-md);color:var(--sub);margin:var(--sp-3) 0}
+.colSub{font-size:var(--fs-md);color:var(--sub);margin:var(--sp-5) 0 var(--sp-2);font-weight:700}
+.colCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3) var(--sp-2)}
+.colCards button{align-self:start;border:0;background:none;padding:0;min-width:0;text-align:center;color:var(--fg)}
+.colCards button:active .kc{transform:scale(.97)}
+.colCards b{display:block;font-size:var(--fs-sm);margin-top:var(--sp-1);line-height:1.3;text-wrap:balance}
+.colCards small{display:block;font-size:var(--fs-xs);color:var(--sub);line-height:1.4}
+.colCards .hot{color:var(--acc-t);font-weight:800}
+.colCards .shut b{color:var(--sub)}
+.kc{--k:#8a97ab;display:block;position:relative;aspect-ratio:4/5;border-radius:var(--r-md);overflow:hidden;border:2px solid var(--k);background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--k) 30%,var(--card2)),var(--card2) 75%)}
+.k1{--k:#4aa8ff}.k2{--k:#c084fc}.k3{--k:#ffcb47}
+.kc img,.kc img.mimg{position:absolute;inset:14% 6% 4%;width:88%;height:82%;object-fit:contain}
+.k3 img{inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.kc i{position:absolute;z-index:2;left:var(--sp-1);top:var(--sp-1);font-style:normal;font-weight:800;font-size:var(--fs-xs);line-height:1;padding:3px 6px;border-radius:var(--r-xs);background:var(--k);color:#10131c}
+.kc.off{border-style:dashed}
+.kc.off img{filter:brightness(0) opacity(.35)}
+.kc.back{background:radial-gradient(circle,#33457f,#090e25 72%)}
+.kc.back::before,.kc.back::after{content:"";position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;border:2px solid #ffcb47aa;transform:translate(-50%,-50%) rotate(45deg)}
+.kc.back::after{transform:translate(-50%,-50%);border-color:#ffcb4755}
+.cardSheet{text-align:center}
+.cardSheet>.kc{width:min(230px,34dvh);margin:0 auto var(--sp-3)}
+.cardSheet h2{font-size:var(--fs-xl);margin:0;color:var(--fg)}
+.cardSheet>small{color:var(--acc-t);font-size:var(--fs-sm)}
+.cardSheet p{margin:var(--sp-2) 0 var(--sp-4)}
+.cardForms{display:grid;grid-template-columns:repeat(2,96px);justify-content:center;gap:var(--sp-3);margin-bottom:var(--sp-4)}
+.cardForms button{border:0;background:none;padding:0;color:var(--fg);font-size:var(--fs-xs);font-weight:700}
+.cardForms .kc{margin-bottom:var(--sp-1)}
+.cardForms i{display:none}
+.cardForms [aria-pressed=true] .kc{box-shadow:0 0 0 2px var(--pri)}
+.res .evos{display:block;text-align:center}
+.res .evos>div{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-1)}
+.res .evos img{width:48px;height:48px;object-fit:contain}

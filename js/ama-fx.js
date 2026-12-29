@@ -470,7 +470,7 @@ function loudAudio(on) {
 }
 
 // ---------- 画面 ----------
-// list の姿を順に見せる。opt.seen(i) は見終えた・スキップした時点。done(true) は「BOXで会う」。
+// list の姿を順に見せる。opt.seen(i) は見終えた・スキップした時点。done(true) は「コレクションで会う」。
 function showAmaFx(list, opt, done) {
   loudAudio(true);
   wakeAudio(); // 絵の読み込みを待つ前、タップの中で音を起こす
@@ -498,8 +498,8 @@ function showAmaFx(list, opt, done) {
   function showFinale() {
     if (shown) return;
     shown = true;
-    finale.innerHTML = '<small>累計' + AMA_DAYS[i] + '日　' + AMA_GOAL[i] + '</small><h2>' + fx.head + '</h2><p>' + a.story + '</p>' +
-      '<div class="row"><button class="btn gold">' + (rest.length ? AMA_GOAL[rest[0]] + 'へ' : opt.box ? "BOXで会う" : "閉じる") + '</button></div>';
+    finale.innerHTML = '<small>' + AMA_HOW[i] + '　' + AMA_GOAL[i] + '</small><h2>' + fx.head + '</h2><p>' + a.story + '</p>' +
+      '<div class="row"><button class="btn gold">' + (rest.length ? AMA_GOAL[rest[0]] + 'へ' : opt.box ? "コレクションで会う" : "閉じる") + '</button></div>';
     finale.querySelector("button").onclick = function (e) {
       e.stopPropagation();
       if (rest.length) { leave(); showAmaFx(rest, opt, done) } else close(!!opt.box);

@@ -76,13 +76,13 @@ const saved = [...data], snapshot = JSON.stringify(app.state);
 // ホームは枠の絵（chara/home/）。進化後の絵は出さない。
 assert.match(app.viewHome(), /chara\/home\/push\.webp/);
 assert.doesNotMatch(app.viewHome(), /chara\/dawn\/(middle|final)\.webp/);
-for (const html of [app.viewGrowth(),app.viewBox(),app.mailAvatar(),app.resultBanner(boss)]) {
+for (const html of [app.viewGrowth(),app.mailAvatar(),app.resultBanner(boss)]) {
   assert.match(html, /chara\/dawn\/start\.webp/);
   assert.doesNotMatch(html, /chara\/dawn\/(middle|final)\.webp/);
 }
-assert.match(app.viewBox(), /href="mock\/dawn\.html\?v=\d+&amp;sound=0"/);
+assert.match(app.viewGrowth(), /href="mock\/dawn\.html\?v=\d+&amp;sound=0"/);
 app.state.settings.sound = true;
-assert.match(app.viewBox(), /href="mock\/dawn\.html\?v=\d+&amp;sound=1"/);
+assert.match(app.viewGrowth(), /href="mock\/dawn\.html\?v=\d+&amp;sound=1"/);
 assert.match(app.dawnTrialUrl("abs"), /&amp;sound=1&amp;trainer=abs$/);
 app.state.settings.sound = false;
 for (const k of app.EXORDER) {
