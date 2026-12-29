@@ -17,6 +17,7 @@ function wakeAudio() {
   if (!state.settings.sound) return;
   try {
     _ac = _ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (_ac.state === "interrupted" || _ac.state === "closed") _ac = new (window.AudioContext || window.webkitAudioContext)(); // 通話や動画で止められたままのとき
     if (_ac.state !== "running") { var p = _ac.resume(); if (p && p.catch) p.catch(function () {}) }
   } catch (e) {}
 }
@@ -972,7 +973,7 @@ function amaterasuGallery() {
     (p.need ? '<div class="amaGoal"><span>' + AMA_GOAL[p.stage] + 'まで あと' + p.left + '日</span><small>累計 ' + p.total + ' / ' + p.need + '日</small></div>' +
       '<div class="gauge"><i style="width:' + Math.min(100, 100*p.total/p.need) + '%"></i></div>' :
       fresh ? "" : '<div class="amaGoal"><span>すべての姿がそろいました</span></div>') +
-    '<a class="dawnLink" href="mock/amaterasu.html?v=2&amp;sound=' + (state.settings.sound ? "1" : "0") + '">3つの演出を体験する<span>保存なし ›</span></a></section>';
+    '<a class="dawnLink" href="mock/amaterasu.html?v=3&amp;sound=' + (state.settings.sound ? "1" : "0") + '">3つの演出を体験する<span>保存なし ›</span></a></section>';
 }
 function showAmaterasu(i) {
   var a = AMATERASU[i];

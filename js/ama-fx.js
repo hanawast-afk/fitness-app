@@ -459,9 +459,20 @@ function playAmaSound(stage) {
   } catch (e) { return null }
 }
 
+// iPhoneの消音モードでは Web Audio が鳴らない。演出の間だけ動画と同じ扱いにして鳴らし、終わったら戻す。
+// 音楽アプリの再生を止めることがあるので、ふだんの短い効果音には使わない。
+var _loudT = null;
+function loudAudio(on) {
+  if (!navigator.audioSession || (on && !state.settings.sound)) return;
+  clearTimeout(_loudT);
+  if (on) { try { navigator.audioSession.type = "playback" } catch (e) {} }
+  else _loudT = setTimeout(function () { try { navigator.audioSession.type = "auto" } catch (e) {} }, 700); // 余韻を切らない
+}
+
 // ---------- 画面 ----------
 // list の姿を順に見せる。opt.seen(i) は見終えた・スキップした時点。done(true) は「BOXで会う」。
 function showAmaFx(list, opt, done) {
+  loudAudio(true);
   wakeAudio(); // 絵の読み込みを待つ前、タップの中で音を起こす
   var i = list[0], a = AMATERASU[i], fx = AMA_FX[i], rest = list.slice(1);
   var scrim = layer('<section class="amaFx" data-stage="' + i + '" role="dialog" aria-modal="true" aria-label="アマテラスの' + AMA_GOAL[i] + '">' +
@@ -504,6 +515,7 @@ function showAmaFx(list, opt, done) {
   function close(toBox) {
     if (scrim.classList.contains("closing")) return;
     leave();
+    loudAudio(false);
     scrim.classList.add("closing");
     setTimeout(function () { scrim.remove(); done(toBox) }, reduced() ? 0 : 180);
   }
