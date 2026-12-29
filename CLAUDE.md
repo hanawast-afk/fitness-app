@@ -29,6 +29,8 @@
 
 - 2026-12-29 トレーナーの進化は「章」で進む。本番はホムラの1章だけ。進み具合と保存は `js/core.js` の `chapterProgress` / `evolveChapter`（任意項目 `mon.chapter`：`since`/`ready`/`evolved`/`read`。筋トレした日を数え、6日で嵐の夜）。物語・一言・進化の画面は `js/chapter.js` と `css/chapter.css` で、見本 `mock/chapter.html` と共用。描画と音は `mock/dawn-fx.js`・`mock/dawn-sound.js`（本番も読む）。いまの姿は `trainerStage(k)` で決め、絵を出すときは段階を直接書かない。テストは `tests/chapter-core.cjs`・`chapter.cjs`・`chapter-app.cjs`。経緯と未決は notes/2026-12-29-進化を章にする.md。
 
+- 2026-12-29 週のボス戦の見本は `mock/boss.html`（保存なし、本番は未反映）。連れて行った3枚だけが進化する方針。今の本番は全カードに週数が入るまま。詳細は notes/2026-12-29-週のボス戦とカードの使い道.md。
+
 ## 変更するときの注意
 - **デザインのルール（2026-12-20）**：文字サイズ・角丸・余白は `css/app.css` 先頭のトークン（`--fs-*` `--r-*` `--sp-*`）だけを使い、その場で数値を決めない。色は「種目の3色（`--c-fire` など）＝その種目」「`--pri`（白／ライトは紺）＝操作」「`--acc`（金）＝ごほうび」。目立たせるのは今日の番だけ。アイコンに絵文字を増やさない。
 - **記録が消えるのが最悪の事故。** localStorage のキーとデータ形式（`records` 配列）を壊さない。`mon` / `settings` / `rewards` / `cards` は後から足した任意項目で、無い古いデータは `normState()` が補う。形式を変えるなら `core.js` の移行に足す。形式を変えるなら、読み込み時に古い形式を移行する処理を入れる。
