@@ -963,7 +963,7 @@ function showAmaterasu(i) {
       '<footer><p aria-live="polite"></p><button class="chip sm amaPlay"></button><div class="reiList" role="group" aria-label="アマテラスの姿">' +
       AMATERASU.map(function (form,j) {
         return '<button class="chip sm" data-act="amaOpen" data-v="'+j+'">'+form.stage+'</button>';
-      }).join("") + '</div><a class="dawnLink" href="mock/amaterasu.html?v=4&amp;sound=' + (state.settings.sound ? "1" : "0") + '">3つの演出を体験する<span>保存なし ›</span></a></footer>';
+      }).join("") + '</div><a class="dawnLink" href="mock/amaterasu.html?v=5&amp;sound=' + (state.settings.sound ? "1" : "0") + '">3つの演出を体験する<span>保存なし ›</span></a></footer>';
   }
   var img = page.querySelector("img"), play = page.querySelector(".amaPlay");
   page.classList.toggle("amaSealed", !open);
@@ -1114,7 +1114,8 @@ function viewSet() {
   h += '<p class="colNote">動画は今日の番で選べます。最初に出るのは、前回と違う動画です。</p>' +
     placePanel("work", "work", "工房", "画面と音", "", '<div class="sr2">テーマ</div><div class="seg" role="group" aria-label="テーマ">' +
     [["auto", "自動"], ["dark", "ダーク"], ["light", "ライト"]].map(function (x) { return '<button data-act="theme" data-v="' + x[0] + '" aria-pressed="' + (t === x[0]) + '">' + x[1] + '</button>' }).join("") + '</div>' +
-    '<div class="sr2" style="margin-top:8px">効果音<button class="btn sec2" style="min-height:40px;font-size:14px" data-act="sound">' + (state.settings.sound ? "オン" : "オフ") + '</button></div>') +
+    '<div class="sr2" style="margin-top:8px">効果音<button class="btn sec2" style="min-height:40px;font-size:14px" data-act="sound">' + (state.settings.sound ? "オン" : "オフ") + '</button></div>' +
+    '<div class="sr2">音だけ確認<button class="btn sec2" style="min-height:40px;font-size:14px" data-act="soundCheck">鳴らす</button></div><p class="small" id="audioState" role="status"></p>') +
     placePanel("vault", "vault", "宝物庫", "バックアップ", "記録はこの端末の中だけ",
     '<div class="sr2">入るもの<span>記録・コレクション・トレーナー・種目と動画・力だめし</span></div><div class="row"><button class="btn sec2" style="flex:1" data-act="export">書き出す</button><button class="btn sec2" style="flex:1" data-act="import">読み込む</button></div><input type="file" id="file" accept="application/json,.json" hidden>') +
     '<a class="linkb oldv" href="v1/">前の版の画面を開く（記録は同じものを使います）</a>';
@@ -1220,6 +1221,7 @@ var ACT = {
   mailGet: function (el) { var x = mailReceive(el.dataset.v); if (!x) return; render(); showGet([x]) },
   mailAll: function () { var a = mailReceiveAll(); if (!a.length) { snack("受け取れるものはありません"); return } render(); showGet(a) },
   getToBox: function () { closeLayer(); go("box") },
+  soundCheck: function () { checkAudio($("audioState")) },
   sound: function () { state.settings.sound = !state.settings.sound; save(); renderView(); sfx("ok") },
   theme: function (el) { state.settings.theme = el.dataset.v; save(); applyTheme(); renderView() },
   "export": function () { dl(); snack("バックアップを書き出しました") },

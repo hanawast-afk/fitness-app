@@ -10,13 +10,15 @@
 <style>
 main{padding:calc(var(--sp-6) + env(safe-area-inset-top)) var(--sp-4) var(--sp-6);overflow:auto;margin:auto 0}
 h1{font-size:var(--fs-2xl);margin:var(--sp-2) 0}
-main>#audioState{margin:var(--sp-3) 0 0}
+main>#audioState{margin:var(--sp-3) 0;color:var(--fg)}
+main>#audioState:empty{margin:0}
 main>p{font-size:var(--fs-md);color:var(--sub);margin:0 0 var(--sp-4)}
 main>small{color:var(--acc-t);font-weight:800;letter-spacing:.12em}
 .trial{display:flex;align-items:center;gap:var(--sp-3);width:100%;padding:var(--sp-2);margin:var(--sp-2) 0;text-align:left;font-weight:800;background:var(--card);border-radius:var(--r-md);border:1px solid var(--line)}
 .trial img{width:72px;aspect-ratio:4/5;object-fit:cover;border-radius:var(--r-sm)}
 .trial small{display:block;color:var(--sub);font-size:var(--fs-md);font-weight:500;margin-top:var(--sp-1)}
 main .btn{margin-top:var(--sp-2)}
+main .row .btn{margin-top:0}
 main a{display:block;text-align:center;padding:var(--sp-4);color:var(--sub);font-size:var(--fs-md)}
 </style>
 <div id="app">
@@ -24,11 +26,10 @@ main a{display:block;text-align:center;padding:var(--sp-4);color:var(--sub);font
     <small>BURN UP!</small>
     <h1>アマテラスの降臨と進化</h1>
     <p>日数を待たずに演出を見られます。記録や獲得の状況は変わりません。</p>
+    <div class="row"><button class="btn sec2 grow" id="sound"></button><button class="btn sec2 grow" id="check">音だけ確認</button></div>
+    <p id="audioState" role="status"></p>
     <div id="trials"></div>
     <button class="btn gold block" id="all">3つを続けて見る</button>
-    <button class="btn sec2 block" id="sound"></button>
-    <button class="btn sec2 block" id="check">音だけ確認</button>
-    <p id="audioState" role="status"></p>
     <a href="./#amaterasu">コレクションへ戻る</a>
   </main>
   <div id="layer"></div>
@@ -37,8 +38,8 @@ main a{display:block;text-align:center;padding:var(--sp-4);color:var(--sub);font
 </div>
 <script src="js/monsters.js?v=6"></script>
 <script src="js/core.js?v=13"></script>
-<script src="js/ama-fx.js?v=4"></script>
-<script src="js/ui.js?v=30"></script>
+<script src="js/ama-fx.js?v=5"></script>
+<script src="js/ui.js?v=32"></script>
 <script>
 // 本番と同じ演出だけを使う。boot・initState・記録処理は呼ばず、保存領域を読み書きしない。
 state = {settings:{sound:new URLSearchParams(location.search).get("sound") !== "0"},records:[],mon:{}};
@@ -58,22 +59,7 @@ function showSound() {
 }
 $("sound").onclick = function () { state.settings.sound = !state.settings.sound; showSound(); sfx("ok") };
 showSound();
-// 鳴らないときの切り分け用。タップの中で音を始め、ブラウザが鳴らしているつもりかを表示する。
-var stopCheck = null;
-$("check").onclick = function () {
-  if (stopCheck) stopCheck();
-  state.settings.sound = true; showSound();
-  loudAudio(true); wakeAudio();
-  stopCheck = playAmaSound(1);
-  var from = _ac ? _ac.currentTime : 0, session = navigator.audioSession;
-  $("audioState").textContent = "確認中…";
-  setTimeout(function () {
-    var ok = _ac && _ac.state === "running" && _ac.currentTime > from;
-    $("audioState").textContent = (ok ? "音を出しています。聞こえないときは、本体の音量とイヤホンなどの接続先を確認してください。" : "ブラウザが音を止めています。") +
-      "［" + (_ac ? _ac.state : "音声非対応") + " / " + (session ? session.type : "消音の解除に未対応") + "］";
-  }, 1200);
-  setTimeout(function () { if (!$("layer").firstChild) loudAudio(false) }, 6500);
-};
+$("check").onclick = function () { state.settings.sound = true; showSound(); checkAudio($("audioState")) };
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("layer").firstChild) closeLayer() });
 </script>
 </html>

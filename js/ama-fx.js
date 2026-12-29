@@ -469,6 +469,23 @@ function loudAudio(on) {
   else _loudT = setTimeout(function () { try { navigator.audioSession.type = "auto" } catch (e) {} }, 700); // 余韻を切らない
 }
 
+// 「音だけ確認」。タップの中で音を始め、ブラウザが鳴らしているつもりかを el に書く。
+var _stopCheck = null;
+function checkAudio(el) {
+  if (!state.settings.sound) { el.textContent = "効果音がオフです。オンにしてから、もう一度押してください。"; return }
+  if (_stopCheck) _stopCheck();
+  loudAudio(true); wakeAudio();
+  _stopCheck = playAmaSound(1);
+  var from = _ac ? _ac.currentTime : 0;
+  el.textContent = "確認中…";
+  setTimeout(function () {
+    var ok = _ac && _ac.state === "running" && _ac.currentTime > from, session = navigator.audioSession;
+    el.textContent = (ok ? "音を出しています。聞こえないときは、本体の音量とイヤホンなどの接続先を確認してください。" : "ブラウザが音を止めています。") +
+      "［" + (_ac ? _ac.state : "音声非対応") + " / " + (session ? session.type : "消音の解除に未対応") + "］";
+  }, 1200);
+  setTimeout(function () { if (!$("layer").firstChild) loudAudio(false) }, 6500);
+}
+
 // ---------- 画面 ----------
 // list の姿を順に見せる。opt.seen(i) は見終えた・スキップした時点。done(true) は「コレクションで会う」。
 function showAmaFx(list, opt, done) {
