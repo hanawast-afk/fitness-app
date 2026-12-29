@@ -1032,6 +1032,20 @@ function amaNext() {
   return homeRow("info", homeArt("loom"), "カード", list[0] ? "アマテラスが" + AMA_GOAL[list[0]] + "できるよ" : "アマテラスが降臨するよ", "タップで演出を見る", 'data-act="amaNew"');
 }
 function amaSoundLabel() { return "効果音 " + (state.settings.sound ? "オン" : "オフ") } // 初期値はオフ。無音の理由がこの画面で分かるようにする
+// 動くカード（js/ama-live.js）。解放済みの「朝焼けの天衣」だけ。動きを減らす設定・通信量の節約中は、押すまで動かさない。
+var AMA_LIVE = 1, _amaLive = null;
+function amaLive(page, i, open) {
+  if (!window.mountAmaLive) return;
+  if (_amaLive) _amaLive.stop();
+  _amaLive = null;
+  var btn = page.querySelector(".amaMove");
+  btn.hidden = !open || i !== AMA_LIVE;
+  if (btn.hidden) return;
+  _amaLive = mountAmaLive(page.querySelector(".reiArt img"), {
+    still: reduced() || !!(navigator.connection && navigator.connection.saveData),
+    on: function (s) { btn.hidden = s === "fail"; btn.textContent = s === "play" ? "一時停止" : s === "load" ? "準備中…" : "動かす" }
+  });
+}
 function showAmaterasu(i) {
   var a = AMATERASU[i];
   if (!a) return;
@@ -1041,10 +1055,10 @@ function showAmaterasu(i) {
     page = layer('<section class="artSheet amaSheet" role="dialog" aria-modal="true" aria-label="和の神・アマテラス"></section>').firstChild;
     page.innerHTML = '<header><div><h2>アマテラス</h2><small aria-live="polite"></small></div><button class="chip sm" data-act="closeLayer">閉じる</button></header>' +
       '<button class="reiArt" data-act="reiFocus"><img alt=""></button>' +
-      '<footer><p aria-live="polite"></p><div class="amaTools"><button class="chip sm amaPlay"></button><button class="chip sm" data-act="amaSound">' + amaSoundLabel() + '</button></div><div class="reiList" role="group" aria-label="アマテラスの姿">' +
+      '<footer><p aria-live="polite"></p><div class="amaTools"><button class="chip sm amaPlay"></button><button class="chip sm amaMove" data-act="amaMove" hidden></button><button class="chip sm" data-act="amaSound">' + amaSoundLabel() + '</button></div><div class="reiList" role="group" aria-label="アマテラスの姿">' +
       AMATERASU.map(function (form,j) {
         return '<button class="chip sm" data-act="amaOpen" data-v="'+j+'">'+form.stage+'</button>';
-      }).join("") + '</div><a class="dawnLink" href="mock/amaterasu.html?v=6">3つの演出を体験する<span>保存なし ›</span></a></footer>';
+      }).join("") + '</div><a class="dawnLink" href="mock/amaterasu.html?v=7">演出と動くカードを体験する<span>保存なし ›</span></a></footer>';
   }
   var img = page.querySelector("img"), play = page.querySelector(".amaPlay");
   page.classList.toggle("amaSealed", !open);
@@ -1060,6 +1074,7 @@ function showAmaterasu(i) {
   play.textContent = open ? "演出をもう一度" : AMA_GOAL[i] + "の演出を見る";
   play.setAttribute("data-act", open ? "amaReplay" : "amaNew");
   play.setAttribute("data-v", i);
+  amaLive(page, i, open);
   page.querySelectorAll("[data-act=amaOpen]").forEach(function (btn,j) {
     btn.setAttribute("aria-pressed", i === j);
     if (i === j && !page.classList.contains("immersive")) btn.focus({preventScroll:true});
@@ -1297,6 +1312,7 @@ var ACT = {
     if (list.length) playAma(list, {}, function () { openAmaBox(list[list.length - 1]) });
   },
   amaSound: function (el) { state.settings.sound = !state.settings.sound; save(); el.textContent = amaSoundLabel(); sfx("ok") },
+  amaMove: function () { if (_amaLive) _amaLive.toggle() },
   amaReplay: function (el) {
     var i = Number(el.dataset.v);
     playAma([i], {}, function () { showAmaterasu(i) });

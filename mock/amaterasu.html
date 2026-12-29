@@ -6,7 +6,7 @@
 <base href="../">
 <title>アマテラスの降臨と進化を体験 | BURN UP!</title>
 <link rel="stylesheet" href="css/app.css?v=7">
-<link rel="stylesheet" href="css/v2.css?v=25">
+<link rel="stylesheet" href="css/v2.css?v=26">
 <style>
 main{padding:calc(var(--sp-6) + env(safe-area-inset-top)) var(--sp-4) var(--sp-6);overflow:auto;margin:auto 0}
 h1{font-size:var(--fs-2xl);margin:var(--sp-2) 0}
@@ -17,6 +17,8 @@ main>small{color:var(--acc-t);font-weight:800;letter-spacing:.12em}
 .trial{display:flex;align-items:center;gap:var(--sp-3);width:100%;padding:var(--sp-2);margin:var(--sp-2) 0;text-align:left;font-weight:800;background:var(--card);border-radius:var(--r-md);border:1px solid var(--line)}
 .trial img{width:72px;aspect-ratio:4/5;object-fit:cover;border-radius:var(--r-sm)}
 .trial small{display:block;color:var(--sub);font-size:var(--fs-md);font-weight:500;margin-top:var(--sp-1)}
+main h2{font-size:var(--fs-xl);margin:var(--sp-6) 0 var(--sp-1)}
+main>.liveArt{aspect-ratio:1122/1402;height:auto;flex:none;border-radius:var(--r-md)}
 main .btn{margin-top:var(--sp-2)}
 main .row .btn{margin-top:0}
 main a{display:block;text-align:center;padding:var(--sp-4);color:var(--sub);font-size:var(--fs-md)}
@@ -30,6 +32,10 @@ main a{display:block;text-align:center;padding:var(--sp-4);color:var(--sub);font
     <p id="audioState" role="status"></p>
     <div id="trials"></div>
     <button class="btn gold block" id="all">3つを続けて見る</button>
+    <h2>動くカード</h2>
+    <p>「朝焼けの天衣」を解放すると、コレクションの鑑賞画面で動きます。</p>
+    <div class="reiArt liveArt"><img alt="朝焼けの天衣" loading="lazy"></div>
+    <button class="btn sec2 block" id="live">動かす</button>
     <a href="./#amaterasu">コレクションへ戻る</a>
   </main>
   <div id="layer"></div>
@@ -37,9 +43,10 @@ main a{display:block;text-align:center;padding:var(--sp-4);color:var(--sub);font
   <div class="pc" id="pc" aria-hidden="true"></div>
 </div>
 <script src="js/monsters.js?v=6"></script>
-<script src="js/core.js?v=14"></script>
+<script src="js/core.js?v=16"></script>
 <script src="js/ama-fx.js?v=5"></script>
-<script src="js/ui.js?v=34"></script>
+<script src="js/ama-live.js?v=1"></script>
+<script src="js/ui.js?v=37"></script>
 <script>
 // 本番と同じ演出だけを使う。boot・initState・記録処理は呼ばず、保存領域を読み書きしない。
 state = {settings:{sound:new URLSearchParams(location.search).get("sound") !== "0"},records:[],mon:{}};
@@ -60,6 +67,13 @@ function showSound() {
 $("sound").onclick = function () { state.settings.sound = !state.settings.sound; showSound(); sfx("ok") };
 showSound();
 $("check").onclick = function () { state.settings.sound = true; showSound(); checkAudio($("audioState")) };
+var liveImg = document.querySelector(".liveArt img");
+liveImg.src = amaSrc(AMA_LIVE);
+var live = mountAmaLive(liveImg, { still:true, on:function (s) {
+  $("live").textContent = s === "play" ? "一時停止" : s === "load" ? "準備中…" : s === "fail" ? "この端末では動かせませんでした" : "動かす";
+  $("live").disabled = s === "fail";
+} });
+$("live").onclick = function () { live.toggle() };
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("layer").firstChild) closeLayer() });
 </script>
 </html>

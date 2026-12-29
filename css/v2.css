@@ -583,9 +583,12 @@ button.say1{width:100%;text-align:left;padding:0;border:0;background:none}
 .amaSheet .reiArt img{width:100%}
 /* まだ届いていない姿は、夜の中の影だけ見せる */
 .amaSealed .reiArt img{filter:brightness(.3) saturate(.5) blur(9px)}
-.amaTools{display:flex;justify-content:center;gap:var(--sp-2);margin-top:var(--sp-2)}
+.amaTools{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-2);margin-top:var(--sp-2)}
 .artSheet .amaTools .chip{padding-inline:var(--sp-4)}
-.artSheet .amaPlay[hidden]{display:none}
+.artSheet .amaPlay[hidden],.artSheet .amaMove[hidden]{display:none}
+/* 動くカード：静止画とぴったり同じ場所に重ねる */
+.reiArt .amaLive{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .4s;pointer-events:none}
+.reiArt .amaLive.ready{opacity:1}
 /* アマテラスの降臨・進化（絵と光は js/ama-fx.js の canvas） */
 .scrim.ama-l{background:#050716;-webkit-backdrop-filter:none;backdrop-filter:none}
 .amaFx{position:absolute;inset:0;overflow:hidden;color:#fff8e1;background:linear-gradient(#050716,#0a0e2a 50%,#060818)}
