@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<base href="../">
+<title>思い出カードの見本｜BURN UP!</title>
+<link rel="stylesheet" href="css/app.css?v=7">
+<style>
+main{flex:1;overflow:auto;padding:calc(var(--sp-4) + env(safe-area-inset-top)) var(--sp-4) var(--sp-6)}
+h1{font-size:var(--fs-xl);margin:0}
+h2{font-size:var(--fs-lg);margin:var(--sp-6) 0 var(--sp-2)}
+.note{font-size:var(--fs-sm);color:var(--sub);margin:var(--sp-1) 0 var(--sp-3)}
+.view{display:flex;gap:var(--sp-2);margin:0 0 var(--sp-4)}
+.view .chip{flex:1}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3)}
+.duo>div{min-width:0}
+.mc{display:block;position:relative;width:100%;aspect-ratio:3/4;padding:0;border:2px solid #ffcb47;border-radius:var(--r-md);overflow:hidden;background:#090e25;color:#fff;text-align:left;box-shadow:0 0 0 1px #6b4a00,0 6px 20px #ffcb4733}
+.mc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mc .rar{position:absolute;left:var(--sp-2);top:var(--sp-2);padding:3px 6px;border-radius:var(--r-xs);background:#ffcb47;color:#10131c;font-size:var(--fs-xs);font-weight:800;line-height:1}
+.mc .cap{position:absolute;inset:auto 0 0;padding:var(--sp-6) var(--sp-2) var(--sp-2);background:linear-gradient(transparent,#050912e6 55%);line-height:1.3}
+.mc .cap b{display:block;font-size:var(--fs-lg)}
+.mc .cap small{font-size:var(--fs-xs);color:#ffe08a}
+.name{margin-top:var(--sp-2);line-height:1.4}
+.name b{display:block;font-size:var(--fs-lg)}
+.name small{font-size:var(--fs-sm);color:var(--acc-t)}
+.mc.shut{border-style:dashed;box-shadow:none}
+.mc.shut img{filter:brightness(.13) saturate(0) blur(3px);transform:scale(1.04)}
+.mc.shut .cap small{color:#c5cee4}
+.need{margin-top:var(--sp-2);font-size:var(--fs-sm)}
+.need div:not(.gauge){display:flex;justify-content:space-between}
+.need .gauge{margin:0 0 var(--sp-2)}
+.need .gauge i{background:var(--k)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3) var(--sp-2);text-align:center}
+.grid b{display:block;font-size:var(--fs-sm);margin-top:var(--sp-1)}
+.grid small{display:block;font-size:var(--fs-xs);color:var(--sub)}
+.grid .mc{aspect-ratio:4/5}
+.grid .mc img{object-position:50% 0}
+.grid .mc.wood img{transform:scale(1.4);transform-origin:50% 0} /* 札が顔にかからないよう寄せる */
+.grid .mc .cap{display:none}
+.grid .mc .rar{left:4px;top:4px}
+#ctl{flex:none;display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:var(--sp-2);padding:var(--sp-2) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--line)}
+#ctl[hidden]{display:none}
+#ctl .btn{font-size:var(--fs-md);padding:0 var(--sp-1);white-space:nowrap}
+#ev{background:var(--sheet);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-lg);width:min(400px,94%);max-height:94dvh;padding:var(--sp-4);text-align:center;overflow:auto}
+#ev::backdrop{background:var(--scrim)}
+#ev .mc{width:min(100%,calc(58dvh * .75));margin:0 auto}
+#ev .mc .cap{display:none}
+#ev h2{font-size:var(--fs-xl);margin:var(--sp-3) 0 0}
+#ev p{text-align:left;margin:var(--sp-2) 0 var(--sp-4)}
+#ev .tag{color:var(--acc-t);font-weight:800;font-size:var(--fs-md);margin:0 0 var(--sp-2)}
+@media(prefers-reduced-motion:no-preference){
+  .meet .mc img{animation:meet 1.6s ease-out both}
+  .meet .mc::after{content:"";position:absolute;inset:-20%;background:linear-gradient(110deg,transparent 40%,#fff9 50%,transparent 60%);transform:translateX(-100%);animation:sheen .9s 1.2s ease-out both}
+  @keyframes meet{0%,25%{filter:brightness(.1) saturate(0) blur(4px);transform:scale(1.15)}60%{filter:brightness(1.7)}100%{filter:none;transform:none}}
+  @keyframes sheen{to{transform:translateX(100%)}}
+}
+</style>
+<div id="app">
+  <main id="page"></main>
+  <div id="ctl">
+    <button class="btn" id="rec"></button>
+    <button class="btn sec2" id="skip">6日進める</button>
+    <button class="btn sec2" id="reset">最初から</button>
+  </div>
+</div>
+<dialog id="ev" aria-labelledby="evT"></dialog>
+<script src="mock/memory.js?v=1"></script>
+</html>
