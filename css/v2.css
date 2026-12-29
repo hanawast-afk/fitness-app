@@ -583,7 +583,8 @@ button.say1{width:100%;text-align:left;padding:0;border:0;background:none}
 .amaSheet .reiArt img{width:100%}
 /* まだ届いていない姿は、夜の中の影だけ見せる */
 .amaSealed .reiArt img{filter:brightness(.3) saturate(.5) blur(9px)}
-.artSheet .amaPlay{margin-top:var(--sp-2);padding-inline:var(--sp-4)}
+.amaTools{display:flex;justify-content:center;gap:var(--sp-2);margin-top:var(--sp-2)}
+.artSheet .amaTools .chip{padding-inline:var(--sp-4)}
 .artSheet .amaPlay[hidden]{display:none}
 /* アマテラスの降臨・進化（絵と光は js/ama-fx.js の canvas） */
 .scrim.ama-l{background:#050716;-webkit-backdrop-filter:none;backdrop-filter:none}

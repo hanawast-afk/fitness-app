@@ -951,6 +951,7 @@ function amaNext() {
   if (!list.length) return "";
   return homeRow("info", homeArt("loom"), "カード", list[0] ? "アマテラスが" + AMA_GOAL[list[0]] + "できるよ" : "アマテラスが降臨するよ", "タップで演出を見る", 'data-act="amaNew"');
 }
+function amaSoundLabel() { return "効果音 " + (state.settings.sound ? "オン" : "オフ") } // 初期値はオフ。無音の理由がこの画面で分かるようにする
 function showAmaterasu(i) {
   var a = AMATERASU[i];
   if (!a) return;
@@ -960,10 +961,10 @@ function showAmaterasu(i) {
     page = layer('<section class="artSheet amaSheet" role="dialog" aria-modal="true" aria-label="和の神・アマテラス"></section>').firstChild;
     page.innerHTML = '<header><div><h2>アマテラス</h2><small aria-live="polite"></small></div><button class="chip sm" data-act="closeLayer">閉じる</button></header>' +
       '<button class="reiArt" data-act="reiFocus"><img alt=""></button>' +
-      '<footer><p aria-live="polite"></p><button class="chip sm amaPlay"></button><div class="reiList" role="group" aria-label="アマテラスの姿">' +
+      '<footer><p aria-live="polite"></p><div class="amaTools"><button class="chip sm amaPlay"></button><button class="chip sm" data-act="amaSound">' + amaSoundLabel() + '</button></div><div class="reiList" role="group" aria-label="アマテラスの姿">' +
       AMATERASU.map(function (form,j) {
         return '<button class="chip sm" data-act="amaOpen" data-v="'+j+'">'+form.stage+'</button>';
-      }).join("") + '</div><a class="dawnLink" href="mock/amaterasu.html?v=5&amp;sound=' + (state.settings.sound ? "1" : "0") + '">3つの演出を体験する<span>保存なし ›</span></a></footer>';
+      }).join("") + '</div><a class="dawnLink" href="mock/amaterasu.html?v=6">3つの演出を体験する<span>保存なし ›</span></a></footer>';
   }
   var img = page.querySelector("img"), play = page.querySelector(".amaPlay");
   page.classList.toggle("amaSealed", !open);
@@ -1206,6 +1207,7 @@ var ACT = {
     var list = amaUnseen();
     if (list.length) playAma(list, {}, function () { openAmaBox(list[list.length - 1]) });
   },
+  amaSound: function (el) { state.settings.sound = !state.settings.sound; save(); el.textContent = amaSoundLabel(); sfx("ok") },
   amaReplay: function (el) {
     var i = Number(el.dataset.v);
     playAma([i], {}, function () { showAmaterasu(i) });
