@@ -73,7 +73,10 @@ console.log("Workout EXP snapshots passed");
 // 本番で表示するのは「旅立ち」。体験用の絵・物語を組み立てても保存状態は変えない。
 vm.runInContext(fs.readFileSync(__dirname + "/../js/ui.js", "utf8"), app);
 const saved = [...data], snapshot = JSON.stringify(app.state);
-for (const html of [app.viewHome(),app.viewGrowth(),app.viewBox(),app.mailAvatar(),app.resultBanner(boss)]) {
+// ホームは枠の絵（chara/home/）。進化後の絵は出さない。
+assert.match(app.viewHome(), /chara\/home\/push\.webp/);
+assert.doesNotMatch(app.viewHome(), /chara\/dawn\/(middle|final)\.webp/);
+for (const html of [app.viewGrowth(),app.viewBox(),app.mailAvatar(),app.resultBanner(boss)]) {
   assert.match(html, /chara\/dawn\/start\.webp/);
   assert.doesNotMatch(html, /chara\/dawn\/(middle|final)\.webp/);
 }

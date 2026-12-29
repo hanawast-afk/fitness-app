@@ -328,13 +328,6 @@ function dawnSrc(i) { return "chara/dawn/" + DAWN_SHEETS[i] + ".webp" }
 function trainerArt(k, i, face) {
   return '<span class="dawnArt ' + k + ' form' + i + (face ? ' dawnFace' : '') + '" aria-hidden="true"><img src="' + dawnSrc(i) + '" alt=""></span>';
 }
-function trainerGreeting(said) {
-  var k = trKey(), t = trOf(k);
-  return '<button class="say1 ec ' + EXK[k].el + '" data-act="trainerDetail" data-v="' + k + '">' +
-    '<span class="fig">' + trainerArt(k, 0, true) + '</span><span class="bubble' + (said !== ui._say ? ' anim' : '') + '">' +
-    '<span class="dawnName">' + t.n + ' <span>' + t.titles[0] + '</span><i class="chev"></i></span>' +
-    esc(said) + '</span></button>';
-}
 function renderHeader() {
   var c = levelInfo(computeXP(state.records)), pct = Math.round(c.cur / c.need * 100), p = ui._hdr, pct0 = (p && p.lv === c.lv && p.pct !== pct) ? p.pct : pct;
   $("mh").innerHTML = '<div class="rk"><b>Rank <span class="num">' + c.lv + '</span></b><div class="gauge" role="progressbar" aria-label="次のRankまで" aria-valuemin="0" aria-valuemax="' + c.need + '" aria-valuenow="' + c.cur + '"><i id="xpbar" style="width:' + pct0 + '%"></i></div><small>あと ' + (c.need - c.cur) + ' XP で Rank ' + (c.lv + 1) + '</small></div>';
@@ -364,7 +357,7 @@ function renderView() {
 
 // ホームと成長タブはフレームごとに直接描画。画面を離れたら終了する。
 function animateCrests(view) {
-  var icons = view.querySelectorAll(".today .ex .em > span, .gqc > span");
+  var icons = view.querySelectorAll(".gqc > span");
   var reduce = matchMedia("(prefers-reduced-motion: reduce)");
   function frame(ms) {
     if (!icons.length || !icons[0].isConnected) return;
@@ -391,42 +384,59 @@ var TRLINES = {
   glute: { step: function (e) { return "今日は" + e + "の日！ 根っこから育てよっ" }, gap: function (e) { return "おかえり！ また並んで進もう。今日は" + e + "ね" }, back: "おかえり！ どうだった〜？", done1: "今日もちゃんと芽が出たね！ また明日！", doneN: function (n) { return n + "セットも！ ぐんぐん伸びてる！" } }
 };
 function sayText(k, st) {
-  var tk = trKey(), L = TRLINES[tk] || TRLINES.push;
+  var tk = st === "done" ? trKey() : k, L = TRLINES[tk] || TRLINES.push;
   if (st === "done") { var n = roundsOn(today(), tk); return n >= 2 ? L.doneN(n) : L.done1 }
   if (st === "back") return L.back;
   var lb = lastBefore(state.records, today()), name = EXK[k].em + EXK[k].n;
   return lb && lb.gap >= 3 ? L.gap(name) : L.step(name);
 }
-function todayCard(k, st) {
+// ホームの枠：札（何の場所か）＋絵の帯＋情報の板。絵は chara/home/、見た目は css/home.css
+var TRIAL = { fire: "炎の試練", water: "雫の試練", wood: "双葉の試練" };
+function homeArt(n) { return '<img class="hart" src="chara/home/' + n + '.webp" alt="">' }
+function todayFrame(k, plate, said, body, cls) {
+  var e = EXK[k], T = trOf(k);
+  return '<section class="today hq ec ' + e.el + (cls || "") + '"><span class="hqtab">今日の番<i></i>' + TRIAL[e.el] + '</span>' +
+    '<button class="hqb" data-act="trainerDetail" data-v="' + k + '">' + homeArt(k) +
+    '<span class="hqh"><span class="gqc" aria-hidden="true"><span>' + e.em + '</span></span><b class="hqn">' + e.n + '</b></span>' +
+    '<span class="hqsay' + (said !== ui._say ? " anim" : "") + '"><small>' + T.n + '</small>' + esc(said) + '</span>' +
+    '<span class="gqlv">' + plate + '</span></button><div class="hqd">' + body + '</div></section>';
+}
+// 1行の枠。kind で素材（闘技場・手紙・日誌・知らせ）が変わる
+function homeRow(kind, art, tab, title, detail, attr) {
+  return '<button class="hr2 ' + kind + '" ' + attr + '>' + art + '<span class="hqtab">' + tab + '</span>' +
+    '<span class="hrt"><b>' + title + '</b><small>' + detail + '</small></span><i class="chev"></i></button>';
+}
+function todayCard(k, st, said) {
   var t = today(), e = EXK[k], mn = state.menus[k];
   if (st === "done") {
     var rs = recsOn(t), mk = exKeyOf(rs[0].exercise) || k, me = EXK[mk], mine = rs.filter(function (r) { return exKeyOf(r.exercise) === mk }), mv = state.menus[mk].videos[vIndex(mk)];
-    return '<section class="today done ec ' + me.el + '"><div class="lab">今日の番<span class="lv">' + me.em + " " + me.n + '</span></div>' +
+    return todayFrame(mk, "クリア", said,
       '<div class="big">今日はクリア！' + (mine.length > 1 ? ' <span class="setn">' + mine.length + 'セット</span>' : '') + '</div>' +
       '<div class="got">' + mine.map(function (r, i) { return (mine.length > 1 ? (i + 1) + "セット目 " : "") + faceOf(r.feeling) }).join("　→　") + '</div>' +
       resultReview(todayResult()) +
       '<div class="again"><div class="small" style="margin-bottom:var(--sp-2)">今日はここまででもOK</div>' +
       '<a class="btn sec2" data-act="again" data-v="' + mk + '" href="' + ytUrl(mv.id) + '" target="_blank" rel="noopener">▶ もう1セット（' + (mine.length + 1) + 'セット目）</a>' +
-      '<button class="linkb" data-act="againnv" data-v="' + mk + '">動画なしで記録</button></div></section>';
+      '<button class="linkb" data-act="againnv" data-v="' + mk + '">動画なしで記録</button></div>', " done");
   }
   if (st === "back") {
     var r2 = TS.opened.round || 1;
-    return '<section class="today ec ' + e.el + '"><div class="lab">今日の番<span class="lv' + (r2 > 1 ? " r2" : "") + '">' + e.em + " " + e.n + (r2 > 1 ? "・" + r2 + "セット目" : "") + '</span></div>' +
+    return todayFrame(k, r2 > 1 ? r2 + "セット目" : "Lv." + mn.lv, said,
       '<h3>' + (r2 > 1 ? r2 + "セット目 " : "") + 'おつかれ！ きつさは？</h3>' +
       '<div class="faces">' + FACES.map(function (f) { return '<button class="f' + f[2] + '" data-act="feel" data-v="' + f[2] + '" aria-label="' + f[1] + '"><i>' + f[0] + '</i><span>' + f[1] + '</span></button>' }).join("") + '</div>' +
-      '<button class="linkb back" data-act="undo">まだやってない（戻る）</button></section>';
+      '<button class="linkb back" data-act="undo">まだやってない（戻る）</button>');
   }
   var vs = mn.videos, vi = vIndex(k), v = vs[vi];
   var vline = vs.length > 1
     ? '<span class="vids" role="group" aria-label="動画を選ぶ">' + vs.map(function (x, i) { return '<button data-act="vsel" data-i="' + i + '" aria-pressed="' + (i === vi) + '">' + esc(x.s || x.t) + (x.min ? '<small>' + x.min + '分</small>' : '') + '</button>' }).join("") + '</span>'
     : '<small>' + esc(v.t) + (v.min ? '（' + v.min + '分）' : '') + '</small>';
-  return '<section class="today ec ' + e.el + '"><div class="lab">今日の番<span class="lv">Lv.' + mn.lv + '</span></div>' +
-    '<div class="ex"><span class="em"><span>' + e.em + '</span></span><span><b>' + e.n + '</b>' + vline + '</span></div>' +
+  return todayFrame(k, "Lv." + mn.lv, said, '<div class="hqv">' + vline + '</div>' +
     '<div class="step">' + esc(mn.step) + '</div>' +
     '<a class="btn play" data-act="open" href="' + ytUrl(v.id) + '" target="_blank" rel="noopener"><span class="tri">▶</span>動画を開く</a>' +
     '<div class="sub"><button class="tbtn" data-act="novideo">動画なしで記録</button>' +
-    '<span class="others"><span class="ol">ほかの種目</span>' + EXORDER.filter(function (x) { return x !== k }).map(function (x) { return '<button class="ec ' + EXK[x].el + '" data-act="pick" data-v="' + x + '" aria-label="' + EXK[x].n + 'に変える"><i></i>' + EXK[x].n + '</button>' }).join("") + '</span></div></section>';
+    '<span class="others"><span class="ol">ほかの種目</span>' + EXORDER.filter(function (x) { return x !== k }).map(function (x) { return '<button class="ec ' + EXK[x].el + '" data-act="pick" data-v="' + x + '" aria-label="' + EXK[x].n + 'に変える"><i></i>' + EXK[x].n + '</button>' }).join("") + '</span></div>');
 }
+var MIDICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4c0 5 2 7 5 8v3l4 5 4-5v-3c3-1 5-3 5-8-2 3-4 4-6 4H9C7 8 5 7 3 4zm6 7 2 1.6-2 .9zm6 0v2.500l-2-.9z" fill-rule="evenodd"/></svg>';
+var BOSSICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7l4.500 4L12 4l4.500 7L21 7l-2 10H5zM5 18.500h14V21H5z"/></svg>';
 function viewHome() {
   var t = today(), k = curEx(), tr = recsOn(t);
   var st = TS.opened && TS.opened.date === t ? "back" : (tr.length ? "done" : "step1");
@@ -436,22 +446,19 @@ function viewHome() {
   for (var i = 0; i < 5; i++) {
     var on = i < n, mk = "", ek = on ? EXK[wk[i]] : null, cap = i === 2 ? "中ボス" : i === 4 ? "ボス" : (i + 1) + "日目";
     fl += '<div class="flw' + (i === 2 || i === 4 ? " boss" : "") + '"><div class="fl' + (on ? " on " + (ek ? ek.el : "") : "") + (!on && i === n && !tr.length ? " next" : "") + (ui._newFloor && i === n - 1 ? " newly" : "") + '"' + (on && !ek ? ' style="background:' + ELC.other + '"' : '') + '>' +
-      (on ? "✓" : "") + '</div><small>' + cap + '</small></div>';
+      (on ? "✓" : i === 4 ? BOSSICON : i === 2 ? MIDICON : "") + '</div><small>' + cap + '</small></div>';
   }
   ui._newFloor = false;
   var news = [], nm = mailCount();
-  if (nm) news.push('<button class="row1 hot" data-act="mail"><span>手紙が' + nm + '通 届いています</span><i class="chev"></i></button>');
-  if (state.mon.newBuddy) news.push('<button class="row1 hot" data-act="newb"><span>新しい仲間モンスターが来ました</span><i class="chev"></i></button>');
+  if (nm) news.push(homeRow("mail", homeArt("mail"), "手紙", "手紙が" + nm + "通 届いています", "開いて読む", 'data-act="mail"'));
+  if (state.mon.newBuddy) news.push(homeRow("info", "", "知らせ", "新しい仲間モンスター", "だれが来たか見に行く", 'data-act="newb"'));
   var cm = parse(t).getMonth() + 1, testDone = state.tests.some(function (x) { return x.date.slice(0, 7) === t.slice(0, 7) });
-  var h = trainerGreeting(said) +
-    todayCard(k, st) +
-    reishiaNext(t) +
-    amaNext() +
-    (testDone ? '' : '<button class="row1 test" data-act="tab" data-v="growth"><span class="en">' + enemyArt(ENEMIES[4]) + '</span><span class="tx">力だめし：先月の自分に挑戦<small>' + cm + '月はまだ。成長タブで数字を入れる</small></span><i class="chev"></i></button>') +
-    '<section class="card wk"><div class="hd"><h2>今週</h2><span class="wtxt">' + wtxt + '</span><span class="wsum">' + n + '日・' + wsets + 'セット</span></div><div class="week">' + fl + '</div>' +
-    '<div class="moon"><span class="mi">' + moonIcon(mn) + '</span><span>直近15日で' + mn + '日 <small>（15日ぜんぶで満月）</small></span></div></section>' +
-    (news.length ? '<div class="news">' + news.join("") + '</div>' : "") +
-    '<button class="row1" data-act="detail"><span class="tx">詳しく記録<small>時間・セット×回数×kg・別の日</small></span><i class="chev"></i></button>';
+  var h = todayCard(k, st, said) +
+    reishiaNext(t) + amaNext() + news.join("") +
+    (testDone ? "" : homeRow("test", homeArt("test"), "力だめし", "先月の自分に挑戦", cm + "月はまだ。成長タブで数字を入れる", 'data-act="tab" data-v="growth"')) +
+    '<section class="wkq">' + homeArt("week") + '<span class="hqtab">今週の冒険</span><div class="hd"><h2>' + wtxt + '</h2><span class="wsum">' + n + '日・' + wsets + 'セット</span></div><div class="week" style="--n:' + Math.max(0, n - 1) + '">' + fl + '</div>' +
+    '<div class="moon"><span class="mi">' + moonIcon(mn) + '</span><span>直近15日で' + mn + '日 <small>15日ぜんぶで満月</small></span></div></section>' +
+    homeRow("log", homeArt("log"), "日誌", "詳しく記録", "時間・セット×回数×kg・別の日", 'data-act="detail"');
   ui._say = said;
   return h;
 }
@@ -798,8 +805,7 @@ function reishiaNext(t) {
     detail = "カードを見る";
     target = 0;
   } else return "";
-  return '<button class="row1 hot" data-act="reiNext" data-v="' + target + '"><span class="tx">' + title +
-    '<small>' + detail + '</small></span><i class="chev"></i></button>';
+  return homeRow("info", '<img class="hart rei" src="chara/reishia/base.webp" alt="">', "英雄", title, detail, 'data-act="reiNext" data-v="' + target + '"');
 }
 function reishiaGallery() {
   var p = reiProgress(today());
@@ -941,9 +947,7 @@ function openAmaBox(i) {
 function amaNext() {
   var list = amaUnseen();
   if (!list.length) return "";
-  return '<button class="row1 hot" data-act="amaNew"><span class="tx">' +
-    (list[0] ? 'アマテラスが' + AMA_GOAL[list[0]] + 'できるよ' : 'アマテラスが降臨するよ') +
-    '<small>タップで演出を見る</small></span><i class="chev"></i></button>';
+  return homeRow("info", "", "英雄", list[0] ? "アマテラスが" + AMA_GOAL[list[0]] + "できるよ" : "アマテラスが降臨するよ", "タップで演出を見る", 'data-act="amaNew"');
 }
 function amaterasuGallery() {
   var p = amaProgress(today()), fresh = p.stage > p.seen;

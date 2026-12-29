@@ -1,0 +1,82 @@
+/* ===== ホームの枠（2026-12-29）：線の箱をやめ、枠ごとに「場所」を持たせる =====
+   今日の番＝担当トレーナーのいる試練の場／力だめし＝闘技場／今週＝ボスの扉へ続く迷宮／手紙＝机の上／日誌＝書庫。
+   絵（chara/home/）の上は両テーマとも暗い地に白い文字。文字サイズ・角丸・余白は app.css のトークンを使う。 */
+.hq,.hr2,.wkq{--rim:#d9a441;--rim-d:#6d4310;--ink:#0a0d18;position:relative;isolation:isolate}
+.hart{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;display:block}
+
+/* 札：枠の左上から飛び出す見出し */
+.hqtab{position:absolute;left:var(--sp-3);top:-13px;z-index:3;display:flex;align-items:center;gap:6px;font-size:var(--fs-xs);line-height:16px;font-weight:800;letter-spacing:.06em;color:#fff;
+  background:linear-gradient(180deg,var(--t1),var(--t2));border-radius:var(--r-xs) var(--r-xs) 0 0;padding:3px 10px 2px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 2px var(--rim),0 0 0 3px var(--ink);text-shadow:0 1px 1px rgba(0,0,0,.7)}
+.hqtab i{width:4px;height:4px;transform:rotate(45deg);background:#ffe39a}
+/* 絵に重ねる文字 */
+.hqn,.hrt b,.wkq h2{color:#fff;font-weight:800;letter-spacing:.03em;text-shadow:0 2px 0 #000a,2px 0 0 #000a,-2px 0 0 #000a,0 -2px 0 #000a,0 3px 8px #000}
+
+/* ---- 今日の番 ---- */
+.today.hq{--t1:var(--c);--t2:var(--cd);padding:0;border:0;margin:var(--sp-4) 3px var(--sp-6);background:var(--card);border-radius:var(--r-md);
+  box-shadow:0 0 0 3px var(--rim),0 0 0 4px var(--ink),0 5px 0 4px var(--rim-d),0 12px 30px color-mix(in srgb,var(--c) 45%,transparent)}
+.hqb{display:block;position:relative;isolation:isolate;width:100%;height:168px;padding:var(--sp-4) var(--sp-3) var(--sp-3);border:0;text-align:left;overflow:hidden;background:var(--cd);border-radius:var(--r-md) var(--r-md) 0 0;box-shadow:0 3px 0 var(--rim)}
+.hqb::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(5,8,18,.62),rgba(5,8,18,.2) 52%,transparent 70%)}
+.hqh{position:absolute;left:var(--sp-3);top:var(--sp-4);display:flex;align-items:center;gap:var(--sp-3)}
+.hqb .gqc{position:relative;left:auto;top:auto;transform:none;flex:none;width:48px;height:48px;font-size:var(--fs-2xl)}
+.hqn{font-size:var(--fs-3xl);line-height:1.15}
+.hqsay{position:absolute;left:var(--sp-3);bottom:var(--sp-3);width:56%;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-sm) var(--r-sm) var(--r-xs) var(--r-sm);
+  background:#fff6df;color:#2b1a10;font-size:var(--fs-md);line-height:1.4;font-weight:700;word-break:auto-phrase;text-wrap:balance;box-shadow:0 0 0 2px #7a4a16,0 3px 6px rgba(0,0,0,.45)}
+.hqsay::after{content:"";position:absolute;right:-9px;bottom:12px;border:6px solid transparent;border-right:0;border-left:9px solid #fff6df;filter:drop-shadow(2px 0 0 #7a4a16)}
+.hqsay small{display:block;font-size:var(--fs-xs);font-weight:800;color:#8a3d12}
+.hqsay.anim{animation:say .32s cubic-bezier(.3,1.5,.5,1)}
+.hqd{padding:var(--sp-4) var(--sp-3) var(--sp-3);border-radius:0 0 var(--r-md) var(--r-md);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 20%,var(--card)),var(--card) 70%)}
+.hqv .vids{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin:0}
+.hqv .vids button{min-height:44px;border-radius:var(--r-sm);font-size:var(--fs-md);font-weight:700}
+.hqv .vids button[aria-pressed=true] small{color:inherit;opacity:1}
+.today.hq .play{color:var(--on-c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 60%,#fff),var(--c) 45%,color-mix(in srgb,var(--c) 85%,var(--cd)));
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 0 0 2px var(--ink),0 5px 0 2px var(--cd)}
+.today.hq .play:active{box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 0 0 2px var(--ink),0 2px 0 2px var(--cd)}
+.today.hq .sub{margin-top:var(--sp-4)}
+
+/* ---- 1行の枠（力だめし・手紙・日誌・知らせ） ---- */
+.hr2{display:flex;align-items:center;width:calc(100% - 6px);height:84px;margin:var(--sp-6) 3px 0;padding:var(--sp-2) var(--sp-4);border:0;text-align:left;background:var(--ink);border-radius:var(--r-xs) var(--r-sm) var(--r-sm) var(--r-sm);
+  box-shadow:0 0 0 2px var(--rim),0 0 0 3px var(--ink),0 4px 0 3px var(--rim-d);transition:transform .08s}
+.hr2:active{transform:translateY(3px)}
+.hr2 .hart{border-radius:inherit}
+.hr2::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(90deg,rgba(5,8,18,.8),rgba(5,8,18,.45) 55%,transparent 78%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -14px 18px -10px rgba(0,0,0,.6)}
+.hrt{flex:1;min-width:0}
+.hrt b{display:block;font-size:var(--fs-lg);line-height:1.35}
+.hrt small{display:block;margin-top:2px;font-size:var(--fs-sm);font-weight:600;color:#f1e6d2;text-shadow:0 1px 2px #000,0 0 4px #000}
+.hr2 .chev{flex:none;position:relative;width:28px;height:28px;margin-right:calc(var(--sp-2) * -1);border:0;border-radius:50%;transform:none;background:rgba(5,8,18,.78);box-shadow:0 0 0 1.5px var(--rim)}
+.hr2 .chev::after{content:"";position:absolute;left:8px;top:10px;width:8px;height:8px;border-right:2.5px solid #fff;border-top:2.5px solid #fff;transform:rotate(45deg)}
+.hr2.test{--rim:#d44a5c;--rim-d:#5e1020;--t1:#d8354f;--t2:#7d1530}
+.hr2.mail{--rim:#e8cf94;--rim-d:#7a5524;--t1:#c98a2b;--t2:#7a4a16}
+.hr2.info{--rim:#ffcb47;--rim-d:#8a5a12;--t1:#d99a1e;--t2:#8a5a12;background:linear-gradient(100deg,#3a2508,#a86f14)}
+.hr2.log{--rim:#a87850;--rim-d:#452a18;--t1:#8d5c38;--t2:#54331d}
+.hart.rei{left:auto;right:0;width:45%;object-position:50% 12%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 45%);mask-image:linear-gradient(90deg,transparent,#000 45%)}
+
+/* ---- 今週：迷宮の道 ---- */
+.wkq{--rim:#8593ad;--rim-d:#333d54;--t1:#64759a;--t2:#36415e;margin:var(--sp-6) 3px 0;padding:var(--sp-4) var(--sp-3) 0;color:#fff;background:#111827;border-radius:var(--r-xs);
+  box-shadow:0 0 0 3px var(--rim),0 0 0 4px var(--ink),0 5px 0 4px var(--rim-d)}
+.wkq .hart{height:calc(100% - 44px);border-radius:inherit}
+.wkq::before{content:"";position:absolute;inset:0 0 44px;z-index:-1;background:linear-gradient(180deg,rgba(5,8,18,.7),rgba(5,8,18,.25) 45%,rgba(5,8,18,.6))}
+.wkq .hd{display:flex;align-items:baseline;gap:var(--sp-2);margin-bottom:var(--sp-4)}
+.wkq h2{margin:0;font-size:var(--fs-lg)}
+.wkq .wsum{margin-left:auto;white-space:nowrap;font-size:var(--fs-sm);font-weight:700;text-shadow:0 1px 3px #000}
+.wkq .week{position:relative;align-items:flex-end;padding-bottom:var(--sp-3)}
+/* 道：進んだ分だけ金色 */
+.wkq .week::before,.wkq .week::after{content:"";position:absolute;z-index:-1;left:10%;bottom:52px;height:6px;border-radius:3px}
+.wkq .week::before{width:80%;background:#0009;box-shadow:0 0 0 1px #ffffff40}
+.wkq .week::after{width:calc(20% * var(--n));background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.wkq .flw small,.wkq .flw.boss small{color:#fff;font-weight:700;text-shadow:0 1px 2px #000,0 0 4px #000}
+.wkq .fl,.wkq .flw.boss .fl:not(.on){border:2px solid #aab6cc;background:radial-gradient(circle at 35% 28%,#6d7a94,#2c364c);box-shadow:0 3px 0 #131a29,0 0 0 2px #0a0d18;color:#dfe6f5}
+.wkq .fl{width:38px;height:38px}
+.wkq .fl svg{width:24px;height:24px}
+.wkq .flw.boss .fl{width:46px;height:46px;border-radius:var(--r-sm)}
+.wkq .flw.boss:nth-child(3) .fl:not(.on){background:radial-gradient(circle at 35% 28%,#9b5bd0,#3f1d63);border-color:#d3a8f5;color:#fff}
+.wkq .flw.boss:nth-child(5) .fl:not(.on){background:radial-gradient(circle at 35% 28%,#e0503f,#6d1220);border-color:#ffcb47;color:#ffe39a}
+.wkq .fl.on,.wkq .flw.boss .fl.on{border:2px solid #ffe39a;color:var(--on-c)}
+.wkq .fl.on.fire{background:var(--c-fire)}.wkq .fl.on.water{background:var(--c-water)}.wkq .fl.on.wood{background:var(--c-wood)}
+.wkq .fl.next,.wkq .flw.boss .fl.next:not(.on){border-color:#ffcb47}
+.wkq .moon{margin:0 calc(var(--sp-3) * -1);height:44px;padding:0 var(--sp-3);border-top:2px solid var(--rim);font-size:var(--fs-md);
+  background:radial-gradient(1px 1px at 62% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 74% 65%,#cfe0ff,transparent),radial-gradient(1px 1px at 88% 28%,#fff,transparent),radial-gradient(1.5px 1.5px at 95% 70%,#fff,transparent),linear-gradient(90deg,#141a3a,#2c3474)}
+.wkq .moon small{color:#c5cff0;margin-left:var(--sp-1)}
+
+@media(max-width:350px){.hqn{font-size:var(--fs-2xl)}.hqsay{width:60%}}
+@media(prefers-reduced-motion:reduce){.hqsay.anim{animation:none}.hr2{transition:none}}
