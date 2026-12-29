@@ -22,7 +22,7 @@ async function run(engine, width, height) {
     await p.screenshot({ path:shots + "/" + engine + width + "-" + String(n++).padStart(2, "0") + name + ".png" });
   };
   const go = async (times, name) => {
-    for (let i = 0; i < times; i++) { if (name) await shot(name); await p.click("#scene [data-go]"); }
+    for (let i = 0; i < times; i++) { if (name) await shot(name); await p.click("#chapScene [data-go]"); }
   };
   await p.goto("http://127.0.0.1:8765/mock/chapter.html");
   await go(5, "open");
@@ -33,7 +33,7 @@ async function run(engine, width, height) {
   for (let i = 0; i < 6; i++) {
     await p.click("[data-log]");
     if (i === 0 || i === 4) { await p.waitForTimeout(1300); await shot("log"); }
-    await p.click("#after button");
+    await p.click("#chapNight button");
   }
   await shot("stormhome");
   await p.click("#storm");
@@ -46,9 +46,9 @@ async function run(engine, width, height) {
   await go(6);
   await p.waitForTimeout(2600);
   await shot("evolving");
-  await p.waitForFunction(() => !document.querySelector("#effect").classList.contains("play"));
+  await p.waitForFunction(() => !document.querySelector("#chapEffect").classList.contains("play"));
   await shot("evolved");
-  await p.click("#effect button");
+  await p.click("#chapEffect button");
   await go(4, "dawn");
   assert.match(await p.textContent("#home"), /消えない火/);
   await shot("done");
@@ -61,7 +61,7 @@ async function run(engine, width, height) {
   for (let i = 0; i < 6; i++) {
     if (await p.$("[data-pick=push]")) await p.click("[data-pick=push]");
     await p.click("[data-log=push]");
-    await p.click("#after button");
+    await p.click("#chapNight button");
   }
   await p.click("#storm");
   await go(3);

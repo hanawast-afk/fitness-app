@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/app.css?v=7">
 <link rel="stylesheet" href="css/v2.css?v=25">
 <link rel="stylesheet" href="css/home.css?v=2">
+<link rel="stylesheet" href="css/chapter.css?v=1">
 <style>
 main{overflow:auto;padding:calc(var(--sp-3) + env(safe-area-inset-top)) var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;justify-content:space-between}
@@ -18,70 +19,8 @@ header b{font-size:var(--fs-md);color:var(--acc-t)}
 .pqd p{margin:0 0 var(--sp-3);font-size:var(--fs-base)}
 .pqd .btn{margin-top:var(--sp-3)}
 
-/* 火がもった時間。小さな太陽が、日暮れから朝の鐘まで進む */
-.night{--p:0;margin:var(--sp-2) var(--sp-2) var(--sp-1)}
-.night .bar{position:relative;height:8px;margin:var(--sp-3) 0;border-radius:var(--r-xs);background:linear-gradient(90deg,#2c3474,#141a3a 45%,#6b3a2a);box-shadow:0 0 0 1px var(--line)}
-.night .bar i{position:absolute;max-width:none;left:0;top:0;height:100%;width:calc(var(--p)*100%);border-radius:inherit;background:linear-gradient(90deg,#c2412a,#ffcb47);transition:width .9s ease-out}
-.night .bar b{position:absolute;top:50%;left:calc(var(--p)*100%);width:22px;height:22px;margin:-11px;transition:left .9s ease-out}
-.sun{display:block;border-radius:50%;background:radial-gradient(circle,#fffbd7 18%,#ffcb47 45%,#ff7a2a 72%,#c2412a);box-shadow:0 0 12px 3px #ff8a3acc,0 0 30px 8px #ff7a2a55}
-.night .ends{display:flex;justify-content:space-between;font-size:var(--fs-sm);color:var(--sub);font-weight:700}
-.night .now{font-size:var(--fs-md);font-weight:700}
-.night .now strong{font-size:var(--fs-lg);color:var(--acc-t)}
-
-.pq.storm{--rim:#8593ad;--rim-d:#333d54;--t1:#4c5f8f;--t2:#27324f}
-.pq.storm .hart{filter:brightness(.5) saturate(.5)}
-.pq.lit .hart{filter:brightness(1.3) saturate(1.15)}
-.pq.lit .pqh{box-shadow:0 2px 0 var(--rim),inset 0 0 50px #ff8a3a66}
 .hqb{cursor:default}
-.hqb.evolved .hart{filter:brightness(.65)}
-.hqb .grown{position:absolute;right:-6px;bottom:-8px;width:184px;background:none;mix-blend-mode:lighten;z-index:-1}
 .others{display:flex;align-items:center;flex-wrap:wrap;gap:0 var(--sp-3);justify-content:center;margin-top:var(--sp-3)}
-
-/* 物語の場面。どこをタップしても進む */
-dialog{color:#f6f9ff;background:#020714;border:0;padding:0;overflow:hidden}
-dialog::backdrop{background:#030611f5}
-#scene{width:min(480px,100%);height:100dvh;max-width:none;max-height:none;margin:auto}
-#scene[open]{display:flex;flex-direction:column}
-.view{position:relative;flex:1;min-height:0;overflow:hidden;background:#020714}
-.view>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:78% 50%}
-.view .dawnArt{position:absolute;left:50%;top:50%;width:min(100%,56dvh);transform:translate(-50%,-50%)}
-.view canvas{position:absolute;inset:0;width:100%;height:100%}
-.view.storm>img{filter:brightness(.5) saturate(.6)}
-.view.lit>img{filter:brightness(1.25)}
-.view::after{content:"";position:absolute;inset:auto 0 0;height:20%;background:linear-gradient(transparent,#020714)}
-.view .sun{position:absolute;left:50%;top:50%;width:var(--s);height:var(--s);transform:translate(-50%,-50%);animation:breathe 2.2s ease-in-out infinite}
-@keyframes breathe{50%{transform:translate(-50%,-50%) scale(.82);filter:brightness(.8)}}
-.words{flex:none;min-height:252px;padding:var(--sp-3) var(--sp-5) calc(var(--sp-4) + env(safe-area-inset-bottom));display:flex;flex-direction:column}
-.words .txt{flex:1;outline:none}
-.words small{display:block;color:var(--c,#ffcb47);font-size:var(--fs-md);font-weight:800;margin-bottom:var(--sp-1)}
-.words p{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:var(--fs-lg);font-weight:600;line-height:1.75;margin:0 0 var(--sp-2);white-space:pre-line;line-break:strict}
-.words .warn{font-family:inherit;font-weight:500;font-size:var(--fs-md);color:#b9c5e2}
-.words .btn+.btn{margin-top:var(--sp-3)}
-.words .btn{flex:none;width:100%}
-.words .btn:not(.gold){background-color:#1c2a4b;color:#eef3ff;box-shadow:0 4px 0 #2b3b66}
-
-/* 記録したあとの一言 */
-#after{width:min(410px,94%);border-radius:var(--r-lg);padding:var(--sp-4);background:var(--sheet);color:var(--fg);border:1px solid var(--line)}
-#after .top{display:flex;gap:var(--sp-3);align-items:center}
-#after .dawnFace{flex:none;width:92px;border-radius:var(--r-md);box-shadow:0 0 0 2px var(--c)}
-#after small{color:var(--sub);font-weight:700;font-size:var(--fs-sm)}
-#after .say{margin:var(--sp-1) 0 0;font-size:var(--fs-lg);font-weight:700;line-height:1.5;text-wrap:pretty}
-#after .night{margin-top:var(--sp-4)}
-#after .btn{margin-top:var(--sp-4)}
-
-/* 進化の舞台（体験版 dawn.html と同じ演出） */
-#effect{width:min(426px,96%);max-height:96dvh;border:1px solid var(--cd);border-radius:var(--r-lg);text-align:center}
-.burst{position:relative;width:min(100%,55dvh);aspect-ratio:1;margin:auto}
-.burst canvas,.burst .dawnArt{position:absolute;inset:0;width:100%;height:100%}
-#effect:not(.play) .burst :is(canvas,.dawnArt:first-child),#effect.play .dawnArt:nth-child(2){visibility:hidden}
-.speech{display:grid;align-items:center;min-height:132px;padding:var(--sp-2) var(--sp-4)}
-.speech>div{grid-area:1/1}
-.speech small{color:var(--acc);font-weight:800;font-size:var(--fs-md)}
-.speech h2,.speech p{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;margin:var(--sp-1) 0}
-.speech h2{font-size:var(--fs-2xl)}
-.speech p{font-size:var(--fs-xl);font-weight:600}
-#effect.play .finale,#effect:not(.play) .vow{visibility:hidden}
-#effect .btn{width:calc(100% - 2*var(--sp-4));margin:0 var(--sp-4) var(--sp-5)}
 
 .next{display:grid;gap:var(--sp-3)}
 .next button{display:flex;align-items:center;gap:var(--sp-3);text-align:left;padding:var(--sp-2);min-height:76px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:var(--r-sm);background:var(--card2)}
@@ -91,8 +30,6 @@ dialog::backdrop{background:#030611f5}
 .pqd p.end{margin:var(--sp-3) 0 0;font-weight:700}
 .foot{display:flex;flex-wrap:wrap;justify-content:center;gap:0 var(--sp-3)}
 .foot .tbtn{color:var(--sub)}
-@media(max-height:620px){.words{min-height:210px}.words p{font-size:var(--fs-base);line-height:1.6}}
-@media(prefers-reduced-motion:reduce){.view .sun{animation:none}.night .bar i,.night .bar b{transition:none}}
 </style>
 <div id="app">
   <main>
@@ -101,14 +38,12 @@ dialog::backdrop{background:#030611f5}
     <div id="home"></div>
     <div class="foot"><button class="tbtn" id="jump"></button><button class="tbtn" id="restart">最初から</button></div>
   </main>
-  <dialog id="scene" aria-label="物語"></dialog>
-  <dialog id="after" aria-label="記録したあとの一言"></dialog>
-  <dialog id="effect" aria-labelledby="newTitle"></dialog>
 </div>
 <script src="js/monsters.js?v=6"></script>
-<script src="js/core.js?v=14"></script>
-<script src="js/ui.js?v=34"></script>
+<script src="js/core.js?v=15"></script>
+<script src="js/ui.js?v=35"></script>
 <script src="mock/dawn-fx.js?v=1"></script>
 <script src="mock/dawn-sound.js?v=1"></script>
-<script src="mock/chapter.js?v=1"></script>
+<script src="js/chapter.js?v=1"></script>
+<script src="mock/chapter.js?v=2"></script>
 </html>
