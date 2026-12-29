@@ -3,7 +3,7 @@
 // 保存キー・records の形式は v1 から変えない。mon / settings / cards / rewards は後付けの任意項目で、
 // 無い古いデータは normState() が読み込み時に補う（記録は消さない）。
 
-var KEY = "fitness-app-v1", UIKEY = "fitness-app-ui-v1", CARDS_KEY = "fitness-app-cards-v1";
+var KEY = "fitness-app-v1", UIKEY = "fitness-app-ui-v1";
 var SCHEMA = 2, START = "2026-11-01";
 var EXERCISES = ["腕立て", "腹筋", "お尻のピラティス", "スクワット"];
 var MINS = [1, 2, 3, 5, 10];
@@ -193,13 +193,7 @@ function keepDayForms() {
   });
   m.evoWeeks = 1;
 }
-function syncSilver() { // 一度出会ったら、記録を消してRankが下がっても残る
-  if (!isDay(state.mon.silver)) {
-    delete state.mon.silver;
-    if (levelInfo(computeXP(state.records)).lv >= 5) state.mon.silver = today();
-  }
-}
-function syncLegends() { keepDayForms(); syncReishia(); syncAma(); syncSilver() }
+function syncLegends() { keepDayForms(); syncReishia(); syncAma() }
 // アマテラスは累計6日で降臨、その後は週3日できた週で進化。達成日と、演出を見終えた段階を mon.ama に残す。
 // 一度届いた姿は、記録を消したり日付を直したりしても失わない。
 var AMA_DAYS = [6, 12, 24]; // 保存データの名前（day6 など）。12 と 24 は週3日で続けたときの目安
@@ -628,7 +622,6 @@ function recordWorkout(input) {
   var before = d.mon.reishia || {}, amaBefore = amaProgress(today()).stage;
   d.records.push(rec);
   var rp = syncReishia(), amaNow = syncAma();
-  syncSilver();
 
   var res = { rec: rec, k: k, attr: attrOfName(rec.exercise), firstToday: firstToday, isBack: isBack };
   if (!before.day20 && rp.saved.day20) res.rei = "レイシアの全形態がそろった！";

@@ -10,9 +10,7 @@ const LEGENDS = [
   { id: "rei", n: "レイシア", r: 3, how: "累計3日", met: () => g.days >= 3, branch: true,
     forms: REISHIA.map((f, i) => ({ n: f.title, img: "chara/reishia/" + f.img, t: REI_STORY[i] })) },
   { id: "ama", n: "アマテラス", r: 3, how: "累計6日", met: () => g.days >= 6,
-    forms: AMATERASU.map(f => ({ n: f.title, img: AMA + f.art + ".webp", t: f.story })) },
-  { id: "silver", n: "シルバー", r: 3, how: "Rank 5", met: () => rank() >= 5,
-    forms: [{ n: "シルバー", img: "chara/card-silver.webp", t: "リボンをなびかせ、鍛錬場に舞う。" }] }
+    forms: AMATERASU.map(f => ({ n: f.title, img: AMA + f.art + ".webp", t: f.story })) }
 ];
 const CARDSET = LEGENDS.concat(MONSTERS.map(m => ({
   id: m.id, n: m.n, r: m.r, how: m.r === 2 ? "週5日目" : "週3日目",
@@ -26,7 +24,6 @@ function fresh() {
   g = { xp: 0, days: 0, week: 1, wd: 0, good: 0, own: {} };
   state = { settings: { sound: false }, records: [], mon: { owned: {}, trainerExp: 0 } };
 }
-const rank = () => levelInfo(g.xp).lv;
 // 所持カード o = { w: 出会ってからの達成週, open: 開いた姿の番号, look: 見せる姿 }
 const maxStage = c => c.forms.length - 1;
 const stage = c => g.own[c.id].open.length - 1;

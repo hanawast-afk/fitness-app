@@ -69,7 +69,7 @@ for (let w=0;w<20;w++) for (let d=0;d<5;d++) {
 }
 assert.equal(Object.keys(owned()).length,20);
 assert.ok(Object.values(owned()).every(o=>o.evo));
-assert.match(app.viewBox(),/23 \/ 23枚/);
+assert.match(app.viewBox(),/22 \/ 22枚/);
 assert.match(app.viewBox(),/全部そろいました/);
 
 // ---- 同じ週の報酬は、消して入れ直しても2回もらえない ----
@@ -106,32 +106,31 @@ assert.equal(app.reiProgress(now).choose,false);
 begin({records:recs(3),mon:{migrated:true,reishia:7,ama:"x"}}); // 壊れた値でも起動する
 assert.ok(app.reiProgress(now).owned[0]);
 
-// ---- シルバーは記録を消しても残る。バックアップにも入る ----
-begin({records:recs(40),mon:{migrated:true}});
-assert.ok(app.cardOwned(app.CARDS[0]));
+// ---- シルバーは2026-12-29に外した。前に出会った日付はデータに残し、新しくは付けない ----
+begin({records:recs(40),mon:{migrated:true,silver:"2026-12-20"}});
+assert.equal(app.state.mon.silver,"2026-12-20");
 const backup = JSON.stringify(app.exportData());
-for (const r of recs(38)) app.deleteRecord(r.id);
-assert.ok(app.levelInfo(app.computeXP(app.state.records)).lv<5);
-assert.ok(app.cardOwned(app.CARDS[0]));
+assert.doesNotMatch(app.viewBox(),/シルバー|card-silver/);
 begin();
-assert.equal(app.cardOwned(app.CARDS[0]),false);
 app.applyImport(app.importData(backup).d);
-assert.ok(app.cardOwned(app.CARDS[0]));
+assert.equal(app.state.mon.silver,"2026-12-20");
 assert.equal(app.amaProgress(now).stage,3);
+begin({records:recs(40),mon:{migrated:true}});
+assert.equal(app.state.mon.silver,undefined);
 
-// ---- 一覧：1キャラ1枚の23枚。区分の欄はなく、トレーナーは成長タブ ----
+// ---- 一覧：1キャラ1枚の22枚。区分の欄はなく、トレーナーは成長タブ ----
 begin();
 let html = app.viewBox();
-assert.match(html,/0 \/ 23枚/);
-assert.equal((html.match(/class="shut"/g)||[]).length,23);
+assert.match(html,/0 \/ 22枚/);
+assert.equal((html.match(/class="shut"/g)||[]).length,22);
 assert.doesNotMatch(html,/英雄|仲間モンスター|★|夜明けを運ぶ三人|chara\/dawn/);
 assert.match(app.viewGrowth(),/夜明けを運ぶ三人/);
 app.ui.boxFilter = "3";
-assert.equal((app.viewBox().match(/class="shut"/g)||[]).length,3);
+assert.equal((app.viewBox().match(/class="shut"/g)||[]).length,2);
 app.ui.boxFilter = "all";
 for (const d of [0,2,4]) workout(0,d);
 html = app.viewBox();
-assert.match(html,/2 \/ 23枚/);
+assert.match(html,/2 \/ 22枚/);
 assert.match(html,/レイシア<\/b><small>進化まで あと2週/);
 const saved = JSON.stringify(app.state);
 app.viewBox(); app.viewGrowth(); app.viewHome();

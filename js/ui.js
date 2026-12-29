@@ -178,21 +178,7 @@ function closeLayer() {
   ui._closeT = setTimeout(function () { ui._closing = false; L.innerHTML = ""; nextOverlay() }, 190);
 }
 function queueOverlay(fn) { ui.queue.push(fn) }
-function nextOverlay() { var f = ui.queue.shift(); if (f) setTimeout(f, 220); else cardsCheck() }
-
-var CARDS = [{ id: "silver", name: "シルバー", img: "chara/card-silver.webp", t: "Rank 5", need: function (lv) { return lv >= 5 } }];
-function cardOwned(cd) { return !!state.mon[cd.id] || cd.need(levelInfo(computeXP(state.records)).lv) }
-function cardsSeen() { try { var o = JSON.parse(localStorage.getItem(CARDS_KEY)); return o && o.seen instanceof Array ? o.seen : [] } catch (e) { return [] } }
-function cardsMarkSeen(id) { var a = cardsSeen(); if (a.indexOf(id) < 0) a.push(id); try { localStorage.setItem(CARDS_KEY, JSON.stringify({ seen: a })) } catch (e) {} }
-function showSRCard(cd, fresh) {
-  layer('<div class="cov-img"><img src="' + cd.img + '" alt="' + esc(cd.name) + '"></div><div style="margin-top:12px;text-align:center"><div style="font-size:26px;font-weight:900;letter-spacing:.1em">' + RAR_NAME[3] + '</div><div style="font-weight:800;margin:4px 0 12px">' + (fresh ? "新しいカード！ " : "") + esc(cd.name) + '</div><button class="btn sec2" data-act="closeLayer">とじる</button></div>', "center");
-  if (fresh) { cardsMarkSeen(cd.id); sfx("win"); confetti(80, true) }
-}
-function cardsCheck() {
-  if ($("layer").firstChild) return;
-  var seen = cardsSeen();
-  for (var i = 0; i < CARDS.length; i++) if (cardOwned(CARDS[i]) && seen.indexOf(CARDS[i].id) < 0) { showSRCard(CARDS[i], true); return }
-}
+function nextOverlay() { var f = ui.queue.shift(); if (f) setTimeout(f, 220) }
 
 // ---------- プレゼントBOX（届く → 開く → 受け取る） ----------
 // パズドラのメールBOXの「型」：開いた窓がすべって消える → 一瞬の間 → 一覧が上から時間差ですべり込む。
@@ -1007,9 +993,7 @@ function legendCards() {
         evoLeft(Math.max(1, LEGEND_WEEKS[rp.saved.day10 ? 1 : 0] - rp.weeks)), face:img("chara/reishia/" + REISHIA[f].img) },
     { id:"amaterasu", own:!!ap.stage, act:fresh ? "amaNew" : "amaOpen", v:Math.max(0, ap.seen - 1), name:ap.seen ? "アマテラス" : "？？？", how:"累計6日", hot:fresh,
       note:fresh ? AMA_GOAL[ap.seen] + "できます" : ap.need ? evoLeft(ap.left) : "進化ずみ", face:ap.seen ? img(amaSrc(ap.seen - 1, true)) : "" }
-  ].concat(CARDS.map(function (cd) {
-    return { id:cd.id, own:cardOwned(cd), act:"srCard", v:cd.id, name:cd.name, how:cd.t, note:"", face:img(cd.img) };
-  })).map(function (c) { c.r = 3; return c });
+  ].map(function (c) { c.r = 3; return c });
 }
 function monsterCards() {
   return MONSTERS.map(function (m) {
@@ -1216,7 +1200,6 @@ var ACT = {
   monDetail: function (el) { monDetail(el.dataset.v, el.dataset.i) },
   cardLocked: function (el) { cardLocked(el.dataset.v) },
   trainerDetail: function (el) { trainerDetail(el.dataset.v) },
-  srCard: function () { showSRCard(CARDS[0], false) },
   mail: function () { openMail(true) },
   mailOpen: function (el) { mailRead(el.dataset.v) },
   mailBack: function () { openMail(false) },
@@ -1278,5 +1261,4 @@ function boot() {
     showAmaterasu(Math.max(0, amaProgress(today()).seen - 1));
   }
   // 手紙が届いたことはホームの行で伝える（起動時のお知らせは出さない。カードの演出と重なるため）
-  setTimeout(cardsCheck, 900);
 }
