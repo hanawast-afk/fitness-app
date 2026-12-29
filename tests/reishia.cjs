@@ -53,8 +53,8 @@ for (const id of [1,2]) {
   app.applyImport(app.importData(backup).d);
   assert.ok(at().owned[id]);
   assert.equal(at().total,8);
-  // 記録を1日消したので達成は1週ぶん減り、残り5週
-  for (let w=1;w<=5;w++) {
+  // ボス戦に連れて行った週数で数える。記録を1日消しても、育った週は減らない。残り4週
+  for (let w=1;w<=4;w++) {
     assert.equal(at().owned[3-id],null);
     for (const d of [-4,-2,0]) { now = app.addDays(friday,7*w+d); app.recordWorkout({exercise:"腕立て",date:now}) }
   }

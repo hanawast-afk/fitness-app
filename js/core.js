@@ -75,6 +75,7 @@ function normMenus(d) {
       if (!o.videos.some(function (x) { return x.id === v.id })) o.videos.push(cleanVid(v));
     });
     o.lv = Math.max(1, Math.floor(+o.lv || 1));
+    o.ok = o.ok > 0 && o.ok < BT.clear ? Math.floor(o.ok) : 0; // いまの挑戦ができた回数
     o.step = typeof o.step === "string" && o.step ? o.step.slice(0, 60) : STEP0[k];
     if (k === "glute" && typeof o.weight !== "string") o.weight = "アンクルウェイト 片足 約10kg（あとで確かめる）";
   });
@@ -127,15 +128,124 @@ function weekHits(dates, after) { // after より後に、その週の3日目を
   var n = {};
   return dates.filter(function (d) { var w = weekStart(d); n[w] = (n[w] || 0) + 1; return n[w] === 3 && d > after });
 }
+// レジェンドの週数ぶんの達成日。ボス戦が始まってからは、連れて行って週3日できた週だけを mon.battle.w で数える
+function legendHits(id, dates, met, t) {
+  var b = state.mon.battle, n = b && b.w && b.w[id];
+  if (!Number.isSafeInteger(n) || n < 0) return weekHits(dates, met);
+  for (var out = []; out.length < n;) out.push(t);
+  return out;
+}
 function monWeeks(o) { return Number.isSafeInteger(o.w) && o.w > 0 ? o.w : 0 }
-function growMonsters() { // 持っているモンスター全部に1週ぶん。進化した id を返す
+// ---------- 週のボス戦（2026-12-29） ----------
+// 3枚を連れて行き、筋トレのたびに一緒に攻撃する。週数が入る（育つ）のは、連れて行った3枚だけ。
+// mon.battle = { ws:いまの週, party:[id], max, hp:週のボス, exHp, exN:裏ボスを倒した数, hit:{日付:1=1セット目/2=2セット目まで攻撃ずみ},
+//   lock:入れ替えを締め切った週, w:{reishia, amaterasu}=レジェンドの週数 }。モンスターの週数は今までどおり owned[id].w
+var BT = { base: 80, up: 10, trial: 30, second: 20, hp: 300, few: 240, ex: 260, exUp: 60, clear: 3 };
+var BT_POW = [[7, 14], [8, 16], [9, 18], [10, 15, 22]];
+var LEGEND_IDS = ["reishia", "amaterasu"];
+// 小さな挑戦。3回できると menus の lv が1つ上がり、その種目の攻撃が+10
+var STEPS = {
+  push: ["膝つきの区間で、最初の3回だけ膝を浮かせる", "最初の3回だけ、3秒かけて下ろす", "最初の3回だけ、下で1秒止める"],
+  abs: ["最初の5回だけ、反動を使わない", "最初の5回だけ、3秒かけて下ろす", "最初の5回だけ、足を床につけない"],
+  glute: ["最初の5回だけ、上で2秒止める", "動画のあとに、ヒップリフトを5回足す", "動画のあとに、片足ヒップリフトを左右3回足す"]
+};
+function trialStep(k) { return (k && STEPS[k][state.menus[k].lv - 1]) || "" }
+function myPower(k) { return BT.base + (k ? (state.menus[k].lv - 1) * BT.up : 0) }
+// 技：fire/water/wood＝その種目の日に2倍、trial＝挑戦した日に2倍、second＝2セット目でもう一度、always＝いつでも2倍
+function btSkill(id, s) {
+  var m = monById(id);
+  if (!s) return "";
+  if (m) return { light: "trial", dark: "second" }[m.el] || m.el;
+  if (s > 1) return "always";
+  return id === "amaterasu" ? "trial" : reiProgress(today()).saved.first === 1 ? "water" : "fire";
+}
+function btCard(id) { // 連れて行けるカード。持っていなければ null。s＝進化の段階、left＝進化までの週数
+  var m = monById(id), o, p, c;
+  if (m) {
+    o = state.mon.owned[id];
+    c = o && { s: o.evo ? 1 : 0, left: o.evo ? 0 : Math.max(1, EVO_WEEKS[m.r] - monWeeks(o)) };
+  } else if (id === "reishia") {
+    p = reiProgress(today());
+    c = p.owned[0] && { s: p.saved.day20 ? 2 : p.owned[1] || p.owned[2] ? 1 : 0, choose: p.choose,
+      left: p.saved.day20 ? 0 : Math.max(1, LEGEND_WEEKS[p.saved.day10 ? 1 : 0] - p.weeks) };
+  } else if (id === "amaterasu") { // 演出を見終えた姿で戦う
+    p = amaProgress(today());
+    c = p.seen && { s: p.seen - 1, left: p.need ? p.left : 0 };
+  }
+  if (!c) return null;
+  c.id = id; c.r = m ? m.r : 3; c.pow = BT_POW[c.r][c.s]; c.skill = btSkill(id, c.s);
+  return c;
+}
+function btCards() { return LEGEND_IDS.concat(MONSTERS.map(function (m) { return m.id })).map(btCard).filter(Boolean) }
+function count0(n) { return Number.isSafeInteger(n) && n > 0 ? n : 0 }
+function weekBoss(ws) { var i = Math.floor(daysBetween(START, ws) / 7); return ENEMIES[2 + (Math.max(0, i) % 3)] }
+function exMax(b) { return BT.ex + BT.exUp * b.exN }
+// 今のボス戦を返す。週が変わっていれば新しい週の形にする。保存データには触れない（書き込みは saveBattle と記録のとき）
+function battleNow(t) {
+  var old = state.mon.battle, ws = weekStart(t), b, days;
+  if (!old || typeof old !== "object" || Array.isArray(old)) old = null;
+  var w = (old && old.w) || {}, rp = reiProgress(t), ap = amaProgress(t);
+  b = { ws: old ? old.ws : "", party: old && Array.isArray(old.party) ? old.party.filter(function (id, i, a) { return a.indexOf(id) === i && btCard(id) }).slice(0, 3) : [],
+    max: 0, hp: 0, exHp: 0, exN: old ? count0(old.exN) : 0, hit: {}, lock: old && isDay(old.lock) ? old.lock : "",
+    w: { reishia: Number.isSafeInteger(w.reishia) ? count0(w.reishia) : rp.weeks, amaterasu: Number.isSafeInteger(w.amaterasu) ? count0(w.amaterasu) : ap.stage ? ap.total : 0 } };
+  b.exHp = old && count0(old.exHp) ? Math.min(old.exHp, exMax(b)) : exMax(b);
+  if (b.party.length < 3) { // 空きには、これから育つカードをレア度の高い順に入れる
+    btCards().filter(function (c) { return b.party.indexOf(c.id) < 0 }).sort(function (x, y) { return (y.left > 0) - (x.left > 0) || y.r - x.r })
+      .slice(0, 3 - b.party.length).forEach(function (c) { b.party.push(c.id) });
+  }
+  if (b.ws === ws && count0(old.max) && Number.isSafeInteger(old.hp)) {
+    b.max = old.max; b.hp = Math.max(0, Math.min(old.hp, old.max));
+    Object.keys(old.hit || {}).forEach(function (d) { if (isDay(d) && weekStart(d) === ws) b.hit[d] = old.hit[d] > 1 ? 2 : 1 });
+  } else {
+    b.max = b.party.length < 3 ? BT.few : BT.hp; b.hp = b.max; b.ws = ws; // カードが3枚そろうまでは、自分だけでも週3日で倒せる
+    if (!old) { // 週の途中で始まったときは、もうやった日のぶんを先に減らしておく
+      days = Object.keys(daysSet(state.records.filter(validRec))).filter(function (d) { return weekStart(d) === ws && d <= t });
+      days.forEach(function (d) { b.hit[d] = 1 });
+      b.hp = Math.max(0, b.max - b.max / 3 * days.length);
+    }
+  }
+  return b;
+}
+function syncBattle() { state.mon.battle = battleNow(today()) }
+function setParty(ids) { // 週の最初の攻撃までに選ぶ
+  var b = battleNow(today()), n = Math.min(3, btCards().length);
+  ids = ids.filter(function (id, i) { return ids.indexOf(id) === i && btCard(id) });
+  if (b.lock === b.ws || ids.length !== n) return false;
+  b.party = ids; state.mon.battle = b; save();
+  return true;
+}
+function growParty(b) { // 連れて行った3枚に1週ぶん。進化したモンスターの id を返す（レジェンドは週数から判定）
   var out = [];
-  MONSTERS.forEach(function (m) {
-    var o = state.mon.owned[m.id];
+  b.party.forEach(function (id) {
+    var o = state.mon.owned[id], m = monById(id);
+    if (!m) { b.w[id]++; return }
     if (!o || o.evo) return;
     o.w = monWeeks(o) + 1;
-    if (o.w >= EVO_WEEKS[m.r]) { o.evo = 1; out.push(m.id) }
+    if (o.w >= EVO_WEEKS[m.r]) { o.evo = 1; out.push(id) }
   });
+  return out;
+}
+// 1件の記録ぶんの攻撃。1日に1セット目と2セット目の1回ずつ。記録を消して入れ直しても、もう一度は攻撃しない
+function battleAttack(b, rec, k, first) {
+  var d = rec.date, seen = b.hit[d] || 0, list, el = k && EXK[k].el;
+  if (d > today() || weekStart(d) !== b.ws || seen !== (first ? 0 : 1)) return null;
+  b.hit[d] = first ? 1 : 2; b.lock = b.ws;
+  var cards = b.party.map(btCard).filter(Boolean);
+  if (first) {
+    list = [{ who: "you", d: myPower(k) }];
+    if (rec.trial) list.push({ who: "trial", d: BT.trial });
+    cards.forEach(function (c) {
+      var on = c.skill === "always" || (c.skill && c.skill === el) || (c.skill === "trial" && !!rec.trial);
+      list.push({ who: c.id, s: c.s, d: c.pow * (on ? 2 : 1), sp: on ? c.skill : "" });
+    });
+  } else {
+    list = [{ who: "second", d: BT.second }];
+    cards.forEach(function (c) { if (c.skill === "second") list.push({ who: c.id, s: c.s, d: c.pow, sp: c.skill }) });
+  }
+  var ex = b.hp <= 0, sum = list.reduce(function (a, x) { return a + x.d }, 0), from = ex ? b.exHp : b.hp, to = Math.max(0, from - sum);
+  var out = { k: k, list: list, sum: sum, party: b.party.slice(), ex: ex, boss: ex ? ENEMIES[5].id : weekBoss(b.ws).id, from: from, to: to, max: ex ? exMax(b) : b.max, win: to === 0 };
+  if (ex) b.exHp = to; else b.hp = to;
+  if (ex && !to) { b.exN++; b.exHp = exMax(b) }
   return out;
 }
 function addTest(k, v, date) {
@@ -157,7 +267,7 @@ function reiProgress(t) {
   var saved = state.mon.reishia || {};
   var first = saved.first === 1 || saved.first === 2 ? saved.first : 0;
   // day3＝出会い、day10＝進化先を選べる、day20＝両方の姿。名前は日数で進化していた頃のまま（保存データの互換）
-  var next = { first: first }, met = isDay(saved.day3) ? saved.day3 : dates[2], hits = met ? weekHits(dates, met) : [];
+  var next = { first: first }, met = isDay(saved.day3) ? saved.day3 : dates[2], hits = met ? legendHits("reishia", dates, met, t) : [];
   [["day3", met], ["day10", hits[LEGEND_WEEKS[0] - 1]], ["day20", hits[LEGEND_WEEKS[1] - 1]]].forEach(function (x) {
     var day = isDay(saved[x[0]]) ? saved[x[0]] : x[1];
     if (day) next[x[0]] = day;
@@ -201,7 +311,7 @@ var AMA_HOW = ["累計6日", "週3日を" + LEGEND_WEEKS[0] + "週", "週3日を
 function amaProgress(t) {
   var dates = reiProgress(t).dates, old = state.mon.ama, saved = {}, stage = 0, later = "";
   if (!old || typeof old !== "object") old = {};
-  var met = isDay(old.day6) ? old.day6 : dates[5], hits = met ? weekHits(dates, met) : [];
+  var met = isDay(old.day6) ? old.day6 : dates[5], hits = met ? legendHits("amaterasu", dates, met, t) : [];
   var reach = [met, hits[LEGEND_WEEKS[0] - 1], hits[LEGEND_WEEKS[1] - 1]];
   for (var i = AMA_DAYS.length - 1; i >= 0; i--) {
     var n = AMA_DAYS[i], key = "day" + n, day = old[key];
@@ -288,9 +398,13 @@ function initState() {
   if (raw && d && d.records.length) { // 新しい画面にした日、念のため元のデータを別のキーに1回だけ写しておく
     try { if (!localStorage.getItem(KEY + "-before-v2")) localStorage.setItem(KEY + "-before-v2", raw) } catch (e) {}
   }
+  if (raw && d && d.records.length && !(d.mon && d.mon.battle)) { // ボス戦が始まる前のデータも1回だけ写しておく
+    try { if (!localStorage.getItem(KEY + "-before-battle")) localStorage.setItem(KEY + "-before-battle", raw) } catch (e) {}
+  }
   state = d || { records: [] };
   normState();
   syncLegends();
+  syncBattle();
   save();
   return state;
 }
@@ -638,7 +752,7 @@ function setsSummary(sets) {
 }
 function recMinStr(r) { return r.minutes ? r.minutes + "分" : "時間不明" }
 
-// input: {date, exercise, minutes, feeling, mode, sets, round, v}
+// input: {date, exercise, minutes, feeling, mode, sets, round, v, trial（小さな挑戦をした）, done（できた）}
 // 個人のRank用XPとトレーナー3人共通のEXPは別に計算。
 function recordWorkout(input) {
   var d = state, m = d.mon, date = input.date || today();
@@ -654,11 +768,27 @@ function recordWorkout(input) {
   if (typeof input.v === "string" && input.v) rec.v = input.v;
   var k = exKeyOf(rec.exercise);
   if (k) rec.lv = d.menus[k].lv;
+  if (input.trial && firstToday && trialStep(k)) { rec.trial = 1; rec.done = input.done ? 1 : 0 }
   var before = d.mon.reishia || {}, amaBefore = amaProgress(today()).stage, chBefore = chapterProgress();
+  var bt = m.battle = battleNow(today());
   d.records.push(rec);
-  var rp = syncReishia(), amaNow = syncAma(), ch = syncChapter();
 
   var res = { rec: rec, k: k, attr: attrOfName(rec.exercise), firstToday: firstToday, isBack: isBack };
+  var ws = weekStart(date), n = weekDays(d.records, ws), lg = firstToday ? 20 : 10;
+  res.n = n; res.evolved = [];
+  res.battle = battleAttack(bt, rec, k, firstToday);
+  if (res.battle && res.battle.ex && res.battle.win) res.evolved = growParty(bt); // 裏ボスのごほうび
+  if (firstToday && ws >= weekStart(m.v2since)) {
+    // 週3日目：連れて行った3枚が育ち、コモンかレアが1枚。週5日目：超レアが1枚。引くカードがなければEXP
+    if (n === 3 && !m.mid3[ws]) { m.mid3[ws] = 1; res.mid = true; lg += 100; res.evolved = res.evolved.concat(growParty(bt)); drawCard([0, 1]) }
+    if (n === 5 && !m.boss5[ws]) { m.boss5[ws] = 1; res.boss = true; drawCard([2]) }
+  }
+  if (rec.done && ++d.menus[k].ok >= BT.clear) { // 同じ挑戦が3回できた。次の形へ
+    res.step = { k: k, from: myPower(k), text: trialStep(k) };
+    d.menus[k].ok = 0; d.menus[k].step = res.step.text; d.menus[k].lv++;
+    res.step.to = myPower(k);
+  }
+  var rp = syncReishia(), amaNow = syncAma(), ch = syncChapter();
   if (!before.day20 && rp.saved.day20) res.rei = "レイシアの全形態がそろった！";
   else if (!before.day10 && rp.choose) res.rei = "コレクションでレイシアの進化先を選ぼう";
   else if (!before.day3 && rp.saved.day3) res.rei = "聖剣の少女を獲得！ コレクションで会おう";
@@ -667,13 +797,6 @@ function recordWorkout(input) {
   if (k && !ch.done && ch.n > chBefore.n) res.chap = { k: k, n: ch.count[k], from: chBefore.n, to: ch.n }; // 今回の記録で1夜進んだ
   res.gain = recXP(rec, firstToday);
   res.lvAfter = levelInfo(computeXP(d.records)).lv; res.levelUp = res.lvAfter > lvBefore;
-  var ws = weekStart(date), n = weekDays(d.records, ws), lg = firstToday ? 20 : 10;
-  res.n = n;
-  if (firstToday && ws >= weekStart(m.v2since)) {
-    // 週3日目：持っているカードが育ち、コモンかレアが1枚。週5日目：超レアが1枚。引くカードがなければEXP
-    if (n === 3 && !m.mid3[ws]) { m.mid3[ws] = 1; res.mid = true; lg += 100; res.evolved = growMonsters(); drawCard([0, 1]) }
-    if (n === 5 && !m.boss5[ws]) { m.boss5[ws] = 1; res.boss = true; drawCard([2]) }
-  }
   function drawCard(rars) {
     var nb = pickNewBuddy(rars);
     if (nb) { m.owned[nb] = { exp: 0, evo: 0 }; m.newBuddy = nb; res.newBuddy = nb }
@@ -758,7 +881,7 @@ function mailSync(t) {
     var wd = weekDays(state.records, lw), sets = 0;
     state.records.forEach(function (r) { if (weekStart(r.date) === lw) sets++ });
     if (wd > 0) {
-      o = mailAdd(key, { from: "trainer", title: "先週のふりかえり（" + md(lw) + "〜）", body: "先週は " + wd + "日・" + sets + "セット。" + (wd >= 5 ? "ボスまで倒して、5日やりきったね！" : wd >= 3 ? "中ボス撃破。最低ラインはクリア！" : "やった日があった。それで十分。") + " 今週もこの調子で。", gift: { exp: 50 } }, t);
+      o = mailAdd(key, { from: "trainer", title: "先週のふりかえり（" + md(lw) + "〜）", body: "先週は " + wd + "日・" + sets + "セット。" + (wd >= 5 ? "5日やりきったね！" : wd >= 3 ? "週3日を達成。目標クリア！" : "やった日があった。それで十分。") + " 今週もこの調子で。", gift: { exp: 50 } }, t);
       if (o) added.push(o);
     } else m.mailSent[key] = 1;
   }
@@ -812,6 +935,7 @@ function applyImport(d) {
     if (r.round > 0) o.round = Math.floor(+r.round);
     if (typeof r.v === "string" && /^[A-Za-z0-9_-]{11}$/.test(r.v)) o.v = r.v;
     if (r.lv > 0) o.lv = Math.floor(+r.lv);
+    if (r.trial) { o.trial = 1; o.done = r.done ? 1 : 0 }
     if (r.mode === "sets" && Array.isArray(r.sets)) { o.mode = "sets"; o.sets = r.sets.map(function (s) { return { kg: +s.kg || 0, reps: +s.reps || 0 } }) }
     return o;
   });
@@ -823,6 +947,7 @@ function applyImport(d) {
   if (Array.isArray(d.tests)) state.tests = d.tests;
   normState();
   syncLegends();
+  syncBattle();
   // 取り込んだ記録ぶんの卵・ボスを後から二重に出さない
   state.records.forEach(function (r) { state.mon.eggDays[r.date] = state.mon.eggDays[r.date] || 1 });
   weeksDoneList(state.records).forEach(function (w) { state.mon.bossWeeks[w] = state.mon.bossWeeks[w] || 1 });

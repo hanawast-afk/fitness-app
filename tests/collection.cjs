@@ -1,5 +1,5 @@
 // node tests/collection.cjs
-// 頑張ると手に入り（週3日目・週5日目・節目）、続けると進化する（週3日できた週の累計）。
+// 頑張ると手に入り（週3日目・週5日目・節目）、連れて行くと進化する（ボス戦の3枚に、週3日できた週が入る）。
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
@@ -21,7 +21,13 @@ function begin(state) {
 }
 function workout(week,day) {
   now = at(week,day);
-  return app.recordWorkout({exercise:"腕立て",date:now});
+  // 週の始めに、まだ育つカードを優先して選び直す
+  const cards = app.btCards().sort((a,b)=>(b.left>0)-(a.left>0) || b.r-a.r);
+  app.setParty(cards.slice(0,3).map(c=>c.id));
+  const res = app.recordWorkout({exercise:"腕立て",date:now});
+  for (const i of res.ama || []) app.amaMarkSeen(i);
+  if (app.reiProgress(now).choose) app.chooseReishia(1);
+  return res;
 }
 const owned = () => app.state.mon.owned;
 const rarity = r => Object.keys(owned()).filter(id=>app.monById(id).r===r).length;
@@ -36,14 +42,13 @@ for (let w=0;w<8;w++) for (const d of [0,2,4]) {
   assert.equal(Object.keys(owned()).length-before,d===4 ? 1 : 0);
   assert.equal(!!res.newBuddy,d===4);
   const r = app.reiProgress(now), a = app.amaProgress(now);
-  if (r.choose) app.chooseReishia(1);
   for (const [key,on] of [["rei",r.owned[0]],["rei2",r.saved.day10],["rei3",r.saved.day20],["ama1",a.stage>0],["ama2",a.stage>1],["ama3",a.stage>2]]) {
     if (on && !log[key]) log[key] = days;
   }
 }
 assert.deepEqual(log,{rei:3,ama1:6,rei2:9,ama2:12,rei3:21,ama3:24});
 assert.equal(rarity(2),0);
-for (const [id,o] of Object.entries(owned())) { // 進化は出会ってからの週数どおり
+for (const [id,o] of Object.entries(owned())) { // 進化は連れて行った週数どおり
   const need = app.EVO_WEEKS[app.monById(id).r];
   assert.equal(!!o.evo,app.monWeeks(o)>=need,id);
 }
@@ -53,7 +58,7 @@ const kept = JSON.stringify(owned());
 workout(12,0); workout(12,1);
 assert.equal(JSON.stringify(owned()),kept);
 
-// ---- 週5日：5日目は必ず超レア。20週で全部そろい、全部進化する ----
+// ---- 週5日：5日目は必ず超レア。20週で全部そろい、3枚ずつでも全部進化する ----
 begin();
 for (let w=0;w<20;w++) for (let d=0;d<5;d++) {
   const res = workout(w,d);

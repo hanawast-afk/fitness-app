@@ -29,7 +29,10 @@
 
 - 2026-12-29 トレーナーの進化は「章」で進む。本番はホムラの1章だけ。進み具合と保存は `js/core.js` の `chapterProgress` / `evolveChapter`（任意項目 `mon.chapter`：`since`/`ready`/`evolved`/`read`。筋トレした日を数え、6日で嵐の夜）。物語・一言・進化の画面は `js/chapter.js` と `css/chapter.css` で、見本 `mock/chapter.html` と共用。描画と音は `mock/dawn-fx.js`・`mock/dawn-sound.js`（本番も読む）。いまの姿は `trainerStage(k)` で決め、絵を出すときは段階を直接書かない。テストは `tests/chapter-core.cjs`・`chapter.cjs`・`chapter-app.cjs`。経緯と未決は notes/2026-12-29-進化を章にする.md。
 
-- 2026-12-29 週のボス戦の見本は `mock/boss.html`（保存なし、本番は未反映）。連れて行った3枚だけが進化する方針。今の本番は全カードに週数が入るまま。詳細は notes/2026-12-29-週のボス戦とカードの使い道.md。
+- 2026-12-29 週のボス戦を本番に試験反映。**週数が入る（進化する）のは、ボス戦に連れて行った3枚だけ**（上の「持っているカード全部に入る」「記録から数える」は古い）。計算は `js/core.js` の `battleNow`（今の状態。保存しない）/ `battleAttack` / `growParty` / `setParty`、画面は `js/ui.js` の `battlePanel` / `partySheet`、攻撃の演出は `js/battle.js` の `playBattle`（保存に触れない）、見た目は `css/battle.css`。数字は `BT` / `BT_POW` にまとめてある。
+  - 保存は任意項目 `mon.battle`。レジェンドの週数は `mon.battle.w`、モンスターは今までどおり `mon.owned[id].w`。攻撃ずみの日は `hit` に残し、記録を消して入れ直しても二重に攻撃しない。始まる前のデータは `fitness-app-v1-before-battle` に1回だけ写してある。
+  - 小さな挑戦：記録に任意の `trial` / `done`。3回できると `menus.<種目>.lv` が上がる（回数は `menus.<種目>.ok`、内容は `STEPS`）。
+  - 「中ボス・ボス」は週3日目・5日目の呼び名としては使わない（週のボスと紛らわしいため）。見本は `mock/boss.html`。詳細は notes/2026-12-29-週のボス戦とカードの使い道.md。
 
 ## 変更するときの注意
 - **デザインのルール（2026-12-20）**：文字サイズ・角丸・余白は `css/app.css` 先頭のトークン（`--fs-*` `--r-*` `--sp-*`）だけを使い、その場で数値を決めない。色は「種目の3色（`--c-fire` など）＝その種目」「`--pri`（白／ライトは紺）＝操作」「`--acc`（金）＝ごほうび」。目立たせるのは今日の番だけ。アイコンに絵文字を増やさない。

@@ -57,8 +57,9 @@ for (const [n,i] of [[6,0],[12,1],[24,2]]) {
   app.initState();
   assert.equal(app.amaNext(),"");
 }
-load(days(11,1)); // 降臨を見ないまま12日目：古い順に続けて見せる
-assert.deepEqual(plain(app.recordWorkout({exercise:"腕立て",date:t}).ama),[0,1]);
+load(days(11,1)); // 降臨を見るまでは連れて行けないので、育たない
+assert.equal(app.recordWorkout({exercise:"腕立て",date:t}).ama,undefined);
+assert.deepEqual(plain(app.amaUnseen()),[0]);
 app.amaMarkSeen(2); // 届いていない姿は既読にできない
 assert.equal(progress().seen,0);
 

@@ -1,0 +1,66 @@
+/* ===== 週のボス戦（2026-12-29）：ホームの枠・攻撃の演出・連れて行くカードを選ぶ画面 ===== */
+.wkq.bt{padding-top:var(--sp-5)}
+.wkq.bt .hd{margin-bottom:var(--sp-2)}
+.wkq.bt h3{margin:0;font-size:var(--fs-base);color:#fff;text-shadow:0 2px 4px #000}
+.wkq.bt .btparty+.hd,.wkq.bt .btnote+.hd{margin:var(--sp-4) 0 var(--sp-3)}
+.bthp{height:14px;border-radius:var(--r-xs);background:#000b;border:1px solid #fff6;overflow:hidden}
+.bthp i{display:block;height:100%;background:linear-gradient(90deg,#c2293f,#ff7a59);transition:width .3s}
+.btfoe{position:relative;height:120px;margin:var(--sp-2) 0}
+.btfoe svg{height:100%;width:100%}
+.btrow{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:var(--fs-md);text-shadow:0 1px 3px #000}
+.btrow .chip{flex:none;width:auto;padding:0 var(--sp-4);color:var(--fg);text-shadow:none}
+.btnote{margin:var(--sp-2) 0;font-size:var(--fs-sm);line-height:1.5;text-shadow:0 1px 3px #000}
+.btparty{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
+.btc{--k:#8a97ab;display:block;width:100%;min-width:0;padding:0 0 var(--sp-1);border:2px solid var(--k);border-radius:var(--r-md);overflow:hidden;background:#121b36;color:#fff;text-align:center}
+.btc.k1{--k:#4aa8ff}
+.btc.k2{--k:#c084fc}
+.btc.k3{--k:#ffcb47}
+.btc>img,.btc>svg,.btc>img.art.mimg{display:block;width:100%;height:84px;min-height:0;object-fit:contain}
+.btc.k3>img{object-fit:cover;object-position:50% 20%}
+.btc b{display:block;padding:0 2px;font-size:var(--fs-xs);line-height:1.3;text-wrap:balance}
+.btc small,.btc em{display:block;font-size:var(--fs-xs);line-height:1.4;color:#ffe08a}
+.btc em{padding:0 2px;font-style:normal;color:#c9d4f0}
+.btparty.pick{margin:var(--sp-3) 0;align-items:start}
+.btparty.pick .btc{opacity:.6}
+.btparty.pick .btc[aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px var(--acc)}
+.partyGo{position:sticky;bottom:0;z-index:2}
+.btparty.one{grid-template-columns:150px;justify-content:center;margin-bottom:var(--sp-3)}
+.btparty.one .btc>img.art.mimg,.btparty.one .btc>img,.btparty.one .btc>svg{height:150px}
+.btnext{padding:var(--sp-3);border-radius:var(--r-sm);background:var(--card2)}
+/* 小さな挑戦 */
+.trialb{display:flex;align-items:center;gap:var(--sp-3);width:100%;margin:0 0 var(--sp-3);padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card2);color:var(--fg);text-align:left;font-size:var(--fs-md);line-height:1.45}
+.trialb b,.trialb small{display:block}
+.trialb small{font-size:var(--fs-sm);color:var(--sub)}
+.trialb i{flex:none;width:24px;height:24px;border:2px solid var(--sub);border-radius:var(--r-xs);display:grid;place-items:center}
+.trialb[aria-pressed=true]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.trialb[aria-pressed=true] i{background:var(--c);border-color:var(--c)}
+.trialb[aria-pressed=true] i::after{content:"";width:6px;height:11px;margin-top:-3px;border:solid var(--on-c);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.trialq{margin:0 0 var(--sp-3);font-weight:700}
+.trialq small{display:block;margin-top:var(--sp-1);font-weight:500;color:var(--sub)}
+.hqd .btn.block+.btn.block{margin-top:var(--sp-3)}
+.res .evos small{display:block;margin-top:var(--sp-1);font-size:var(--fs-sm);line-height:1.5}
+/* 攻撃の演出 */
+.btScene{position:relative;isolation:isolate;width:min(400px,94%);padding:var(--sp-4);border-radius:var(--r-lg);overflow:hidden;color:#fff;background:#111827;border:2px solid #8593ad;box-shadow:var(--shadow);text-align:center}
+.btScene::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#050812b3,#05081240 45%,#050812d9)}
+.btScene .hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:var(--sp-2)}
+.btScene h2{margin:0;font-size:var(--fs-lg)}
+.btScene .wsum{font-size:var(--fs-md);font-weight:800}
+.btScene .btfoe{height:170px}
+.btScene .btc{padding:0}
+.btend{min-height:72px;margin:var(--sp-3) 0 0;font-size:var(--fs-md)}
+.btend b{font-size:var(--fs-2xl);color:#ffe08a}
+.btend strong{display:block;font-size:var(--fs-xl);color:#ffe08a}
+.btScene .tap{border:0;background:none;color:#cbd5ee;min-height:44px;font-size:var(--fs-sm)}
+.btScene.won .btfoe svg{filter:grayscale(1) brightness(.5);transform:rotate(12deg) translateY(12px);transition:.4s}
+.bthit{position:absolute;inset:28% 0 auto;font-weight:900;font-size:var(--fs-3xl);line-height:1.1;text-shadow:0 2px 0 #7d1530,0 0 12px #000;pointer-events:none}
+.bthit small{display:block;font-size:var(--fs-base)}
+.bthit.sp{color:#ffe08a;font-size:calc(var(--fs-3xl)*1.3)}
+.btc.act{box-shadow:0 0 0 3px #ffe08a}
+@media(prefers-reduced-motion:no-preference){
+  .shake svg{animation:btshake .3s}
+  .bthit{animation:btpop .4s both}
+  .btc.act{animation:btjump .32s}
+  @keyframes btshake{25%{transform:translateX(-9px)}60%{transform:translateX(8px)}}
+  @keyframes btpop{0%{transform:scale(.4);opacity:0}55%{transform:scale(1.15);opacity:1}}
+  @keyframes btjump{50%{transform:translateY(-14px)}}
+}
