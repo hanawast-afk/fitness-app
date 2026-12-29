@@ -411,10 +411,12 @@ function createAmaScene(canvas, before, after, stage) {
 function playAmaSound(stage) {
   if (!state.settings.sound) return null;
   try {
-    _ac = _ac || new (window.AudioContext || window.webkitAudioContext)();
-    if (_ac.state === "suspended") _ac.resume();
-    var ac = _ac, t0 = ac.currentTime + .03, out = ac.createGain();
-    out.gain.value = .5; out.connect(ac.destination);
+    wakeAudio();
+    var ac = _ac, t0 = ac.currentTime + .03, out = ac.createGain(), limit = ac.createDynamicsCompressor(), last = ac.createGain();
+    // 小さなスピーカーでも届く音量にし、音が重なる山だけ抑える
+    out.gain.value = 1.7; limit.threshold.value = -12; limit.ratio.value = 10; limit.attack.value = .003;
+    last.gain.value = .7; // 音割れを防ぐ
+    out.connect(limit); limit.connect(last); last.connect(ac.destination);
     function voice(at, freq, length, volume, type, attack, slide) {
       var o = ac.createOscillator(), g = ac.createGain(), t = t0 + at;
       o.type = type; o.frequency.setValueAtTime(freq, t);
@@ -424,7 +426,7 @@ function playAmaSound(stage) {
       o.connect(g); g.connect(out); o.start(t); o.stop(t + length + .05);
     }
     var pluck = function (at, f, v) { voice(at, f, 1.7, v || .24, "triangle", .006); voice(at, f * 2.003, .8, (v || .24) * .35, "sine", .005) };
-    var drum = function (at, v) { voice(at, 118, .9, v, "sine", .005, 44) };
+    var drum = function (at, v) { voice(at, 118, .9, v, "sine", .005, 44); voice(at, 250, .35, v * .5, "triangle", .004, 120) };
     var bell = function (at, f, v) { [1, 2.01, 2.76, 4.1].forEach(function (m, i) { voice(at, f * m, 3.4 - i * .6, v / (1 + i * 1.6), "sine", .02) }) };
     var wind = function (at, length, v) {
       var size = Math.ceil(ac.sampleRate * length), b = ac.createBuffer(1, size, ac.sampleRate), d = b.getChannelData(0);
@@ -452,7 +454,7 @@ function playAmaSound(stage) {
       bell(5.6, D / 2, .2); bell(5.7, D * 2, .12); [D, A, D * 2, E * 2, A * 2].forEach(function (f, j) { pluck(6.9 + j * .08, f, .2) });
     }
     return function () { // スキップや画面を離れたとき
-      try { out.gain.setTargetAtTime(0, ac.currentTime, .06); setTimeout(function () { out.disconnect() }, 500) } catch (e) {}
+      try { out.gain.setTargetAtTime(0, ac.currentTime, .06); setTimeout(function () { last.disconnect() }, 500) } catch (e) {}
     };
   } catch (e) { return null }
 }
@@ -460,6 +462,7 @@ function playAmaSound(stage) {
 // ---------- 画面 ----------
 // list の姿を順に見せる。opt.seen(i) は見終えた・スキップした時点。done(true) は「BOXで会う」。
 function showAmaFx(list, opt, done) {
+  wakeAudio(); // 絵の読み込みを待つ前、タップの中で音を起こす
   var i = list[0], a = AMATERASU[i], fx = AMA_FX[i], rest = list.slice(1);
   var scrim = layer('<section class="amaFx" data-stage="' + i + '" role="dialog" aria-modal="true" aria-label="アマテラスの' + AMA_GOAL[i] + '">' +
     '<img alt="' + a.alt + '" src="' + amaSrc(i) + '"><canvas aria-hidden="true"></canvas>' +

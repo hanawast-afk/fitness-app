@@ -12,10 +12,18 @@ var chara = { mode: "idle", say: "", t: null };
 
 // ---------- 効果音（任意ON/OFF。Web Audio。外部ファイルなし） ----------
 var _ac = null;
-function tone(seq) {
+// iPhoneでは、タップの処理の中で音を起こさないと鳴らない。動画から戻ったあとの中断からも復帰させる。
+function wakeAudio() {
   if (!state.settings.sound) return;
   try {
     _ac = _ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (_ac.state !== "running") { var p = _ac.resume(); if (p && p.catch) p.catch(function () {}) }
+  } catch (e) {}
+}
+function tone(seq) {
+  if (!state.settings.sound) return;
+  wakeAudio();
+  try {
     var t = _ac.currentTime;
     seq.forEach(function (n) {
       var o = _ac.createOscillator(), g = _ac.createGain();
@@ -964,7 +972,7 @@ function amaterasuGallery() {
     (p.need ? '<div class="amaGoal"><span>' + AMA_GOAL[p.stage] + 'まで あと' + p.left + '日</span><small>累計 ' + p.total + ' / ' + p.need + '日</small></div>' +
       '<div class="gauge"><i style="width:' + Math.min(100, 100*p.total/p.need) + '%"></i></div>' :
       fresh ? "" : '<div class="amaGoal"><span>すべての姿がそろいました</span></div>') +
-    '<a class="dawnLink" href="mock/amaterasu.html?v=1&amp;sound=' + (state.settings.sound ? "1" : "0") + '">3つの演出を体験する<span>保存なし ›</span></a></section>';
+    '<a class="dawnLink" href="mock/amaterasu.html?v=2&amp;sound=' + (state.settings.sound ? "1" : "0") + '">3つの演出を体験する<span>保存なし ›</span></a></section>';
 }
 function showAmaterasu(i) {
   var a = AMATERASU[i];
