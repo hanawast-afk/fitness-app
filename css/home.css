@@ -80,3 +80,42 @@
 
 @media(max-width:350px){.hqn{font-size:var(--fs-2xl)}.hqsay{width:60%}}
 @media(prefers-reduced-motion:reduce){.hqsay.anim{animation:none}.hr2{transition:none}}
+
+/* ===== 成長・BOX・設定の枠（2026-12-29）：上に場所の絵と見出し、下に中身。組み立ては ui.js の placePanel() ===== */
+.pq,.gq{--rim:#d9a441;--rim-d:#6d4310;--ink:#0a0d18}
+.pq{position:relative;margin:var(--sp-6) 3px var(--sp-5);background:var(--card);border-radius:var(--r-xs) var(--r-md) var(--r-md) var(--r-md);
+  box-shadow:0 0 0 2px var(--rim),0 0 0 3px var(--ink),0 5px 0 3px var(--rim-d)}
+.pq:first-child{margin-top:var(--sp-4)}
+.pqh{position:relative;isolation:isolate;height:92px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:var(--sp-1);padding:var(--sp-2) var(--sp-4) 0;overflow:hidden;background:var(--ink);border-radius:var(--r-xs) var(--r-md) 0 0;box-shadow:0 2px 0 var(--rim)}
+.pqh::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(5,8,18,.75),rgba(5,8,18,.4) 50%,transparent 72%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.pq .pqh h2{margin:0;color:#fff;font-size:var(--fs-xl);line-height:1.25;font-weight:800;letter-spacing:.03em;text-shadow:0 2px 0 #000a,2px 0 0 #000a,-2px 0 0 #000a,0 -2px 0 #000a,0 3px 8px #000}
+.pq .pqh small{max-width:66%;font-size:var(--fs-sm);line-height:1.4;font-weight:700;color:#ffe39a;text-shadow:0 1px 2px #000,0 0 4px #000}
+.pqd{padding:var(--sp-4) var(--sp-3) var(--sp-3);border-radius:0 0 var(--r-md) var(--r-md);background:linear-gradient(180deg,color-mix(in srgb,var(--t1) 16%,var(--card)),var(--card) 90px)}
+.pq .pqd>p:first-child{margin-top:0}
+.pq.star{--rim:#8fa3e0;--rim-d:#323f75;--t1:#4c62b8;--t2:#27346f}
+.pq.log{--rim:#a87850;--rim-d:#452a18;--t1:#8d5c38;--t2:#54331d}
+.pq.camp{--t1:#d9782e;--t2:#87401a}
+.pq.altar{--rim:#a9c4e6;--rim-d:#3c5375;--t1:#4b82c4;--t2:#25477a}
+.pq.den{--rim:#a9bf6a;--rim-d:#44542a;--t1:#5c8f3d;--t2:#30531f}
+.pq.menu{--t1:var(--c);--t2:var(--cd);--rim:color-mix(in srgb,var(--c) 70%,#ffe39a);--rim-d:var(--cd)}
+.pq.work{--rim:#cf9468;--rim-d:#5f3a22;--t1:#2f8f8c;--t2:#195250}
+.pq.vault{--rim:#d9a441;--rim-d:#5a3a12;--t1:#a8741f;--t2:#5f3d0e}
+
+/* 成長の種目：ホームと同じ試練の場の絵にする */
+.gq{box-shadow:0 0 0 2px var(--rim),0 0 0 3px var(--ink),0 5px 0 3px var(--rim-d);margin-left:3px;margin-right:3px;border-radius:var(--r-md)}
+.gqb{isolation:isolate;height:104px;background:var(--cd);border-radius:var(--r-md) var(--r-md) 0 0;box-shadow:0 2px 0 var(--rim)}
+.gqb .hart{object-position:50% 25%}
+.gqb::before{z-index:-1;background:linear-gradient(90deg,rgba(5,8,18,.6),rgba(5,8,18,.2) 52%,transparent 70%)}
+.gqb::after{display:none}
+.gqtab{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 2px var(--rim),0 0 0 3px var(--ink);text-shadow:0 1px 1px rgba(0,0,0,.7)}
+.pq.menu .pqh .hart{object-position:50% 25%}
+
+/* 中身の細部：枠の内側に線が重ならない・狭い画面ではみ出さない */
+.pqd>.vrow:first-child,.pqd>.sr2:first-child{border-top:0;padding-top:0}
+.pqd .sr2{white-space:nowrap}
+.pqd .sr2 span{white-space:normal}
+.mcal{grid-template-columns:repeat(7,minmax(0,1fr))}
+.mcal .d.today{margin:0 auto;padding:0;border:0;border-radius:50%;box-shadow:none}
+.bfil .chip{white-space:nowrap}
+@media(max-width:350px){.bfil .chip{font-size:var(--fs-sm)}}
+.pqd>.bfil{gap:var(--sp-1)}.pqd>.bfil .chip{flex:1 1 auto;font-size:var(--fs-sm);min-height:44px}

@@ -415,6 +415,11 @@ function homeRow(kind, art, tab, title, detail, attr) {
   return '<button class="hr2 ' + kind + '" ' + attr + '>' + art + '<span class="hqtab">' + tab + '</span>' +
     '<span class="hrt"><b>' + title + '</b><small>' + detail + '</small></span><i class="chev"></i></button>';
 }
+// ほかのタブの枠：上＝場所の絵と見出し、下＝中身。kind で枠の色、art は chara/home/ の名前
+function placePanel(kind, art, tab, title, note, body, attr) {
+  return '<section class="pq ' + kind + '"' + (attr ? " " + attr : "") + '><span class="hqtab">' + tab + '</span>' +
+    '<div class="pqh">' + homeArt(art) + '<h2>' + title + '</h2>' + (note ? '<small>' + note + '</small>' : '') + '</div><div class="pqd">' + body + '</div></section>';
+}
 function todayCard(k, st, said) {
   var t = today(), e = EXK[k], mn = state.menus[k];
   if (st === "done") {
@@ -460,7 +465,7 @@ function viewHome() {
   ui._newFloor = false;
   var news = [], nm = mailCount();
   if (nm) news.push(homeRow("mail", homeArt("mail"), "手紙", "手紙が" + nm + "通 届いています", "開いて読む", 'data-act="mail"'));
-  if (state.mon.newBuddy) news.push(homeRow("info", "", "カード", "新しいカード", "だれが来たか見に行く", 'data-act="newb"'));
+  if (state.mon.newBuddy) news.push(homeRow("info", homeArt("den"), "カード", "新しいカード", "だれが来たか見に行く", 'data-act="newb"'));
   var cm = parse(t).getMonth() + 1, testDone = state.tests.some(function (x) { return x.date.slice(0, 7) === t.slice(0, 7) });
   var h = todayCard(k, st, said) +
     reishiaNext(t) + amaNext() + news.join("") +
@@ -713,7 +718,7 @@ function growthCard(k) {
   var vl = Object.keys(cnt).map(function (x) { return esc(x) + " " + cnt[x] + "回" }).join("・");
   var T = trOf(k);
   return '<section class="gq ec ' + e.el + '"><span class="gqtab">' + GQTAB[e.el] + '</span>' +
-    '<div class="gqb"><span class="gqtr">' + trainerArt(k, 0, true) + '</span><span class="gqc" aria-hidden="true"><span>' + e.em + '</span></span>' +
+    '<div class="gqb">' + homeArt(k) + '<span class="gqc" aria-hidden="true"><span>' + e.em + '</span></span>' +
     '<div class="gqt"><h3>' + e.n + '</h3><small>担当 ' + T.n + '</small></div><span class="gqlv">Lv.' + state.menus[k].lv + '</span></div>' +
     '<div class="gqd">' + tb +
     '<div class="gp"><div class="gpl"><span class="plq">週のセット</span><span class="gps">1マス＝1セット</span></div>' + pips(k) + '</div>' +
@@ -766,10 +771,9 @@ function viewGrowth() {
     list += recRow(r, same);
   });
   return dawnTeam() + EXORDER.map(growthCard).join("") +
-    '<section class="card"><h2>📷 体の写真（月1回・この端末の中だけ）</h2><div class="small">これから作ります。</div></section>' +
-    '<section class="card"><h2>カレンダー（直近6週）　<span style="font-weight:700">いちばん長く続いた：' + st.best + '日</span></h2>' + calendar() + '</section>' +
-    '<section class="card rlist"><h2>記録<span class="cnt">' + rs.length + '件</span></h2>' + (list || '<div class="small">まだ記録がありません</div>') +
-    (rs.length > 15 ? '<button class="tbtn block more" data-act="listAll">' + (ui.listAll ? "たたむ" : "すべて見る（" + rs.length + "件）") + '</button>' : '') + '</section>';
+    placePanel("star", "star", "星見の塔", "カレンダー", "直近6週・最長 " + st.best + "日連続", calendar()) +
+    placePanel("log rlist", "log", "冒険日誌", "記録", "ぜんぶで" + rs.length + "件", (list || '<div class="small">まだ記録がありません</div>') +
+    (rs.length > 15 ? '<button class="tbtn block more" data-act="listAll">' + (ui.listAll ? "たたむ" : "すべて見る（" + rs.length + "件）") + '</button>' : ''));
 }
 function testSheet(k) {
   var e = EXK[k];
@@ -945,7 +949,7 @@ function openAmaBox(i) {
 function amaNext() {
   var list = amaUnseen();
   if (!list.length) return "";
-  return homeRow("info", "", "カード", list[0] ? "アマテラスが" + AMA_GOAL[list[0]] + "できるよ" : "アマテラスが降臨するよ", "タップで演出を見る", 'data-act="amaNew"');
+  return homeRow("info", homeArt("loom"), "カード", list[0] ? "アマテラスが" + AMA_GOAL[list[0]] + "できるよ" : "アマテラスが降臨するよ", "タップで演出を見る", 'data-act="amaNew"');
 }
 function showAmaterasu(i) {
   var a = AMATERASU[i];
@@ -1025,14 +1029,14 @@ function viewBox() {
   var have = list.filter(function (c) { return c.own }), none = list.filter(function (c) { return !c.own });
   function done(rs) { return all.every(function (c) { return c.own || rs.indexOf(c.r) < 0 }) }
   var over = [[[0, 1], "3"], [[2], "5"]].filter(function (x) { return done(x[0]) }).map(function (x) { return "週" + x[1] + "日目" });
-  return '<div class="colHead"><h2>コレクション</h2><b>' + all.filter(function (c) { return c.own }).length + ' / ' + all.length + '枚</b></div>' +
+  return placePanel("den", "den", "森のすみか", "コレクション", all.filter(function (c) { return c.own }).length + " / " + all.length + "枚",
     '<div class="colRules"><div><b>頑張ると手に入る</b>週3日目に1枚。週5日目は超レア</div><div><b>続けると進化する</b>週3日できた週を重ねる</div></div>' +
     '<div class="bfil" role="group" aria-label="レア度で絞り込む">' + [["all", "すべて"], ["3", RAR_NAME[3]], ["2", RAR_NAME[2]], ["1", RAR_NAME[1]], ["0", RAR_NAME[0]]].map(function (x) {
       return '<button class="chip sm" data-act="filter" data-v="' + x[0] + '" aria-pressed="' + (f === x[0]) + '">' + x[1] + '</button>';
     }).join("") + '</div>' +
     (have.length ? '<div class="colCards">' + have.map(cardTile).join("") + '</div>' : '<p class="colNote">' + (f === "all" ? "最初のカードは、筋トレ3日目にやってきます。" : "このレア度のカードは、まだありません。") + '</p>') +
-    (none.length ? '<h3 class="colSub">まだ出会っていないカード　' + none.length + '枚</h3><div class="colCards">' + none.map(cardTile).join("") + '</div>' : '') +
-    (over.length ? '<p class="colNote">' + over.join("と") + 'のカードは全部そろいました。かわりにトレーナーへ200 EXP。</p>' : '');
+    (over.length ? '<p class="colNote">' + over.join("と") + 'のカードは全部そろいました。かわりにトレーナーへ200 EXP。</p>' : '')) +
+    (none.length ? placePanel("altar", "altar", "封印の祭壇", "まだ見ぬカード", "あと" + none.length + "枚", '<div class="colCards">' + none.map(cardTile).join("") + '</div>') : '');
 }
 function cardSheet(html) { // 開いている間の姿の切り替えは、中身だけ差し替える
   var sheet = $("layer").querySelector(".cardSheet");
@@ -1059,7 +1063,7 @@ function dawnTrialUrl(k) {
 }
 function dawnTeam() {
   var p = trainerProgress();
-  return '<section class="card teamCard"><div class="dawnHeading"><h2><i class="dawnSun" aria-hidden="true"></i>夜明けを運ぶ三人</h2><b>共通 Lv.' + p.lv + '</b></div>' +
+  return placePanel("camp teamCard", "camp", "旅の野営地", "夜明けを運ぶ三人", "共通 Lv." + p.lv,
     '<p>小さな太陽を、東の山の頂へ。休む日は三人が交代で火を守ります。</p>' +
     '<div class="dawnRoster">' + EXORDER.map(function (k) {
       var t = trOf(k);
@@ -1069,7 +1073,7 @@ function dawnTeam() {
     '<div class="gauge"><i style="width:' + p.cur + '%"></i></div>' +
     '<details><summary>トレーナーの成長<span>次のLvまで ' + (100-p.cur) + ' EXP</span></summary>' +
     '<p>どの種目でも3人が一緒に成長します。1日の最初の記録で20 EXP、2回目からは10 EXP。週3日目はさらに100 EXP。100 EXPごとに共通レベルが上がります。</p></details>' +
-    '<a class="dawnLink" href="' + dawnTrialUrl() + '">進化を体験する<span>保存なし ›</span></a></section>';
+    '<a class="dawnLink" href="' + dawnTrialUrl() + '">進化を体験する<span>保存なし ›</span></a>');
 }
 // 進化は体験版のページ内だけ。本番では「旅立ち」を表示し、記録にも設定にも書き込まない。
 function dawnProfile(k, i) {
@@ -1094,24 +1098,25 @@ function trainerDetail(k) {
 
 // ---------- 設定 ----------
 function viewSet() {
-  var h = '<div class="secn">種目と動画（今日の番で気分で選べる。前回と違う動画が最初に出る）</div>';
+  var h = "", b;
   EXORDER.forEach(function (k) {
     var e = EXK[k], mn = state.menus[k], vs = mn.videos;
-    h += '<section class="card xs ec ' + e.el + '"><div class="gh"><span class="em">' + e.em + '</span><b>' + e.n + '</b><span class="lv">動画 ' + vs.length + '本</span></div>' +
-      vs.map(function (v, i) {
+    b = vs.map(function (v, i) {
         return '<div class="vrow"><a class="vp" href="' + ytUrl(v.id) + '" target="_blank" rel="noopener" aria-label="' + esc(v.t) + 'を開く">▶</a><div class="vt"><b>' + esc(v.t) + '</b><small>' + [v.ch, v.min ? v.min + "分" : ""].filter(Boolean).map(esc).join("・") + '</small></div>' +
           '<button class="vd" data-act="delv" data-v="' + k + '" data-i="' + i + '" aria-label="' + esc(v.t) + 'を消す">✕</button></div>';
       }).join("") +
       '<button class="addv" data-act="addv" data-v="' + k + '">＋ 動画を足す</button>' +
       '<div class="lad"><b>形のはしご</b>　いまは Lv.' + mn.lv + '「' + esc(mn.step) + '」<span class="small" style="display:block">はしご（上げ方）はこれから決めます</span></div>' +
-      (mn.weight ? '<div class="lad"><b>重り</b>　' + esc(mn.weight) + '</div>' : '') + '</section>';
+      (mn.weight ? '<div class="lad"><b>重り</b>　' + esc(mn.weight) + '</div>' : '');
+    h += placePanel("menu ec " + e.el, k, TRIAL[e.el], e.n, "動画 " + vs.length + "本", b);
   });
   var t = state.settings.theme;
-  h += '<div class="secn">表示</div><section class="card"><div class="sr2">テーマ</div><div class="seg" role="group" aria-label="テーマ">' +
+  h += '<p class="colNote">動画は今日の番で選べます。最初に出るのは、前回と違う動画です。</p>' +
+    placePanel("work", "work", "工房", "画面と音", "", '<div class="sr2">テーマ</div><div class="seg" role="group" aria-label="テーマ">' +
     [["auto", "自動"], ["dark", "ダーク"], ["light", "ライト"]].map(function (x) { return '<button data-act="theme" data-v="' + x[0] + '" aria-pressed="' + (t === x[0]) + '">' + x[1] + '</button>' }).join("") + '</div>' +
-    '<div class="sr2" style="margin-top:8px">効果音<button class="btn sec2" style="min-height:40px;font-size:14px" data-act="sound">' + (state.settings.sound ? "オン" : "オフ") + '</button></div></section>' +
-    '<div class="secn">データ（この端末の中だけ。サーバーには送らない）</div><section class="card">' +
-    '<div class="sr2">バックアップ<span>記録・コレクション・トレーナー・種目と動画・力だめし</span></div><div class="row"><button class="btn sec2" style="flex:1" data-act="export">書き出す</button><button class="btn sec2" style="flex:1" data-act="import">読み込む</button></div><input type="file" id="file" accept="application/json,.json" hidden></section>' +
+    '<div class="sr2" style="margin-top:8px">効果音<button class="btn sec2" style="min-height:40px;font-size:14px" data-act="sound">' + (state.settings.sound ? "オン" : "オフ") + '</button></div>') +
+    placePanel("vault", "vault", "宝物庫", "バックアップ", "記録はこの端末の中だけ",
+    '<div class="sr2">入るもの<span>記録・コレクション・トレーナー・種目と動画・力だめし</span></div><div class="row"><button class="btn sec2" style="flex:1" data-act="export">書き出す</button><button class="btn sec2" style="flex:1" data-act="import">読み込む</button></div><input type="file" id="file" accept="application/json,.json" hidden>') +
     '<a class="linkb oldv" href="v1/">前の版の画面を開く（記録は同じものを使います）</a>';
   return h;
 }

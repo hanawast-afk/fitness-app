@@ -614,15 +614,10 @@ button.say1{width:100%;text-align:left;padding:0;border:0;background:none}
 }
 
 /* コレクション：23枚を同じ大きさのカードで並べる。--k はレア度の色 */
-.colHead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:var(--sp-2)}
-.colHead h2{font-size:var(--fs-xl);margin:0;color:var(--fg)}
-.colHead b{font-size:var(--fs-base);color:var(--acc-t)}
 .colRules{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);margin-bottom:var(--sp-3)}
 .colRules div{background:var(--card2);border-radius:var(--r-sm);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-sm);color:var(--sub)}
 .colRules b{display:block;color:var(--fg);font-size:var(--fs-md)}
-.colHead~.bfil .chip{font-size:var(--fs-sm);white-space:nowrap;min-height:44px}
 .colNote{font-size:var(--fs-md);color:var(--sub);margin:var(--sp-3) 0}
-.colSub{font-size:var(--fs-md);color:var(--sub);margin:var(--sp-5) 0 var(--sp-2);font-weight:700}
 .colCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3) var(--sp-2)}
 .colCards button{align-self:start;border:0;background:none;padding:0;min-width:0;text-align:center;color:var(--fg)}
 .colCards button:active .kc{transform:scale(.97)}
