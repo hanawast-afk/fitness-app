@@ -161,6 +161,39 @@ function syncReishia() {
   state.mon.reishia = progress.saved;
   return progress;
 }
+// アマテラスは累計の筋トレ日数で降臨・進化。達成日と、演出を見終えた段階を mon.ama に残す。
+// 一度届いた姿は、記録を消したり日付を直したりしても失わない。
+var AMA_DAYS = [6, 12, 24];
+function amaProgress(t) {
+  var dates = reiProgress(t).dates, old = state.mon.ama, saved = {}, stage = 0, later = "";
+  if (!old || typeof old !== "object") old = {};
+  for (var i = AMA_DAYS.length - 1; i >= 0; i--) {
+    var n = AMA_DAYS[i], key = "day" + n, day = old[key];
+    if (typeof day !== "string" || !/^\d{4}-\d\d-\d\d$/.test(day)) day = dates[n - 1] || later;
+    if (!day) continue;
+    saved[key] = later = day;
+    stage = Math.max(stage, i + 1);
+  }
+  saved.seen = Math.min(stage, Number.isSafeInteger(old.seen) && old.seen > 0 ? old.seen : 0);
+  var need = AMA_DAYS[stage] || 0;
+  return { stage: stage, seen: saved.seen, saved: saved, total: dates.length, need: need, left: need ? Math.max(1, need - dates.length) : 0 };
+}
+function syncAma() {
+  var p = amaProgress(today());
+  state.mon.ama = p.saved;
+  return p;
+}
+function amaUnseen() { // まだ演出を見ていない姿。古い順
+  var p = amaProgress(today()), list = [];
+  for (var i = p.seen; i < p.stage; i++) list.push(i);
+  return list;
+}
+function amaMarkSeen(i) {
+  var p = syncAma();
+  if (i >= p.stage || i < p.seen) return;
+  p.saved.seen = i + 1;
+  save();
+}
 function awakenReishia(i) {
   var p = reiProgress(today());
   if (!p.eligible || (i !== 1 && i !== 2) || !p.owned[i]) return false;
@@ -187,6 +220,7 @@ function initState() {
   state = d || { records: [] };
   normState();
   syncReishia();
+  syncAma();
   save();
   return state;
 }
@@ -549,15 +583,16 @@ function recordWorkout(input) {
   if (typeof input.v === "string" && input.v) rec.v = input.v;
   var k = exKeyOf(rec.exercise);
   if (k) rec.lv = d.menus[k].lv;
-  var before = d.mon.reishia || {};
+  var before = d.mon.reishia || {}, amaBefore = amaProgress(today()).stage;
   d.records.push(rec);
-  var rp = syncReishia();
+  var rp = syncReishia(), amaNow = syncAma();
 
   var res = { rec: rec, k: k, attr: attrOfName(rec.exercise), firstToday: firstToday, isBack: isBack };
   if (!before.day20 && rp.saved.day20) res.rei = "レイシアの全形態がそろった！";
   else if (!before.day10 && rp.choose) res.rei = "BOXでレイシアの進化先を選ぼう";
   else if (!before.day3 && rp.saved.day3) res.rei = "聖剣の少女を獲得！ BOXで会おう";
   else if (firstToday && date === today() && (rp.owned[1] || rp.owned[2])) res.rei = "BOXでレイシアを覚醒させよう";
+  if (amaNow.stage > amaBefore) res.ama = amaUnseen(); // 今回の記録で新しい姿に届いた
   res.gain = recXP(rec, firstToday);
   res.lvAfter = levelInfo(computeXP(d.records)).lv; res.levelUp = res.lvAfter > lvBefore;
   var ws = weekStart(date), n = weekDays(d.records, ws), lg = firstToday ? 20 : 10;
@@ -585,10 +620,10 @@ function updateRecord(id, input) {
   if (input.mode === "sets" && Array.isArray(input.sets) && input.sets.length) { r.mode = "sets"; r.sets = input.sets.map(function (s) { return { kg: +s.kg || 0, reps: +s.reps || 0 } }) }
   else { delete r.mode; delete r.sets }
   state.mon.eggDays[r.date] = state.mon.eggDays[r.date] || 1; // 日付を動かしても卵は二重に出さない
-  syncReishia();
+  syncReishia(); syncAma();
   save(); return true;
 }
-function deleteRecord(id) { state.records = state.records.filter(function (q) { return q.id !== id }); syncReishia(); save() }
+function deleteRecord(id) { state.records = state.records.filter(function (q) { return q.id !== id }); syncReishia(); syncAma(); save() }
 
 // ---------- ごほうび（自分で決める。v1.1 から継続） ----------
 var RW_TYPES = [
@@ -715,6 +750,7 @@ function applyImport(d) {
   if (Array.isArray(d.tests)) state.tests = d.tests;
   normState();
   syncReishia();
+  syncAma();
   // 取り込んだ記録ぶんの卵・ボスを後から二重に出さない
   state.records.forEach(function (r) { state.mon.eggDays[r.date] = state.mon.eggDays[r.date] || 1 });
   weeksDoneList(state.records).forEach(function (w) { state.mon.bossWeeks[w] = state.mon.bossWeeks[w] || 1 });

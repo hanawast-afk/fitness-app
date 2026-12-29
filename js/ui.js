@@ -161,6 +161,7 @@ function layer(html, cls) {
 function closeLayer() {
   var L = $("layer"), s = L.firstChild;
   if (s && s.classList.contains("res-l")) { s.click(); return }
+  if (s && s.classList.contains("ama-l")) { s.querySelector(".amaExit").click(); return } // 再生中はスキップ、終わっていれば閉じる
   clearTimeout(ui._eggT); clearTimeout(ui._eggT2);
   if (ui._closing) return;
   if (!s || reduced()) { L.innerHTML = ""; nextOverlay(); return }
@@ -358,7 +359,7 @@ function renderView() {
   v.innerHTML = { home: viewHome, record: viewDetail, growth: viewGrowth, box: viewBox, set: viewSet }[ui.tab]();
   v.scrollTop = st;
   if (ui.tab === "home" || ui.tab === "growth") animateCrests(v);
-  if ((ui.tab === "home" && TS.opened && TS.opened.date === today()) || (ui.tab === "record" && !ui.rec.editId)) prepareResultArt();
+  if ((ui.tab === "home" && TS.opened && TS.opened.date === today()) || (ui.tab === "record" && !ui.rec.editId)) { prepareResultArt(); prepareAmaArt() }
 }
 
 // ホームと成長タブはフレームごとに直接描画。画面を離れたら終了する。
@@ -445,6 +446,7 @@ function viewHome() {
   var h = trainerGreeting(said) +
     todayCard(k, st) +
     reishiaNext(t) +
+    amaNext() +
     (testDone ? '' : '<button class="row1 test" data-act="tab" data-v="growth"><span class="en">' + enemyArt(ENEMIES[4]) + '</span><span class="tx">力だめし：先月の自分に挑戦<small>' + cm + '月はまだ。成長タブで数字を入れる</small></span><i class="chev"></i></button>') +
     '<section class="card wk"><div class="hd"><h2>今週</h2><span class="wtxt">' + wtxt + '</span><span class="wsum">' + n + '日・' + wsets + 'セット</span></div><div class="week">' + fl + '</div>' +
     '<div class="moon"><span class="mi">' + moonIcon(mn) + '</span><span>直近15日で' + mn + '日 <small>（15日ぜんぶで満月）</small></span></div></section>' +
@@ -504,11 +506,18 @@ function afterRecord(res) {
   if (res.firstToday && res.rec.date === today()) ui._newFloor = true;
   showResult(res, function () {
     render();
+    if (res.ama && res.ama.length) playAma(res.ama, { box: true }, function (toBox) {
+      if (toBox) openAmaBox(res.ama[res.ama.length - 1]);
+      else { render(); news() }
+    });
+    else news();
+  });
+  function news() {
     if (res.rei && (res.rec.date !== today() || !$("view").querySelector("[data-act=reiNext]"))) snack(res.rei);
     else if (!res.rei && res.mails && res.mails.length) setTimeout(function () {
       if (!$("layer").firstChild) snack("📮 手紙が届いたよ");
     }, 400);
-  });
+  }
   renderHeader();
 }
 var RESULT_LOGO = "chara/trainer-level-up.webp";
@@ -903,7 +912,7 @@ function watchReishiaDate() {
   window.addEventListener("pageshow", check);
   check();
 }
-// 和の神の物語。閲覧は自由。英雄の人数・報酬・トレーナーLvとは独立。
+// 和の神の物語。累計の筋トレ日数で降臨・進化する。英雄の人数に1人として数え、報酬・トレーナーLvとは独立。
 var AMATERASU = [
   { stage:"進化前", title:"最初の一糸", art:"thread", alt:"掌の小さな太陽から金の糸を引く姿",
     story:"三人が守ってきた小さな太陽。アマテラスがそっと指を添えると、光が一本の糸になった。" },
@@ -912,33 +921,73 @@ var AMATERASU = [
   { stage:"進化後", title:"日輪の織機", art:"sun", alt:"髪をほどき、日輪の織機で朝焼けを織る姿",
     story:"ホムラが天の門を押し開く。アマテラスが最後の糸を通すと、山の向こうまで朝焼けが広がった。" }
 ];
+var AMA_GOAL = ["降臨", "進化", "最終進化"];
+function amaSrc(i, small) { return "chara/heroes/amaterasu/" + AMATERASU[i].art + (small ? "-small" : "") + ".webp" }
+// 次の筋トレで新しい姿に届くときだけ、演出の絵を先に読む。
+function prepareAmaArt() {
+  var p = amaProgress(today());
+  if (!p.need || p.left > 1 || (navigator.connection && navigator.connection.saveData)) return;
+  [p.stage - 1, p.stage].forEach(function (i) { if (i >= 0) new Image().src = amaSrc(i) });
+}
+// 演出を見終えた（スキップも含む）ところで既読にする。途中でアプリを閉じたら、ホームとBOXから見られる。
+function playAma(list, opt, done) {
+  showAmaFx(list, { box: opt.box, seen: amaMarkSeen }, done);
+}
+function openAmaBox(i) {
+  go("box");
+  $("amaterasu").scrollIntoView({ block: "center", behavior: "instant" });
+  showAmaterasu(i);
+}
+function amaNext() {
+  var list = amaUnseen();
+  if (!list.length) return "";
+  return '<button class="row1 hot" data-act="amaNew"><span class="tx">' +
+    (list[0] ? 'アマテラスが' + AMA_GOAL[list[0]] + 'できるよ' : 'アマテラスが降臨するよ') +
+    '<small>タップで演出を見る</small></span><i class="chev"></i></button>';
+}
 function amaterasuGallery() {
+  var p = amaProgress(today()), fresh = p.stage > p.seen;
   return '<section class="card amaGallery" id="amaterasu"><div class="dawnHeading"><h2>アマテラス</h2><small>英雄 · 和の神</small></div>' +
-    '<p>小さな太陽の光を糸に、朝を織る太陽神。いまは先行公開中で、人数には入りません。</p>' +
+    '<p>小さな太陽の光を糸に、朝を織る太陽神。</p>' +
     '<div class="amaStages">' + AMATERASU.map(function (a,i) {
-      return '<button data-act="amaOpen" data-v="'+i+'" aria-label="'+a.stage+'・'+a.title+'を見る">' +
-        '<img loading="lazy" alt="" src="chara/heroes/amaterasu/'+a.art+'-small.webp"><b>'+a.stage+'</b><i class="chev"></i></button>';
-    }).join("") + '</div></section>';
+      var open = i < p.seen, ready = !open && i < p.stage;
+      return '<button class="' + (open ? "" : ready ? "sealed ready" : "sealed") + '" data-act="' + (ready ? "amaNew" : "amaOpen") + '" data-v="'+i+'" aria-label="' +
+        (open ? a.stage+'・'+a.title+'を見る' : ready ? AMA_GOAL[i]+'の演出を見る' : a.stage+'は未解放。累計'+AMA_DAYS[i]+'日で'+AMA_GOAL[i]) + '">' +
+        '<span><img loading="lazy" alt="" src="'+amaSrc(i,true)+'"></span><b>'+a.stage+'</b>' +
+        '<small>' + (open ? a.title : ready ? AMA_GOAL[i]+"できる" : "累計"+AMA_DAYS[i]+"日") + '</small></button>';
+    }).join("") + '</div>' +
+    (fresh ? '<button class="btn gold block" data-act="amaNew">' + AMA_GOAL[p.seen] + 'の演出を見る</button>' : "") +
+    (p.need ? '<div class="amaGoal"><span>' + AMA_GOAL[p.stage] + 'まで あと' + p.left + '日</span><small>累計 ' + p.total + ' / ' + p.need + '日</small></div>' +
+      '<div class="gauge"><i style="width:' + Math.min(100, 100*p.total/p.need) + '%"></i></div>' :
+      fresh ? "" : '<div class="amaGoal"><span>すべての姿がそろいました</span></div>') +
+    '<a class="dawnLink" href="mock/amaterasu.html?v=1&amp;sound=' + (state.settings.sound ? "1" : "0") + '">3つの演出を体験する<span>保存なし ›</span></a></section>';
 }
 function showAmaterasu(i) {
   var a = AMATERASU[i];
   if (!a) return;
+  var p = amaProgress(today()), open = i < p.seen, ready = !open && i < p.stage;
   var page = $("layer").querySelector(".amaSheet");
   if (!page) {
     page = layer('<section class="artSheet amaSheet" role="dialog" aria-modal="true" aria-label="和の神・アマテラス"></section>').firstChild;
     page.innerHTML = '<header><div><h2>アマテラス</h2><small aria-live="polite"></small></div><button class="chip sm" data-act="closeLayer">閉じる</button></header>' +
       '<button class="reiArt" data-act="reiFocus"><img alt=""></button>' +
-      '<footer><p aria-live="polite"></p><div class="reiList" role="group" aria-label="アマテラスの姿">' +
+      '<footer><p aria-live="polite"></p><button class="chip sm amaPlay"></button><div class="reiList" role="group" aria-label="アマテラスの姿">' +
       AMATERASU.map(function (form,j) {
         return '<button class="chip sm" data-act="amaOpen" data-v="'+j+'">'+form.stage+'</button>';
       }).join("") + '</div></footer>';
   }
-  var img = page.querySelector("img");
-  img.alt = a.alt;
-  img.parentNode.setAttribute("aria-label", a.alt+"。絵だけの表示を切り替える");
-  img.src = "chara/heroes/amaterasu/"+a.art+".webp";
-  page.querySelector("small").textContent = a.title;
-  page.querySelector("p").textContent = a.story;
+  var img = page.querySelector("img"), play = page.querySelector(".amaPlay");
+  page.classList.toggle("amaSealed", !open);
+  img.alt = open ? a.alt : "まだ見ぬ姿の影";
+  img.parentNode.setAttribute("aria-label", img.alt+"。絵だけの表示を切り替える");
+  img.src = amaSrc(i, !open);
+  page.querySelector("small").textContent = open ? a.title + "　獲得 " + p.saved["day" + AMA_DAYS[i]].replace(/-/g, "/") : "未解放";
+  page.querySelector("p").textContent = open ? a.story : ready ? "累計" + AMA_DAYS[i] + "日を達成しました。" :
+    "累計" + AMA_DAYS[i] + "日の筋トレで" + AMA_GOAL[i] + "します。あと" + Math.max(1, AMA_DAYS[i] - p.total) + "日";
+  play.hidden = !open && !ready;
+  play.textContent = open ? "演出をもう一度" : AMA_GOAL[i] + "の演出を見る";
+  play.setAttribute("data-act", open ? "amaReplay" : "amaNew");
+  play.setAttribute("data-v", i);
   page.querySelectorAll("[data-act=amaOpen]").forEach(function (btn,j) {
     btn.setAttribute("aria-pressed", i === j);
     if (i === j && !page.classList.contains("immersive")) btn.focus({preventScroll:true});
@@ -961,10 +1010,9 @@ function heroCard(cd) {
 }
 function viewBox() {
   var cnt = ownedCount(), f = ui.boxFilter;
-  var heroes = (reiProgress(today()).owned[0] ? 1 : 0) + CARDS.filter(cardOwned).length;
-  // アマテラスは出会う条件が決まるまで鑑賞用。人数には数えない。
+  var heroes = (reiProgress(today()).owned[0] ? 1 : 0) + CARDS.filter(cardOwned).length + (amaProgress(today()).stage ? 1 : 0);
   var h = dawnTeam() +
-    '<h2 class="collectionTitle">英雄　' + heroes + ' / ' + (1 + CARDS.length) + '人</h2>' +
+    '<h2 class="collectionTitle">英雄　' + heroes + ' / ' + (2 + CARDS.length) + '人</h2>' +
     '<p class="collectionNote">通算の積み重ねで出会う人物です。</p>' +
     reishiaGallery() + CARDS.map(heroCard).join("") + amaterasuGallery() +
     '<h2 class="collectionTitle">仲間モンスター　' + cnt + ' / ' + MONSTERS.length + '体</h2>' +
@@ -1136,6 +1184,14 @@ var ACT = {
     else v.pause();
   },
   amaOpen: function (el) { showAmaterasu(Number(el.dataset.v)) },
+  amaNew: function () {
+    var list = amaUnseen();
+    if (list.length) playAma(list, {}, function () { openAmaBox(list[list.length - 1]) });
+  },
+  amaReplay: function (el) {
+    var i = Number(el.dataset.v);
+    playAma([i], {}, function () { showAmaterasu(i) });
+  },
   reiOpen: function (el) { showReishia(Number(el.dataset.v)) },
   monDetail: function (el) { monDetail(el.dataset.v) },
   trainerDetail: function (el) { trainerDetail(el.dataset.v) },
@@ -1197,7 +1253,7 @@ function boot() {
   render();
   if (location.hash === "#amaterasu") {
     $("amaterasu").scrollIntoView({block:"center",behavior:"instant"});
-    showAmaterasu(0);
+    showAmaterasu(Math.max(0, amaProgress(today()).seen - 1));
   }
   // 手紙が届いたことはホームの行で伝える（起動時のお知らせは出さない。カードの演出と重なるため）
   setTimeout(cardsCheck, 900);

@@ -371,7 +371,7 @@ body{font-weight:500}
 .rrow .tx b{display:block;font-size:var(--fs-base);font-weight:600}
 .rrow .tx small{display:block;font-size:var(--fs-sm);color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rrow .fc{flex:none;font-size:var(--fs-xl)}
-.rrow .chev,.row1 .chev,.dawnRoster .chev,.dawnName .chev,.amaStages .chev{flex:none;width:8px;height:8px;border-right:2px solid var(--sub);border-top:2px solid var(--sub);transform:rotate(45deg);margin-right:4px}
+.rrow .chev,.row1 .chev,.dawnRoster .chev,.dawnName .chev{flex:none;width:8px;height:8px;border-right:2px solid var(--sub);border-top:2px solid var(--sub);transform:rotate(45deg);margin-right:4px}
 .tbtn.block{display:block;width:100%;text-align:center}
 .tbtn.more{margin-top:var(--sp-2);border-top:1px solid var(--line)}
 .tbtn.del{color:var(--danger);margin-top:var(--sp-2)}
@@ -602,7 +602,47 @@ button.say1{width:100%;text-align:left;padding:0;border:0;background:none}
 .amaStages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
 .amaStages button{padding:0 0 var(--sp-2);border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;background:var(--card2);color:var(--pri);font-size:var(--fs-md)}
 .amaStages img{display:block;width:100%;aspect-ratio:4/5;object-fit:contain;margin-bottom:var(--sp-2)}
-.amaStages .chev{display:inline-block;margin-left:var(--sp-2)}
 .amaStages button:hover,.amaStages button:focus-visible{border-color:var(--pri)}
 .amaSheet footer p{min-height:3em;text-align:left}
 .amaSheet .reiArt img{width:100%}
+.amaStages button{line-height:1.4}
+.amaStages small{display:block}
+.amaStages span{display:block;overflow:hidden;margin-bottom:var(--sp-2)}
+.amaStages span img{margin:0}
+/* まだ届いていない姿は、夜の中の影だけ見せる */
+.amaStages .sealed img{filter:brightness(.3) saturate(.5) blur(3px)}
+.amaStages .ready{border-color:var(--acc)}
+.amaStages .ready img{filter:brightness(.55) blur(2px)}
+.amaStages .ready small{color:var(--acc-t);font-weight:700}
+.amaGallery .btn{margin-top:var(--sp-3)}
+.amaGoal{display:flex;justify-content:space-between;align-items:baseline;font-size:var(--fs-md);font-weight:700;margin:var(--sp-3) 0 var(--sp-1)}
+.amaSealed .reiArt img{filter:brightness(.3) saturate(.5) blur(9px)}
+.artSheet .amaPlay{margin-top:var(--sp-2);padding-inline:var(--sp-4)}
+.artSheet .amaPlay[hidden]{display:none}
+/* アマテラスの降臨・進化（絵と光は js/ama-fx.js の canvas） */
+.scrim.ama-l{background:#050716;-webkit-backdrop-filter:none;backdrop-filter:none}
+.amaFx{position:absolute;inset:0;overflow:hidden;color:#fff8e1;background:linear-gradient(#050716,#0a0e2a 50%,#060818)}
+.amaFx[data-stage="1"]{background:linear-gradient(#07081c,#130f33 33%,#2b1238 66%,#4a1730)}
+.amaFx[data-stage="2"]{background:linear-gradient(#140d2e,#3a1a4a 33%,#8c3148 66%,#e2803f)}
+.amaFx canvas{position:absolute;inset:0;width:100%;height:100%}
+/* canvas が使えないときだけ、この絵を直接見せる */
+.amaFx img{position:absolute;inset:0;width:100%;height:calc(100% - 216px);object-fit:contain;visibility:hidden}
+.amaFx.done img{visibility:visible}
+.amaFx.done.play img{visibility:hidden}
+.amaExit{position:absolute;z-index:2;top:calc(var(--sp-3) + env(safe-area-inset-top));right:var(--sp-3);min-height:44px;padding:0 var(--sp-4);border-radius:999px;border:1px solid #fff8e14d;background:#0507168c;color:#fff8e1;font-size:var(--fs-md);font-weight:700}
+.amaLine{position:absolute;z-index:1;left:0;right:0;bottom:calc(var(--sp-6)*4);margin:0;text-align:center;font:600 var(--fs-lg)/1.8 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.12em;text-shadow:0 0 12px #050716,0 0 4px #050716;opacity:0}
+.amaFx.play .amaLine{animation:amaLine 3.2s .5s both}
+.amaFx.told .amaLine{display:none}
+@keyframes amaLine{0%,100%{opacity:0}22%,78%{opacity:1}}
+.amaFinale{position:absolute;z-index:1;left:0;right:0;bottom:0;padding:var(--sp-6) var(--sp-5) calc(var(--sp-4) + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(transparent,#07081ce6 34%)}
+.amaFinale:empty{display:none}
+.amaFinale small{display:block;color:#ffcb47;font-size:var(--fs-md);font-weight:700;letter-spacing:.08em}
+.amaFinale h2{margin:var(--sp-1) 0;font:700 var(--fs-2xl)/1.4 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.08em;color:#fff3c4;text-shadow:0 0 18px #ff9a3c99}
+.amaFinale p{margin:0 auto var(--sp-3);max-width:24em;font-size:var(--fs-md);line-height:1.7}
+.amaFinale .row{justify-content:center}
+.amaFinale .btn{min-width:180px}
+@media(prefers-reduced-motion:no-preference){
+  .amaFinale>*{animation:amaTell .7s cubic-bezier(.2,.8,.3,1) both}
+  .amaFinale h2{animation-delay:.12s}.amaFinale p{animation-delay:.3s}.amaFinale .row{animation-delay:.5s}
+  @keyframes amaTell{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+}
