@@ -497,7 +497,7 @@ body{font-weight:500}
 .reiReveal i{position:absolute;width:5px;height:5px;background:white;border-radius:50%;box-shadow:0 0 7px 3px var(--spark)}
 .reiReveal i:first-of-type{width:55%;height:auto;aspect-ratio:1;background:none;border:2px dashed var(--spark);outline:1px solid white;outline-offset:6px}
 
-/* BOX：カード図鑑とトレーナー */
+/* BOX：トレーナー・英雄・仲間モンスター */
 .characterCards{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
 .characterCards .mt{height:auto;aspect-ratio:auto;padding:var(--sp-4) var(--sp-1) var(--sp-2);gap:var(--sp-1);overflow-wrap:anywhere}
 .characterCards .mt .pic{width:90%;display:grid;place-items:center}
@@ -581,6 +581,15 @@ button.say1{width:100%;text-align:left;padding:0;border:0;background:none}
   .dawnStory p{margin-bottom:0}
 }
 .collectionTitle{font-size:var(--fs-lg);margin:var(--sp-5) 0 var(--sp-3)}
+.collectionTitle:has(+.collectionNote){margin-bottom:var(--sp-1)}
+.collectionNote{font-size:var(--fs-md);color:var(--sub);margin:0 0 var(--sp-3)}
+.heroCard{display:flex;align-items:center;gap:var(--sp-4)}
+.heroCard .mt{flex:none;width:30%}
+.heroCard .mt span{margin:auto;font-size:var(--fs-xl)}
+.heroCard .mt.lock{opacity:1;background:var(--card2);border-color:var(--line);color:var(--sub)}
+.rei h2,.heroCard h2{margin:0;color:var(--fg);font-size:var(--fs-lg)}
+.heroCard small{font-size:var(--fs-sm);color:var(--acc-t)}
+.heroCard p{font-size:var(--fs-md);color:var(--sub);margin:var(--sp-1) 0 0}
 .cardPortrait{text-align:center}
 .cardPortrait>div{width:min(76%,32dvh);aspect-ratio:1;margin:var(--sp-4) auto}
 .cardPortrait p{margin:var(--sp-4) 0}

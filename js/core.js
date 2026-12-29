@@ -429,7 +429,7 @@ var BADGES = [
   { id: "rest", icon: "🛌", name: "休養上手", unit: "回", th: [1, 3, 6, 12], v: function (c) { return Object.keys(c.st.restDays).length } },
   { id: "rank", icon: "⭐", name: "ランクアップ", unit: "Rank", th: [3, 5, 10, 15], v: function (c) { return c.lv.lv } },
   { id: "volume", icon: "🏋️", name: "ボリューム", unit: "kg", th: [1000, 5000, 20000, 50000], v: function (c) { var t = 0; c.records.forEach(function (r) { t += recVolume(r) }); return t } },
-  { id: "collector", icon: "🐾", name: "キャラカード収集", unit: "枚", th: [3, 8, 14, 20], v: function () { return Object.keys(state.mon.owned).filter(monById).length } },
+  { id: "collector", icon: "🐾", name: "仲間モンスター集め", unit: "体", th: [3, 8, 14, 20], v: function () { return Object.keys(state.mon.owned).filter(monById).length } },
   { id: "attrs", icon: "🌈", name: "属性マスター", unit: "属性", th: [1, 2, 4, 5], v: function (c) { var s = {}; c.records.forEach(function (r) { s[attrOfRec(r)] = 1 }); return Object.keys(s).length } }
 ];
 function badgeById(id) { for (var i = 0; i < BADGES.length; i++) if (BADGES[i].id === id) return BADGES[i]; return null }
@@ -594,7 +594,7 @@ function deleteRecord(id) { state.records = state.records.filter(function (q) { 
 var RW_TYPES = [
   { v: "days", label: "実施した日が", unit: "日" }, { v: "streak", label: "連続日数が", unit: "日" },
   { v: "lv", label: "ランクが", unit: "" }, { v: "weeks", label: "ミッション達成が", unit: "週" },
-  { v: "cards", label: "集めたキャラカードが", unit: "枚" }
+  { v: "cards", label: "出会った仲間モンスターが", unit: "体" }
 ];
 function rwType(v) { for (var i = 0; i < RW_TYPES.length; i++) if (RW_TYPES[i].v === v) return RW_TYPES[i]; return RW_TYPES[0] }
 function rwValue(type, c) {

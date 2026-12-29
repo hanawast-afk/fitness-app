@@ -170,12 +170,12 @@ function closeLayer() {
 function queueOverlay(fn) { ui.queue.push(fn) }
 function nextOverlay() { var f = ui.queue.shift(); if (f) setTimeout(f, 220); else cardsCheck() }
 
-var CARDS = [{ id: "silver", name: "シルバー", rarity: "SR", img: "chara/card-silver.webp", t: "ランク5に到達", need: function (lv) { return lv >= 5 } }];
+var CARDS = [{ id: "silver", name: "シルバー", star: 4, img: "chara/card-silver.webp", t: "Rank 5", need: function (lv) { return lv >= 5 } }];
 function cardOwned(cd) { return cd.need(levelInfo(computeXP(state.records)).lv) }
 function cardsSeen() { try { var o = JSON.parse(localStorage.getItem(CARDS_KEY)); return o && o.seen instanceof Array ? o.seen : [] } catch (e) { return [] } }
 function cardsMarkSeen(id) { var a = cardsSeen(); if (a.indexOf(id) < 0) a.push(id); try { localStorage.setItem(CARDS_KEY, JSON.stringify({ seen: a })) } catch (e) {} }
 function showSRCard(cd, fresh) {
-  layer('<div class="cov-img"><img src="' + cd.img + '" alt="' + esc(cd.name) + '"></div><div style="margin-top:12px;text-align:center"><div style="font-size:26px;font-weight:900;letter-spacing:.1em">' + cd.rarity + '</div><div style="font-weight:800;margin:4px 0 12px">' + (fresh ? "カードゲット！ " : "") + esc(cd.name) + '</div><button class="btn sec2" data-act="closeLayer">とじる</button></div>', "center");
+  layer('<div class="cov-img"><img src="' + cd.img + '" alt="' + esc(cd.name) + '"></div><div style="margin-top:12px;text-align:center"><div style="font-size:26px;font-weight:900;letter-spacing:.1em">★' + cd.star + '</div><div style="font-weight:800;margin:4px 0 12px">' + (fresh ? "英雄と出会った！ " : "") + esc(cd.name) + '</div><button class="btn sec2" data-act="closeLayer">とじる</button></div>', "center");
   if (fresh) { cardsMarkSeen(cd.id); sfx("win"); confetti(80, true) }
 }
 function cardsCheck() {
@@ -440,7 +440,7 @@ function viewHome() {
   ui._newFloor = false;
   var news = [], nm = mailCount();
   if (nm) news.push('<button class="row1 hot" data-act="mail"><span>手紙が' + nm + '通 届いています</span><i class="chev"></i></button>');
-  if (state.mon.newBuddy) news.push('<button class="row1 hot" data-act="newb"><span>新しいカードを獲得しました</span><i class="chev"></i></button>');
+  if (state.mon.newBuddy) news.push('<button class="row1 hot" data-act="newb"><span>新しい仲間モンスターが来ました</span><i class="chev"></i></button>');
   var cm = parse(t).getMonth() + 1, testDone = state.tests.some(function (x) { return x.date.slice(0, 7) === t.slice(0, 7) });
   var h = trainerGreeting(said) +
     todayCard(k, st) +
@@ -608,7 +608,7 @@ function showResult(o, done) {
     resultBanner(o) + resultStats(o) +
     (bonus ? '<div class="resultBonus">' + bonus + '</div>' : '') +
     (nb ? '<div class="join"><div class="jp">' + monArt(nb.id, { mood: "happy" }) + '</div><div>' + esc(nb.n) +
-      '<br>カード獲得！<small>' + EM[nb.el][0] + EM[nb.el][1] + '・' + RAR_NAME[nb.r] + '</small></div></div>' : '') +
+      '<br>仲間になった！<small>' + EM[nb.el][0] + EM[nb.el][1] + '・' + RAR_NAME[nb.r] + '</small></div></div>' : '') +
     (special ? '<button class="btn gold">やったね！</button>' : '<button class="tap">タップで閉じる</button>') +
     '</div>', "center res-l");
   var panel = scrim.firstChild, timer;
@@ -753,7 +753,7 @@ function testSheet(k) {
   setTimeout(function () { var i = $("in-test"); if (i) i.focus() }, 300);
 }
 
-// ---------- カード図鑑 ----------
+// ---------- BOX：英雄と仲間モンスター ----------
 var REISHIA = [
   { title:"聖剣の少女", attr:"光", star:4, img:"base.webp" },
   { title:"蒼翼の戦乙女", attr:"水・光", star:6, img:"Azure.jpg", movie:"Azure.mp4" },
@@ -799,7 +799,7 @@ function reishiaGallery() {
     p.saved.day20 ? "全3形態を獲得！" :
     (goal === 3 ? "聖剣の少女まで" : goal === 10 ? "分岐進化まで" : "もう一方の進化まで") + "あと" + (goal-p.total) + "日";
   if (p.eligible && p.saved.day20) message = p.active ? "今日は"+REISHIA[p.active].title+"が覚醒中。切り替えも自由です" : "今日はどちらを覚醒させる？";
-  return '<section class="card rei"><h2>レイシアの分岐進化</h2><div class="reiGoal">'+message+'</div>'+
+  return '<section class="card rei"><h2>レイシア</h2><div class="reiGoal">'+message+'</div>'+
     '<div class="reiList">'+REISHIA.map(function (r,i) {
       var have = p.owned[i], pick = i && p.choose;
       var label = have ? (i ? reiStatus(p,i) : "獲得済み") : pick ? "選ぶ" : "累計"+reiGoal(p,i)+"日";
@@ -903,7 +903,7 @@ function watchReishiaDate() {
   window.addEventListener("pageshow", check);
   check();
 }
-// 和の神の物語。閲覧は自由。カードの所持数・報酬・トレーナーLvとは独立。
+// 和の神の物語。閲覧は自由。英雄の人数・報酬・トレーナーLvとは独立。
 var AMATERASU = [
   { stage:"進化前", title:"最初の一糸", art:"thread", alt:"掌の小さな太陽から金の糸を引く姿",
     story:"三人が守ってきた小さな太陽。アマテラスがそっと指を添えると、光が一本の糸になった。" },
@@ -914,7 +914,7 @@ var AMATERASU = [
 ];
 function amaterasuGallery() {
   return '<section class="card amaGallery" id="amaterasu"><div class="dawnHeading"><h2>アマテラス</h2><small>英雄 · 和の神</small></div>' +
-    '<p>小さな太陽の光を糸に、朝を織る太陽神。</p>' +
+    '<p>小さな太陽の光を糸に、朝を織る太陽神。いまは先行公開中で、人数には入りません。</p>' +
     '<div class="amaStages">' + AMATERASU.map(function (a,i) {
       return '<button data-act="amaOpen" data-v="'+i+'" aria-label="'+a.stage+'・'+a.title+'を見る">' +
         '<img loading="lazy" alt="" src="chara/heroes/amaterasu/'+a.art+'-small.webp"><b>'+a.stage+'</b><i class="chev"></i></button>';
@@ -952,14 +952,24 @@ function showAmaterasu(i) {
     }
   };
 }
+function heroCard(cd) {
+  var have = cardOwned(cd);
+  return '<section class="card heroCard">' +
+    (have ? '<button class="mt sr" data-act="srCard" aria-label="' + esc(cd.name) + 'の絵を見る"><img src="' + cd.img + '" alt="" loading="lazy"></button>'
+      : '<div class="mt lock sr" aria-hidden="true"><span>？</span></div>') +
+    '<div><h2>' + esc(cd.name) + '</h2><small>★' + cd.star + '</small><p>' + (have ? '出会いました' : cd.t + 'で出会える') + '</p></div></section>';
+}
 function viewBox() {
   var cnt = ownedCount(), f = ui.boxFilter;
-  var total = MONSTERS.length + REISHIA.length + CARDS.length;
-  var collected = cnt + reiProgress(today()).owned.filter(Boolean).length + CARDS.filter(cardOwned).length;
-  var h = dawnTeam() + amaterasuGallery() +
-    '<h2 class="collectionTitle">カード図鑑　'+collected+' / '+total+'枚</h2>';
-  h += reishiaGallery();
-  h += '<section class="card"><h2>キャラカード　' + cnt + ' / ' + MONSTERS.length + '</h2><div class="bfil"><button class="chip sm" data-act="filter" data-v="all" aria-pressed="' + (f === "all") + '">すべて</button>' +
+  var heroes = (reiProgress(today()).owned[0] ? 1 : 0) + CARDS.filter(cardOwned).length;
+  // アマテラスは出会う条件が決まるまで鑑賞用。人数には数えない。
+  var h = dawnTeam() +
+    '<h2 class="collectionTitle">英雄　' + heroes + ' / ' + (1 + CARDS.length) + '人</h2>' +
+    '<p class="collectionNote">通算の積み重ねで出会う人物です。</p>' +
+    reishiaGallery() + CARDS.map(heroCard).join("") + amaterasuGallery() +
+    '<h2 class="collectionTitle">仲間モンスター　' + cnt + ' / ' + MONSTERS.length + '体</h2>' +
+    '<p class="collectionNote">毎週のがんばりで出会うモンスターです。</p>';
+  h += '<section class="card"><div class="bfil"><button class="chip sm" data-act="filter" data-v="all" aria-pressed="' + (f === "all") + '">すべて</button>' +
     ATTRS.map(function (a) { return '<button class="chip sm" data-act="filter" data-v="' + a + '" aria-pressed="' + (f === a) + '" aria-label="' + EM[a][1] + '">' + EM[a][0] + '</button>' }).join("") + '</div><div class="bgrid characterCards">';
   var missing = [], shown = 0;
   MONSTERS.forEach(function (mm) {
@@ -968,22 +978,17 @@ function viewBox() {
     if (oo) {
       shown++;
       h += '<button class="mt r' + mm.r + '" data-act="monDetail" data-v="' + mm.id + '"><span class="lv">' + RAR_NAME[mm.r] + '</span><div class="pic">' + monArt(mm.id, { evo: oo.evo }) + '</div><span>' + esc(monName(mm.id, oo.evo)) + '</span><span class="el">' + EM[mm.el][0] + '</span></button>';
-    } else missing.push('<button class="mt lock r' + mm.r + '" data-act="locked" aria-label="未獲得のカード ' + RAR_NAME[mm.r] + '"><div class="pic">' + monArt(mm.id) + '</div><span>未発見</span><span class="el">' + EM[mm.el][0] + '</span></button>');
+    } else missing.push('<button class="mt lock r' + mm.r + '" data-act="locked" aria-label="未発見の仲間モンスター ' + RAR_NAME[mm.r] + '"><div class="pic">' + monArt(mm.id) + '</div><span>未発見</span><span class="el">' + EM[mm.el][0] + '</span></button>');
   });
   h += '</div>';
-  if (!shown && cnt) h += '<p class="small">この属性のカードはまだありません。</p>';
-  if (missing.length) h += '<details class="undiscovered"><summary>未発見のキャラカード　' + missing.length + '枚</summary><div class="bgrid characterCards">' + missing.join("") + '</div></details>';
-  h += '<div class="howto">' + (cnt === MONSTERS.length ? "全種類コンプリート！ 週5日目はトレーナーに追加で200 EXP。" : "週5日目のボスを倒すと未獲得のカードが1枚手に入ります。") + '</div></section>';
-  h += '<section class="card"><h2>スペシャルカード</h2><div class="bgrid">';
-  CARDS.forEach(function (cd) {
-    h += cardOwned(cd) ? '<button class="mt sr" data-act="srCard"><img src="' + cd.img + '" alt="' + esc(cd.name) + '" loading="lazy"><span class="rr">' + cd.rarity + '</span></button>'
-        : '<div class="mt lock sr" role="img" aria-label="未所持 ランク5で入手"><span style="margin:auto;font-size:22px">？</span><span class="small" style="position:absolute;bottom:4px">Rank5</span></div>';
-  });
-  return h + '</div></section>';
+  if (!shown && cnt) h += '<p class="small">この属性の仲間はまだいません。</p>';
+  if (missing.length) h += '<details class="undiscovered"><summary>未発見の仲間モンスター　' + missing.length + '体</summary><div class="bgrid characterCards">' + missing.join("") + '</div></details>';
+  h += '<div class="howto">' + (cnt === MONSTERS.length ? "全員と出会いました！ 週5日目はトレーナーに追加で200 EXP。" : "週5日目のボスを倒すと、まだ出会っていない1体が仲間になります。") + '</div></section>';
+  return h;
 }
 function monDetail(id) {
   var m = monById(id), o = state.mon.owned[id]; if (!m || !o) return;
-  layer('<div class="sheet cardPortrait" role="dialog" aria-modal="true"><small>'+RAR_STAR[m.r]+'　'+RAR_NAME[m.r]+'・'+EM[m.el][1]+'</small><h2>'+esc(monName(id,o.evo))+'</h2><div>'+monArt(id,{evo:o.evo})+'</div><p>'+esc(m.t)+'</p><button class="btn sec2 block" data-act="closeLayer">閉じる</button></div>');
+  layer('<div class="sheet cardPortrait" role="dialog" aria-modal="true"><small>'+RAR_NAME[m.r]+'・'+EM[m.el][1]+'</small><h2>'+esc(monName(id,o.evo))+'</h2><div>'+monArt(id,{evo:o.evo})+'</div><p>'+esc(m.t)+'</p><button class="btn sec2 block" data-act="closeLayer">閉じる</button></div>');
 }
 // 体験版は本番データに触れず、リンクから効果音の初期値だけ受け取る。
 function dawnTrialUrl(k) {
@@ -1043,7 +1048,7 @@ function viewSet() {
     [["auto", "自動"], ["dark", "ダーク"], ["light", "ライト"]].map(function (x) { return '<button data-act="theme" data-v="' + x[0] + '" aria-pressed="' + (t === x[0]) + '">' + x[1] + '</button>' }).join("") + '</div>' +
     '<div class="sr2" style="margin-top:8px">効果音<button class="btn sec2" style="min-height:40px;font-size:14px" data-act="sound">' + (state.settings.sound ? "オン" : "オフ") + '</button></div></section>' +
     '<div class="secn">データ（この端末の中だけ。サーバーには送らない）</div><section class="card">' +
-    '<div class="sr2">バックアップ<span>記録・カード・トレーナー・種目と動画・力だめし</span></div><div class="row"><button class="btn sec2" style="flex:1" data-act="export">書き出す</button><button class="btn sec2" style="flex:1" data-act="import">読み込む</button></div><input type="file" id="file" accept="application/json,.json" hidden></section>' +
+    '<div class="sr2">バックアップ<span>記録・仲間モンスター・英雄・トレーナー・種目と動画・力だめし</span></div><div class="row"><button class="btn sec2" style="flex:1" data-act="export">書き出す</button><button class="btn sec2" style="flex:1" data-act="import">読み込む</button></div><input type="file" id="file" accept="application/json,.json" hidden></section>' +
     '<a class="linkb oldv" href="v1/">前の版の画面を開く（記録は同じものを使います）</a>';
   return h;
 }
@@ -1135,7 +1140,7 @@ var ACT = {
   monDetail: function (el) { monDetail(el.dataset.v) },
   trainerDetail: function (el) { trainerDetail(el.dataset.v) },
   srCard: function () { showSRCard(CARDS[0], false) },
-  locked: function () { snack("週5日目のボスを倒すとカードを獲得できます") },
+  locked: function () { snack("週5日目のボスを倒すと仲間になります") },
   mail: function () { openMail(true) },
   mailOpen: function (el) { mailRead(el.dataset.v) },
   mailBack: function () { openMail(false) },
