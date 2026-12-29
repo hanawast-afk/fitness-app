@@ -18,7 +18,8 @@
 - 設計は `design.md`。まだ決めていない・作っていないもの: 負荷の上げ方（段階を上げる仕組み）、力だめしの細部、進化、写真、残った卵と石の扱い。
 - `mock/index.html` は design.md の UI の見本（保存キーは `burnup-mock-v1`。本番データに触れない）。公開URLはアプリの `/mock/`。
 
-- 2026-12-21 現行BOXはトレーナーとカード図鑑のみ。旧バディはキャラカード。mon.owned と mon.leader は旧版互換のため維持。mon.trainerExp は初回に旧所持EXP合計で初期化し、100ごとに共通Lvが上がる。mock/trainer.html は過去の試作。動画の分析方法は notes/2026-12-21-カード図鑑と動画研究.md。
+- 2026-12-29 本番BOXはトレーナー、和の神・アマテラス、カード図鑑の順。アマテラス（`#amaterasu`）は `js/ui.js` の `AMATERASU` と `chara/heroes/amaterasu/` の3段階を自由に鑑賞できる。召喚・進化条件は未実装。図鑑の枚数に含めない。
+- 2026-12-21 旧バディはキャラカード。mon.owned と mon.leader は旧版互換のため維持。mon.trainerExp は初回に旧所持EXP合計で初期化し、100ごとに共通Lvが上がる。mock/trainer.html は過去の試作。動画の分析方法は notes/2026-12-21-カード図鑑と動画研究.md。
 
 - 2026-12-21 記録直後の成長演出と再生は js/ui.js の showResult。直近の再生用データは fitness-app-today-v1 の result。記録・報酬は再生時に変更しない。mock/result.html で演出と未獲得のカードの裏面を確認できる。
 

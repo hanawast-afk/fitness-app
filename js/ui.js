@@ -818,7 +818,7 @@ function showReishia(i) {
     "累計"+reiGoal(p,i)+"日で"+(i && !p.saved.first ? "進化先を選べます" : "獲得できます")+"。あと"+(reiGoal(p,i)-p.total)+"日") :
     REI_STORY[i] + (i && !p.eligible ? " 今日の筋トレで覚醒できるようになります。" : "");
   var page = $("layer").querySelector(".reiSheet");
-  if (!page) page = layer('<div class="reiSheet" role="dialog" aria-modal="true" aria-label="レイシアの分岐進化"></div>').firstChild;
+  if (!page) page = layer('<div class="reiSheet artSheet" role="dialog" aria-modal="true" aria-label="レイシアの分岐進化"></div>').firstChild;
   page.dataset.index = i;
   page.classList.remove("immersive");
   page.innerHTML = '<header><div><h2>'+r.title+'・レイシア</h2><small>★'+r.star+'　'+r.attr+'　'+(have ? (i ? reiStatus(p,i) : "獲得済み") : "未獲得")+'</small></div><button class="chip sm" data-act="closeLayer">閉じる</button></header>'+
@@ -836,13 +836,16 @@ function showReishia(i) {
     video.onplay = function () { play.textContent = "一時停止" };
     video.onpause = function () { play.textContent = "再生" };
   }
+  bindArtSwipe(page, function (step) { showReishia((i+step+REISHIA.length)%REISHIA.length) });
+}
+function bindArtSwipe(page, move) {
   var start;
   page.ontouchstart = function(e) { start = e.touches.length === 1 ? e.touches[0] : null };
   page.ontouchend = function(e) {
-    if (!start || e.touches.length || (window.visualViewport && visualViewport.scale > 1)) return;
+    if (!start || e.touches.length || (window.visualViewport && window.visualViewport.scale > 1)) return;
     var dx = e.changedTouches[0].clientX - start.clientX, dy = e.changedTouches[0].clientY - start.clientY;
     start = null;
-    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)*1.5) showReishia((i+(dx<0?1:2))%3);
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)*1.5) move(dx < 0 ? 1 : -1);
   };
 }
 // 演出は鑑賞画面の子要素だけで完結。閉じる・切り替えると一緒に破棄される。
@@ -900,11 +903,60 @@ function watchReishiaDate() {
   window.addEventListener("pageshow", check);
   check();
 }
+// 和の神の物語。閲覧は自由。カードの所持数・報酬・トレーナーLvとは独立。
+var AMATERASU = [
+  { stage:"進化前", title:"最初の一糸", art:"thread", alt:"掌の小さな太陽から金の糸を引く姿",
+    story:"三人が守ってきた小さな太陽。アマテラスがそっと指を添えると、光が一本の糸になった。" },
+  { stage:"中間", title:"朝焼けの天衣", art:"weave", alt:"糸巻きを掲げ、朝焼けの天衣をなびかせて舞う姿",
+    story:"糸巻きを高く掲げて、アマテラスが舞い上がる。夜の色を映した天衣に、ひと筋の朱が走った。" },
+  { stage:"進化後", title:"日輪の織機", art:"sun", alt:"髪をほどき、日輪の織機で朝焼けを織る姿",
+    story:"ホムラが天の門を押し開く。アマテラスが最後の糸を通すと、山の向こうまで朝焼けが広がった。" }
+];
+function amaterasuGallery() {
+  return '<section class="card amaGallery" id="amaterasu"><div class="dawnHeading"><h2>アマテラス</h2><small>英雄 · 和の神</small></div>' +
+    '<p>小さな太陽の光を糸に、朝を織る太陽神。</p>' +
+    '<div class="amaStages">' + AMATERASU.map(function (a,i) {
+      return '<button data-act="amaOpen" data-v="'+i+'" aria-label="'+a.stage+'・'+a.title+'を見る">' +
+        '<img loading="lazy" alt="" src="chara/heroes/amaterasu/'+a.art+'-small.webp"><b>'+a.stage+'</b><i class="chev"></i></button>';
+    }).join("") + '</div></section>';
+}
+function showAmaterasu(i) {
+  var a = AMATERASU[i];
+  if (!a) return;
+  var page = $("layer").querySelector(".amaSheet");
+  if (!page) {
+    page = layer('<section class="artSheet amaSheet" role="dialog" aria-modal="true" aria-label="和の神・アマテラス"></section>').firstChild;
+    page.innerHTML = '<header><div><h2>アマテラス</h2><small aria-live="polite"></small></div><button class="chip sm" data-act="closeLayer">閉じる</button></header>' +
+      '<button class="reiArt" data-act="reiFocus"><img alt=""></button>' +
+      '<footer><p aria-live="polite"></p><div class="reiList" role="group" aria-label="アマテラスの姿">' +
+      AMATERASU.map(function (form,j) {
+        return '<button class="chip sm" data-act="amaOpen" data-v="'+j+'">'+form.stage+'</button>';
+      }).join("") + '</div></footer>';
+  }
+  var img = page.querySelector("img");
+  img.alt = a.alt;
+  img.parentNode.setAttribute("aria-label", a.alt+"。絵だけの表示を切り替える");
+  img.src = "chara/heroes/amaterasu/"+a.art+".webp";
+  page.querySelector("small").textContent = a.title;
+  page.querySelector("p").textContent = a.story;
+  page.querySelectorAll("[data-act=amaOpen]").forEach(function (btn,j) {
+    btn.setAttribute("aria-pressed", i === j);
+    if (i === j && !page.classList.contains("immersive")) btn.focus({preventScroll:true});
+  });
+  function move(step) { showAmaterasu((i+step+AMATERASU.length)%AMATERASU.length) }
+  bindArtSwipe(page, move);
+  page.onkeydown = function(e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      move(e.key === "ArrowRight" ? 1 : -1);
+    }
+  };
+}
 function viewBox() {
   var cnt = ownedCount(), f = ui.boxFilter;
   var total = MONSTERS.length + REISHIA.length + CARDS.length;
   var collected = cnt + reiProgress(today()).owned.filter(Boolean).length + CARDS.filter(cardOwned).length;
-  var h = dawnTeam() +
+  var h = dawnTeam() + amaterasuGallery() +
     '<h2 class="collectionTitle">カード図鑑　'+collected+' / '+total+'枚</h2>';
   h += reishiaGallery();
   h += '<section class="card"><h2>キャラカード　' + cnt + ' / ' + MONSTERS.length + '</h2><div class="bfil"><button class="chip sm" data-act="filter" data-v="all" aria-pressed="' + (f === "all") + '">すべて</button>' +
@@ -1072,12 +1124,13 @@ var ACT = {
     showReishia(i);
     reiReveal(i);
   },
-  reiFocus: function (el) { el.closest(".reiSheet").classList.toggle("immersive") },
+  reiFocus: function (el) { el.closest(".artSheet").classList.toggle("immersive") },
   reiPlay: function (el) {
     var v = el.closest(".reiSheet").querySelector("video");
     if (v.paused) v.play().catch(function () { snack("動画を再生できませんでした") });
     else v.pause();
   },
+  amaOpen: function (el) { showAmaterasu(Number(el.dataset.v)) },
   reiOpen: function (el) { showReishia(Number(el.dataset.v)) },
   monDetail: function (el) { monDetail(el.dataset.v) },
   trainerDetail: function (el) { trainerDetail(el.dataset.v) },
@@ -1135,8 +1188,12 @@ function boot() {
   // YouTube から戻ったとき（読み込み直さずに戻る場合）にも2ステップ目を出す
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { tload(); if (ui.tab === "home" && !$("layer").firstChild) render() } });
   var arrived = mailSync(today());
-  if (location.hash === "#dawn") ui.tab = "box";
+  if (location.hash === "#dawn" || location.hash === "#amaterasu") ui.tab = "box";
   render();
+  if (location.hash === "#amaterasu") {
+    $("amaterasu").scrollIntoView({block:"center",behavior:"instant"});
+    showAmaterasu(0);
+  }
   // 手紙が届いたことはホームの行で伝える（起動時のお知らせは出さない。カードの演出と重なるため）
   setTimeout(cardsCheck, 900);
 }
