@@ -75,7 +75,7 @@ function normMenus(d) {
       if (!o.videos.some(function (x) { return x.id === v.id })) o.videos.push(cleanVid(v));
     });
     o.lv = Math.max(1, Math.floor(+o.lv || 1));
-    o.ok = o.ok > 0 && o.ok < BT.clear ? Math.floor(o.ok) : 0; // いまの挑戦ができた回数
+    o.ok = o.ok > 0 && o.ok < BT.clear ? Math.floor(o.ok) : 0; // いまの「あと○回」ができた日数
     o.step = typeof o.step === "string" && o.step ? o.step.slice(0, 60) : STEP0[k];
     if (k === "glute" && typeof o.weight !== "string") o.weight = "アンクルウェイト 片足 約10kg（あとで確かめる）";
   });
@@ -143,15 +143,13 @@ function monWeeks(o) { return Number.isSafeInteger(o.w) && o.w > 0 ? o.w : 0 }
 var BT = { base: 80, up: 10, trial: 30, second: 20, hp: 300, few: 240, ex: 260, exUp: 60, clear: 3 };
 var BT_POW = [[7, 14], [8, 16], [9, 18], [10, 15, 22]];
 var LEGEND_IDS = ["reishia", "amaterasu"];
-// 小さな挑戦。3回できると menus の lv が1つ上がり、その種目の攻撃が+10
-var STEPS = {
-  push: ["膝つきの区間で、最初の3回だけ膝を浮かせる", "最初の3回だけ、3秒かけて下ろす", "最初の3回だけ、下で1秒止める"],
-  abs: ["最初の5回だけ、反動を使わない", "最初の5回だけ、3秒かけて下ろす", "最初の5回だけ、足を床につけない"],
-  glute: ["最初の5回だけ、上で2秒止める", "動画のあとに、ヒップリフトを5回足す", "動画のあとに、片足ヒップリフトを左右3回足す"]
-};
-function trialStep(k) { return (k && STEPS[k][state.menus[k].lv - 1]) || "" }
+// 「あと3回」：動画が終わったあとに、同じ種目を少しだけ足す（trial）。どの動画でも同じようにできる。
+// 同じ種目で3日できると menus の lv が1つ上がり、攻撃が+10、足す回数が 3→5→8 と増える。8回で止まり、そのあとも足せる
+var PLUS = [3, 5, 8];
+function plusReps(k) { return PLUS[Math.min(state.menus[k].lv, PLUS.length) - 1] }
+function plusLeft(k) { return state.menus[k].lv < PLUS.length ? BT.clear - state.menus[k].ok : 0 } // 次の回数まであと何日。0＝もう増えない
 function myPower(k) { return BT.base + (k ? (state.menus[k].lv - 1) * BT.up : 0) }
-// 技：fire/water/wood＝その種目の日に2倍、trial＝挑戦した日に2倍、second＝2セット目でもう一度、always＝いつでも2倍
+// 技：fire/water/wood＝その種目の日に2倍、trial＝「あと○回」を足した日に2倍、second＝2セット目でもう一度、always＝いつでも2倍
 function btSkill(id, s) {
   var m = monById(id);
   if (!s) return "";
@@ -233,7 +231,7 @@ function battleAttack(b, rec, k, first) {
   var cards = b.party.map(btCard).filter(Boolean);
   if (first) {
     list = [{ who: "you", d: myPower(k) }];
-    if (rec.trial) list.push({ who: "trial", d: BT.trial });
+    if (rec.trial) list.push({ who: "trial", d: BT.trial, n: rec.plus });
     cards.forEach(function (c) {
       var on = c.skill === "always" || (c.skill && c.skill === el) || (c.skill === "trial" && !!rec.trial);
       list.push({ who: c.id, s: c.s, d: c.pow * (on ? 2 : 1), sp: on ? c.skill : "" });
@@ -785,7 +783,7 @@ function setsSummary(sets) {
 }
 function recMinStr(r) { return r.minutes ? r.minutes + "分" : "時間不明" }
 
-// input: {date, exercise, minutes, feeling, mode, sets, round, v, trial（小さな挑戦をした）, done（できた）}
+// input: {date, exercise, minutes, feeling, mode, sets, round, v, trial（動画のあとに「あと○回」を足した）}
 // 個人のRank用XPとトレーナー3人共通のEXPは別に計算。
 function recordWorkout(input) {
   var d = state, m = d.mon, date = input.date || today();
@@ -801,7 +799,7 @@ function recordWorkout(input) {
   if (typeof input.v === "string" && input.v) rec.v = input.v;
   var k = exKeyOf(rec.exercise);
   if (k) rec.lv = d.menus[k].lv;
-  if (input.trial && firstToday && trialStep(k)) { rec.trial = 1; rec.done = input.done ? 1 : 0 }
+  if (input.trial && firstToday && k) { rec.trial = 1; rec.done = 1; rec.plus = plusReps(k) }
   var before = d.mon.reishia || {}, amaBefore = amaProgress(today()).stage, chBefore = chapterProgress();
   var memBefore = memProgress(today()).filter(function (p) { return p.day }).map(function (p) { return p.id });
   var bt = m.battle = battleNow(today());
@@ -817,10 +815,10 @@ function recordWorkout(input) {
     if (n === 3 && !m.mid3[ws]) { m.mid3[ws] = 1; res.mid = true; lg += 100; res.evolved = res.evolved.concat(growParty(bt)); drawCard([0, 1]) }
     if (n === 5 && !m.boss5[ws]) { m.boss5[ws] = 1; res.boss = true; drawCard([2]) }
   }
-  if (rec.done && ++d.menus[k].ok >= BT.clear) { // 同じ挑戦が3回できた。次の形へ
-    res.step = { k: k, from: myPower(k), text: trialStep(k) };
-    d.menus[k].ok = 0; d.menus[k].step = res.step.text; d.menus[k].lv++;
-    res.step.to = myPower(k);
+  if (rec.trial && plusLeft(k) && ++d.menus[k].ok >= BT.clear) { // 同じ回数を3日足せた。次の回数へ
+    res.step = { k: k, from: myPower(k), reps: rec.plus };
+    d.menus[k].ok = 0; d.menus[k].lv++;
+    res.step.to = myPower(k); res.step.next = plusReps(k);
   }
   var rp = syncReishia(), amaNow = syncAma(), ch = syncChapter();
   if (!before.day20 && rp.saved.day20) res.rei = "レイシアの全形態がそろった！";
@@ -970,7 +968,7 @@ function applyImport(d) {
     if (r.round > 0) o.round = Math.floor(+r.round);
     if (typeof r.v === "string" && /^[A-Za-z0-9_-]{11}$/.test(r.v)) o.v = r.v;
     if (r.lv > 0) o.lv = Math.floor(+r.lv);
-    if (r.trial) { o.trial = 1; o.done = r.done ? 1 : 0 }
+    if (r.trial) { o.trial = 1; o.done = r.done ? 1 : 0; if (r.plus > 0) o.plus = Math.min(99, Math.floor(+r.plus)) }
     if (r.mode === "sets" && Array.isArray(r.sets)) { o.mode = "sets"; o.sets = r.sets.map(function (s) { return { kg: +s.kg || 0, reps: +s.reps || 0 } }) }
     return o;
   });

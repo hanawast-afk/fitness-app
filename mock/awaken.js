@@ -1,12 +1,12 @@
 "use strict";
-// 「命が宿る」の見本。小さな挑戦をした日が5回になると、朝焼けの天衣が動き出す。
+// 「命が宿る」の見本。動画のあとの「あと3回」を足した日が5日になると、朝焼けの天衣が動き出す。
 // 保存なし：boot・initState・記録処理は呼ばず、保存領域を読み書きしない。動く絵と音は本番の部品を使う。
 state = { settings: { sound: new URLSearchParams(location.search).get("sound") !== "0" }, records: [], mon: {} };
 (function () {
   var NEED = 5, SUN = [778, 536], BURST = 4.5; // BURST：10秒ループの中で決めポーズが飛び出す時刻
   var HIT = 3.05;                              // 演出の中で決めが来る時刻。playAmaSound(1) の太鼓に合わせる
-  var STIR = [0, .7, 1.2, 1.8, 2.5];           // 挑戦するたび、少しだけ動いて止まる。回を追って大きくなる
-  var SAY = ["ボス戦に連れて行った日に小さな挑戦をすると、金の糸が1本届きます。できなくても、挑戦すれば1本です。",
+  var STIR = [0, .7, 1.2, 1.8, 2.5];           // 糸が届くたび、少しだけ動いて止まる。回を追って大きくなる
+  var SAY = ["ボス戦に連れて行って、動画のあとに「あと3回」を足した日に、金の糸が1本届きます。",
     "1本目の糸が届いた。小さな太陽が、かすかに揺れた。", "2本目。髪の先が、風を思い出したように揺れた。",
     "3本目。天衣に、ぬくもりが戻ってきた。", "4本目。いま、たしかに息をした。あと1本。"];
   var art = $("art"), img = art.querySelector("img"), over = art.querySelector(".threads"), ctx = over.getContext("2d");
@@ -47,7 +47,7 @@ state = { settings: { sound: new URLSearchParams(location.search).get("sound") !
     if (n) glow(SUN[0], SUN[1], 90 + n * 22, .1 + n * .07);
   }
 
-  // 動く絵。読み込みは最初の挑戦のとき1回だけ
+  // 動く絵。読み込みは最初の1回だけ
   function load() {
     if (loading) return loading;
     var pics = {};
@@ -132,10 +132,10 @@ state = { settings: { sound: new URLSearchParams(location.search).get("sound") !
   function paint(waking) {
     var full = n >= NEED;
     $("badge").textContent = full && !waking && anim ? "動く" : "静止"; $("badge").classList.toggle("on", !!(full && !waking && anim));
-    $("goal").textContent = waking ? "最後の糸が届いた" : full ? "命が宿った姿" : "命が宿るまで、小さな挑戦 あと" + (NEED - n) + "回";
+    $("goal").textContent = waking ? "最後の糸が届いた" : full ? "命が宿った姿" : "命が宿るまで、「あと3回」を足した日 あと" + (NEED - n) + "日";
     $("beads").innerHTML = Array.from({ length: NEED }, function (_, i) { return '<i class="' + (i < n ? "on" : "") + '"></i>' }).join("");
     $("say").textContent = waking ? "" : full ? (anim ? "これからは、カードを開くといつでも動きます。" : "この端末では動く絵を表示できませんでした。") : SAY[n];
-    $("go").textContent = !full ? "挑戦した日を進める" : reduced() && !moving ? "動かす" : "演出をもう一度";
+    $("go").textContent = !full ? "足した日を進める" : reduced() && !moving ? "動かす" : "演出をもう一度";
     $("sound").textContent = "音 " + (state.settings.sound ? "オン" : "オフ");
     $("sound").setAttribute("aria-pressed", state.settings.sound);
   }

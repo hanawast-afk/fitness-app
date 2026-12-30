@@ -27,7 +27,7 @@
 .btparty.one{grid-template-columns:150px;justify-content:center;margin-bottom:var(--sp-3)}
 .btparty.one .btc>img.art.mimg,.btparty.one .btc>img,.btparty.one .btc>svg{height:150px}
 .btnext{padding:var(--sp-3);border-radius:var(--r-sm);background:var(--card2)}
-/* 小さな挑戦 */
+/* 動画のあとの「あと○回」 */
 .trialb{display:flex;align-items:center;gap:var(--sp-3);width:100%;margin:0 0 var(--sp-3);padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card2);color:var(--fg);text-align:left;font-size:var(--fs-md);line-height:1.45}
 .trialb b,.trialb small{display:block}
 .trialb small{font-size:var(--fs-sm);color:var(--sub)}
@@ -35,8 +35,8 @@
 .trialb[aria-pressed=true]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
 .trialb[aria-pressed=true] i{background:var(--c);border-color:var(--c)}
 .trialb[aria-pressed=true] i::after{content:"";width:6px;height:11px;margin-top:-3px;border:solid var(--on-c);border-width:0 3px 3px 0;transform:rotate(45deg)}
-.trialq{margin:0 0 var(--sp-3);font-weight:700}
-.trialq small{display:block;margin-top:var(--sp-1);font-weight:500;color:var(--sub)}
+.plusn{margin:0 0 var(--sp-3);font-size:var(--fs-sm);color:var(--sub)}
+.plusn b{display:block;font-size:var(--fs-md);color:var(--fg)}
 .hqd .btn.block+.btn.block{margin-top:var(--sp-3)}
 .res .evos small{display:block;margin-top:var(--sp-1);font-size:var(--fs-sm);line-height:1.5}
 /* 攻撃の演出 */

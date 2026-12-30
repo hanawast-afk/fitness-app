@@ -281,8 +281,9 @@ function tsave() { try { localStorage.setItem(TKEY, JSON.stringify(TS)) } catch 
 function faceOf(v) { var f = FACES.filter(function (x) { return x[2] === v })[0]; if (f) return f[0]; return v ? (v <= 3 ? "😊" : v <= 5 ? "🙂" : v <= 7 ? "😐" : v <= 9 ? "😣" : "🥵") : "・" }
 function label(s) { var d = parse(s); return (d.getMonth() + 1) + "月" + d.getDate() + "日（" + JP[d.getDay()] + "）" }
 function curEx() { var t = today(); return (TS.opened && TS.opened.date === t && TS.opened.k) || (TS.pick && TS.pick.d === t && TS.pick.k) || turnEx() }
-// 今日の番で選んだ「小さな挑戦」。1セット目だけ。ok は、できた=1／まだ=0
-function curTrial(k) { var x = TS.trial, round = TS.opened && TS.opened.round; return x && x.d === today() && x.k === k && !(round > 1) && !recsOn(x.d).length && trialStep(k) ? x : null }
+// 動画のあとに「あと○回」を足した印。その日の1セット目だけ。plus の無いものは、前の「小さな挑戦」の選びかけなので使わない
+function canPlus() { return !(TS.opened && TS.opened.round > 1) && !recsOn(today()).length }
+function curTrial(k) { var x = TS.trial; return x && x.plus && x.d === today() && x.k === k && canPlus() ? x : null }
 function vIndex(k) { var c = TS.vsel[k], vs = state.menus[k].videos; if (c && c.d === today() && c.i < vs.length) return c.i; return defaultVid(k) }
 function vName(k, id) { var v = k && state.menus[k].videos.filter(function (x) { return x.id === id })[0]; return v ? (v.s || v.t) : "" }
 // トレーナー3人（2026-12-20〜）。今日の番の種目の担当が出る。今の子（home/joy.webp）は画像を残して使わない。
@@ -426,13 +427,9 @@ function todayCard(k, st, said) {
       '<button class="linkb" data-act="againnv" data-v="' + mk + '">動画なしで記録</button></div>', " done");
   }
   if (st === "back") {
-    var r2 = TS.opened.round || 1, tr = curTrial(k);
-    if (tr && tr.ok === undefined) return todayFrame(k, "Lv." + mn.lv, said,
-      '<h3>おつかれ！ 挑戦はどうだった？</h3><p class="trialq">' + trialStep(k) + '<small>どちらでも、ボスへの攻撃は同じ</small></p>' +
-      '<button class="btn block" data-act="trialOk" data-v="1">できた</button><button class="btn sec2 block" data-act="trialOk" data-v="0">まだむずかしい</button>' +
-      '<button class="linkb back" data-act="trial">今日は挑戦しなかった</button>');
+    var r2 = TS.opened.round || 1;
     return todayFrame(k, r2 > 1 ? r2 + "セット目" : "Lv." + mn.lv, said,
-      '<h3>' + (r2 > 1 ? r2 + "セット目 " : "") + 'おつかれ！ きつさは？</h3>' +
+      plusToggle(k) + '<h3>' + (r2 > 1 ? r2 + "セット目 " : "") + 'おつかれ！ きつさは？</h3>' +
       '<div class="faces">' + FACES.map(function (f) { return '<button class="f' + f[2] + '" data-act="feel" data-v="' + f[2] + '" aria-label="' + f[1] + '"><i>' + f[0] + '</i><span>' + f[1] + '</span></button>' }).join("") + '</div>' +
       '<button class="linkb back" data-act="undo">まだやってない（戻る）</button>');
   }
@@ -441,15 +438,19 @@ function todayCard(k, st, said) {
     ? '<span class="vids" role="group" aria-label="動画を選ぶ">' + vs.map(function (x, i) { return '<button data-act="vsel" data-i="' + i + '" aria-pressed="' + (i === vi) + '">' + esc(x.s || x.t) + (x.min ? '<small>' + x.min + '分</small>' : '') + '</button>' }).join("") + '</span>'
     : '<small>' + esc(v.t) + (v.min ? '（' + v.min + '分）' : '') + '</small>';
   return todayFrame(k, "Lv." + mn.lv, said, '<div class="hqv">' + vline + '</div>' +
-    '<div class="step">' + esc(mn.step) + '</div>' + trialToggle(k) +
+    '<div class="step">' + esc(mn.step) + '</div>' + plusNote(k) +
     '<a class="btn play" data-act="open" href="' + ytUrl(v.id) + '" target="_blank" rel="noopener"><span class="tri">▶</span>動画を開く</a>' +
     '<div class="sub"><button class="tbtn" data-act="novideo">動画なしで記録</button>' +
     '<span class="others"><span class="ol">ほかの種目</span>' + EXORDER.filter(function (x) { return x !== k }).map(function (x) { return '<button class="ec ' + EXK[x].el + '" data-act="pick" data-v="' + x + '" aria-label="' + EXK[x].n + 'に変える"><i></i>' + EXK[x].n + '</button>' }).join("") + '</span></div>');
 }
-function trialToggle(k) {
-  var x = trialStep(k);
-  if (!x || recsOn(today()).length) return "";
-  return '<button class="trialb" data-act="trial" aria-pressed="' + !!curTrial(k) + '"><i aria-hidden="true"></i><span><b>小さな挑戦　攻撃 +' + BT.trial + '</b>' + x + '<small>できた ' + state.menus[k].ok + ' / ' + BT.clear + '　気が向いたら</small></span></button>';
+function plusNote(k) { // 動画を開く前は、知らせるだけ
+  return canPlus() ? '<p class="plusn"><b>動画のあとに、あと' + plusReps(k) + '回</b>余力があれば同じ動きを足す。攻撃 +' + BT.trial + '</p>' : "";
+}
+function plusToggle(k) { // 動画から戻ったあと、顔を選ぶ前に押す
+  if (!canPlus()) return "";
+  var left = plusLeft(k);
+  return '<button class="trialb" data-act="trial" aria-pressed="' + !!curTrial(k) + '"><i aria-hidden="true"></i><span><b>＋' + plusReps(k) + '回やった　攻撃 +' + BT.trial + '</b>' +
+    '<small>足した日だけ押す' + (left ? '。あと' + left + '日で' + PLUS[state.menus[k].lv] + '回に' : '') + '</small></span></button>';
 }
 var MIDICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4c0 5 2 7 5 8v3l4 5 4-5v-3c3-1 5-3 5-8-2 3-4 4-6 4H9C7 8 5 7 3 4zm6 7 2 1.6-2 .9zm6 0v2.500l-2-.9z" fill-rule="evenodd"/></svg>';
 var BOSSICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7l4.500 4L12 4l4.500 7L21 7l-2 10H5zM5 18.500h14V21H5z"/></svg>';
@@ -473,7 +474,7 @@ function chapterHome() {
 // ---------- 週のボス戦（計算は core.js の battleNow、攻撃の演出は battle.js） ----------
 var BT_SKILL = {
   fire: ["紅蓮の一撃", "腕立ての日は攻撃2倍"], water: ["蒼海の一撃", "腹筋の日は攻撃2倍"], wood: ["翠緑の一撃", "お尻の日は攻撃2倍"],
-  trial: ["天光の一撃", "挑戦した日は攻撃2倍"], second: ["常闇の追撃", "2セット目でもう一度攻撃"], always: ["覚醒の一撃", "いつでも攻撃2倍"]
+  trial: ["天光の一撃", "「あと3回」を足した日は攻撃2倍"], second: ["常闇の追撃", "2セット目でもう一度攻撃"], always: ["覚醒の一撃", "いつでも攻撃2倍"]
 };
 function btName(id, s) { return id === "reishia" ? "レイシア" : id === "amaterasu" ? "アマテラス" : monName(id, s) }
 function btArt(id, s) {
@@ -546,8 +547,7 @@ function viewHome() {
 // ---------- 記録 → 結果 ----------
 function recordFace(feel) {
   var t = today(), k = curEx(), round = roundsOn(t, k) + 1, vi = vIndex(k), v = state.menus[k].videos[vi], nv = TS.opened && TS.opened.nv;
-  var tr = curTrial(k);
-  var res = recordWorkout({ date: t, exercise: EXK[k].rec, feeling: feel, round: round, v: nv ? "" : v.id, trial: !!tr, done: !!tr && tr.ok === 1 });
+  var res = recordWorkout({ date: t, exercise: EXK[k].rec, feeling: feel, round: round, v: nv ? "" : v.id, trial: !!curTrial(k) });
   TS.vsel[k] = { d: t, i: vi }; TS.opened = null; TS.pick = null; TS.trial = null;
   afterRecord(res);
 }
@@ -718,7 +718,7 @@ function showResult(o, done) {
   var scrim = layer('<div class="res' + (special ? ' big' : '') + '" role="dialog" aria-modal="true" aria-label="筋トレの記録完了">' +
     resultBanner(o) + resultStats(o) +
     (bonus ? '<div class="resultBonus">' + bonus + '</div>' : '') +
-    (o.step ? '<div class="join evos"><b>' + EXK[o.step.k].n + 'の挑戦を' + BT.clear + '回クリア！</b><small>あなたの攻撃 ' + o.step.from + ' → ' + o.step.to + '</small></div>' : '') +
+    (o.step ? '<div class="join evos"><b>' + EXK[o.step.k].n + 'の「あと' + (o.step.reps || 3) + '回」が' + BT.clear + '日できた！</b><small>あなたの攻撃 ' + o.step.from + ' → ' + o.step.to + (o.step.next ? '<br>次からは、あと' + o.step.next + '回' : '') + '</small></div>' : '') +
     (nb ? '<div class="join"><div class="jp">' + monArt(nb.id, { mood: "happy" }) + '</div><div>' + esc(nb.n) +
       '<br>新しいカード！<small>' + EM[nb.el][0] + EM[nb.el][1] + '・' + RAR_NAME[nb.r] + '</small></div></div>' : '') +
     (evo.length ? '<div class="join evos"><b>' + evo.length + '枚が進化！</b><div>' + evo.map(function (id) { return monArt(id, { evo: 1 }) }).join("") + '</div>' +
@@ -820,7 +820,7 @@ function calendar() {
 function recInfo(r) {
   var k = exKeyOf(r.exercise), vn = k && r.v ? vName(k, r.v) : "";
   return { k: k, el: k ? EXK[k].el : "other", nm: k ? EXK[k].n : r.exercise, vn: vn,
-    sub: [r.round > 1 ? r.round + "セット目" : "", r.minutes ? r.minutes + "分" : "", r.mode === "sets" ? setsSummary(r.sets) : "", vn].filter(Boolean).join("・") };
+    sub: [r.round > 1 ? r.round + "セット目" : "", r.minutes ? r.minutes + "分" : "", r.mode === "sets" ? setsSummary(r.sets) : "", r.plus ? "＋" + r.plus + "回" : "", vn].filter(Boolean).join("・") };
 }
 function recRow(r, same) {
   var p = parse(r.date), I = recInfo(r);
@@ -1219,7 +1219,7 @@ function viewSet() {
           '<button class="vd" data-act="delv" data-v="' + k + '" data-i="' + i + '" aria-label="' + esc(v.t) + 'を消す">✕</button></div>';
       }).join("") +
       '<button class="addv" data-act="addv" data-v="' + k + '">＋ 動画を足す</button>' +
-      '<div class="lad"><b>形のはしご</b>　いまは Lv.' + mn.lv + '「' + esc(mn.step) + '」<span class="small" style="display:block">はしご（上げ方）はこれから決めます</span></div>' +
+      '<div class="lad"><b>あと' + plusReps(k) + '回</b>　動画のあとに、余力があれば足す回数<span class="small" style="display:block">' + (plusLeft(k) ? 'あと' + plusLeft(k) + '日できたら、' + PLUS[mn.lv] + '回に増えます' : 'これ以上は増えません') + '</span></div>' +
       (mn.weight ? '<div class="lad"><b>重り</b>　' + esc(mn.weight) + '</div>' : '');
     h += placePanel("menu ec " + e.el, k, TRIAL[e.el], e.n, "動画 " + vs.length + "本", b);
   });
@@ -1266,8 +1266,7 @@ var ACT = {
   reviewResult: function (el) { replayResult(todayResult(), el) },
   feel: function (el) { el.classList.add("pop"); recordFace(+el.dataset.v) },
   newb: function () { var id = state.mon.newBuddy; delete state.mon.newBuddy; save(); go("box"); if (id && state.mon.owned[id]) monDetail(id) },
-  trial: function () { var k = curEx(); TS.trial = curTrial(k) ? null : { k: k, d: today() }; tsave(); render() },
-  trialOk: function (el) { TS.trial.ok = +el.dataset.v; tsave(); render() },
+  trial: function () { var k = curEx(); TS.trial = curTrial(k) ? null : { k: k, d: today(), plus: 1 }; tsave(); render() },
   party: function () { ui.party = battleNow(today()).party.slice(); partySheet() },
   partySel: function (el) {
     var id = el.dataset.v, i = ui.party.indexOf(id), y = el.closest(".cardSheet").scrollTop;

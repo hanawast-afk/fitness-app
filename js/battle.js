@@ -20,7 +20,7 @@ function playBattle(b, done) {
   }
   function who(x) {
     if (x.who === "you") return "あなたの" + (EXK[b.k] ? EXK[b.k].n : "筋トレ");
-    if (x.who === "trial") return "小さな挑戦";
+    if (x.who === "trial") return "あと" + (x.n || 3) + "回";
     if (x.who === "second") return "2セット目";
     return x.sp && BT_SKILL[x.sp] ? BT_SKILL[x.sp][0] + "！" : btName(x.who, x.s);
   }

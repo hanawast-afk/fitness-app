@@ -88,25 +88,31 @@ assert.ok(r.battle.ex && r.battle.win);
 assert.equal(bt().exN, 1); assert.equal(bt().exHp, 320);
 assert.equal(app.monWeeks(app.state.mon.owned.c19), w19 + 2);
 
-// ---- 小さな挑戦：できなくても+30。3回できると次の形になり、自分の攻撃が+10 ----
+// ---- あと3回：足した日は+30。同じ種目で3日できると攻撃が+10になり、3→5→8回と増えて止まる ----
 now = at(2, 0);
 begin({ records: [], mon: mon({}) });
 assert.equal(bt().max, 240); // カードがなくても週3日で倒せる
-for (const done of [0, 1, 1, 1]) {
-  r = add("腕立て", { trial: true, done });
-  assert.equal(r.rec.trial, 1); assert.equal(r.rec.done, done);
-  assert.equal(r.battle.list[1].d, 30);
-  assert.equal(add("腕立て", { trial: true, done: 1 }).rec.trial, undefined); // 2セット目では数えない
+const step0 = app.state.menus.push.step;
+const plusDay = reps => {
+  r = add("腕立て", { trial: true });
+  assert.equal(r.rec.trial, 1); assert.equal(r.rec.plus, reps);
+  if (r.battle) { assert.equal(r.battle.list[1].d, 30); assert.equal(r.battle.list[1].n, reps); }
+  assert.equal(add("腕立て", { trial: true }).rec.trial, undefined); // 2セット目では数えない
   now = app.addDays(now, 1);
-}
-assert.deepEqual(plain(r.step), { k: "push", from: 80, to: 90, text: "膝つきの区間で、最初の3回だけ膝を浮かせる" });
+};
+for (let i = 0; i < 3; i++) plusDay(3);
+assert.deepEqual(plain(r.step), { k: "push", from: 80, reps: 3, to: 90, next: 5 });
 assert.equal(app.myPower("push"), 90); assert.equal(app.myPower("abs"), 80);
-assert.equal(app.state.menus.push.lv, 2);
+assert.equal(app.plusReps("push"), 5); assert.equal(app.plusReps("abs"), 3);
+assert.equal(app.state.menus.push.step, step0); // 動画の説明は書き換えない
 app.initState();
 assert.equal(app.state.menus.push.lv, 2);
-app.state.menus.push.lv = 4; // 用意した形が終わっても動く
-assert.equal(app.trialStep("push"), "");
-assert.equal(add("腕立て", { trial: true, done: 1 }).rec.trial, undefined);
+for (let i = 0; i < 3; i++) plusDay(5);
+assert.equal(app.plusReps("push"), 8);
+for (let i = 0; i < 4; i++) { plusDay(8); assert.equal(r.step, undefined); } // 8回で止まり、そのあとも足せる
+assert.equal(app.state.menus.push.lv, 3); assert.equal(app.state.menus.push.ok, 0);
+app.state.menus.push.lv = 4; assert.equal(app.plusReps("push"), 8); assert.equal(app.myPower("push"), 110); // 上がった攻撃は残す
+assert.equal(add("腕立て").rec.trial, undefined); // 足さない日は今までどおり
 assert.equal(add("散歩", { date: app.addDays(now, -1) }).rec.exercise, "散歩");
 
 // ---- バックアップを戻しても、ボス戦と挑戦の記録が残る。古いバックアップでも始められる ----
@@ -115,6 +121,7 @@ begin();
 app.applyImport(app.importData(backup).d);
 assert.deepEqual(plain(bt()), saved);
 assert.equal(app.state.records.filter(x => x.trial).length, trials);
+assert.equal(app.state.records.filter(x => x.plus).length, trials);
 app.applyImport({ records: oldRecs });
 assert.equal(app.state.records.length, oldRecs.length);
 assert.ok(bt().hp >= 0);

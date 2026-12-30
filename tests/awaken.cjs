@@ -26,10 +26,10 @@ const server = http.createServer((q, r) => {
   const done = async p => { assert.equal(await p.evaluate(() => localStorage.length), 0); assert.deepEqual(p.errors, []); await p.context().close() };
 
   let p = await open(); await p.waitForTimeout(400); await shot(p, "0");
-  assert.match(await txt(p, "#goal"), /あと5回/);
+  assert.match(await txt(p, "#goal"), /あと5日/);
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   for (let i = 1; i < 5; i++) {
-    await tap(p); assert.match(await txt(p, "#goal"), new RegExp("あと" + (5 - i) + "回"));
+    await tap(p); assert.match(await txt(p, "#goal"), new RegExp("あと" + (5 - i) + "日"));
     await p.waitForSelector(".amaLive.ready"); if (i === 4) { await p.waitForTimeout(900); await shot(p, "4-stir") }
     await p.waitForFunction(() => !document.querySelector(".amaLive.ready"), null, { timeout: 8000 }); // また止まる
   }
@@ -39,7 +39,7 @@ const server = http.createServer((q, r) => {
   await p.waitForFunction(() => document.querySelector("#badge").textContent === "動く", null, { timeout: 15000 });
   await p.waitForTimeout(900); await shot(p, "loop"); assert.equal(await p.locator("#skip").isVisible(), false);
   await tap(p); await p.click("#skip"); assert.equal(await txt(p, "#badge"), "動く"); // もう一度とスキップ
-  await p.click("#reset"); assert.match(await txt(p, "#goal"), /あと5回/); assert.equal(await p.locator(".amaLive.ready").count(), 0);
+  await p.click("#reset"); assert.match(await txt(p, "#goal"), /あと5日/); assert.equal(await p.locator(".amaLive.ready").count(), 0);
   for (let i = 0; i < 5; i++) await tap(p); // 続けて押しても届く
   await p.click("#skip"); assert.equal(await txt(p, "#badge"), "動く"); await done(p);
 

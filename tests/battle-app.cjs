@@ -1,4 +1,4 @@
-// 本番の画面で、カードを選ぶ → 挑戦つきで記録 → 攻撃 → 結果 → 進化までを通す。使い方は chapter-app.cjs と同じ（ENGINE、PLAYWRIGHT、画像の保存先）。
+// 本番の画面で、カードを選ぶ → 「あと3回」つきで記録 → 攻撃 → 結果 → 進化までを通す。使い方は chapter-app.cjs と同じ（ENGINE、PLAYWRIGHT、画像の保存先）。
 const pw = require(process.env.PLAYWRIGHT || "playwright");
 const assert = require("node:assert/strict");
 const shots = process.argv[2];
@@ -49,16 +49,17 @@ async function run(engine, width, height, colorScheme) {
   assert.match(await p.textContent(".cardSheet"), /攻撃 14、腕立ての日は攻撃2倍/);
   await shot("info");
   await p.click("[data-act=closeLayer]"); await empty();
-  // 挑戦を選び、読み込み直しても残っていること
+  // 「＋3回やった」を押し、読み込み直しても残っていること
   await p.evaluate(() => { document.querySelector("#view").scrollTop = 0; });
+  assert.match(await p.textContent(".plusn"), /動画のあとに、あと3回/);
+  await shot("note");
+  await p.evaluate(() => { TS.trial = { k: curEx(), d: today() }; }); // 前の「小さな挑戦」の選びかけは引き継がない
+  await p.click("[data-act=novideo]");
+  assert.equal(await p.getAttribute(".trialb", "aria-pressed"), "false");
   await p.click(".trialb");
-  assert.equal(await p.getAttribute(".trialb", "aria-pressed"), "true");
-  await shot("trial");
   await p.evaluate(() => { tload(); render(); });
   assert.equal(await p.getAttribute(".trialb", "aria-pressed"), "true");
-  await p.click("[data-act=novideo]");
-  await shot("done");
-  await p.click('[data-act=trialOk][data-v="1"]');
+  await shot("plus");
   await p.click('[data-act=feel] >> nth=1');
   await p.waitForSelector(".bthit");
   await shot("attack");
@@ -78,7 +79,7 @@ async function run(engine, width, height, colorScheme) {
   await closeAll();
   const day1 = await p.evaluate(() => ({ hp: state.mon.battle.hp, rec: state.records.at(-1), ok: state.menus.push.ok, n: state.records.length }));
   assert.equal(day1.hp, 300 - 80 - 30 - 7 - 14 - await p.evaluate(() => btCard("amaterasu").pow) * await p.evaluate(() => btCard("amaterasu").skill === "trial" ? 2 : 1));
-  assert.equal(day1.rec.done, 1); assert.equal(day1.ok, 1); assert.equal(day1.n, 7);
+  assert.equal(day1.rec.plus, 3); assert.equal(day1.ok, 1); assert.equal(day1.n, 7);
   // 演出の再生では何も変わらない
   const before = await p.evaluate(() => JSON.stringify(state));
   await p.evaluate(() => { go("home"); });
