@@ -303,7 +303,40 @@ function keepDayForms() {
   });
   m.evoWeeks = 1;
 }
-function syncLegends() { keepDayForms(); syncReishia(); syncAma() }
+function syncLegends() { keepDayForms(); syncReishia(); syncAma(); syncMemory() }
+// 記念カード（2026-12-30）。担当の種目をやった日数の累計で必ず出会う。過去の記録も数え、一度出会ったら記録を消しても残る。
+// 進化せず、ボス戦にも連れて行けない（LEGEND_IDS に入れない）。mon.memory = { id: { day:出会った日, seen:見た } }
+var MEMORY = [
+  { id: "memDuo", n: "炎と雫", who: "ホムラ＆シズク", need: { push: 5, abs: 5 }, how: "腕立てと腹筋を各5日", art: "fire-water",
+    t: "旅の途中、石の稽古場ではじめて二人で稽古した日。「いくよ！」と飛び出すホムラの手を、シズクがつかむ。「あと一拍」。二人の足がそろって床を離れたとき、炎と水がひとつの渦になった。" },
+  { id: "memWood", n: "芽吹き", who: "フタバ", need: { glute: 10 }, how: "お尻を10日", art: "wood",
+    t: "同じ稽古場に、フタバが加わった日。背負ってきた荷物を下ろし、三つ編みをほどいて、片脚ですっと立つ。石の床のすき間から芽が伸びた。「見た？　今の、あたしの根っこ！」" }
+];
+function memProgress(t) {
+  var old = state.mon.memory, days = { push: {}, abs: {}, glute: {} };
+  if (!old || typeof old !== "object" || Array.isArray(old)) old = {};
+  state.records.forEach(function (r) {
+    var k = validRec(r) && exKeyOf(r.exercise);
+    if (k && r.date <= t && fmt(parse(r.date)) === r.date) days[k][r.date] = 1;
+  });
+  return MEMORY.map(function (c) {
+    var o = old[c.id] || {}, ks = Object.keys(c.need), hit = ks.map(function (k) { return Object.keys(days[k]).sort()[c.need[k] - 1] });
+    var day = isDay(o.day) ? o.day : hit.every(Boolean) ? hit.sort().pop() : "";
+    return { id: c.id, card: c, day: day, seen: !!(day && o.seen),
+      count: ks.map(function (k) { return { k: k, n: Math.min(c.need[k], Object.keys(days[k]).length), need: c.need[k] } }) };
+  });
+}
+function syncMemory() {
+  var list = memProgress(today()), saved = {};
+  list.forEach(function (p) { if (p.day) saved[p.id] = { day: p.day, seen: p.seen ? 1 : 0 } });
+  state.mon.memory = saved;
+  return list;
+}
+function memMarkSeen(id) {
+  syncMemory();
+  var o = state.mon.memory[id];
+  if (o && !o.seen) { o.seen = 1; save() }
+}
 // アマテラスは累計6日で降臨、その後は週3日できた週で進化。達成日と、演出を見終えた段階を mon.ama に残す。
 // 一度届いた姿は、記録を消したり日付を直したりしても失わない。
 var AMA_DAYS = [6, 12, 24]; // 保存データの名前（day6 など）。12 と 24 は週3日で続けたときの目安
@@ -770,6 +803,7 @@ function recordWorkout(input) {
   if (k) rec.lv = d.menus[k].lv;
   if (input.trial && firstToday && trialStep(k)) { rec.trial = 1; rec.done = input.done ? 1 : 0 }
   var before = d.mon.reishia || {}, amaBefore = amaProgress(today()).stage, chBefore = chapterProgress();
+  var memBefore = memProgress(today()).filter(function (p) { return p.day }).map(function (p) { return p.id });
   var bt = m.battle = battleNow(today());
   d.records.push(rec);
 
@@ -794,6 +828,7 @@ function recordWorkout(input) {
   else if (!before.day3 && rp.saved.day3) res.rei = "聖剣の少女を獲得！ コレクションで会おう";
   else if (firstToday && date === today() && (rp.owned[1] || rp.owned[2])) res.rei = "コレクションでレイシアを覚醒させよう";
   if (amaNow.stage > amaBefore) res.ama = amaUnseen(); // 今回の記録で新しい姿に届いた
+  res.mem = syncMemory().filter(function (p) { return p.day && memBefore.indexOf(p.id) < 0 }).map(function (p) { return p.id }); // 今回の記録で出会った記念カード
   if (k && !ch.done && ch.n > chBefore.n) res.chap = { k: k, n: ch.count[k], from: chBefore.n, to: ch.n }; // 今回の記録で1夜進んだ
   res.gain = recXP(rec, firstToday);
   res.lvAfter = levelInfo(computeXP(d.records)).lv; res.levelUp = res.lvAfter > lvBefore;

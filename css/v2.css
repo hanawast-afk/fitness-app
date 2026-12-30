@@ -652,3 +652,15 @@ button.say1{width:100%;text-align:left;padding:0;border:0;background:none}
 .res .evos{display:block;text-align:center}
 .res .evos>div{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-1)}
 .res .evos img{width:48px;height:48px;object-fit:contain}
+
+/* 記念カード（2026-12-30）。一覧では札が顔にかからないようフタバを寄せ、開いた先では絵の全体を見せる */
+.kc img.memWood{transform:scale(1.4);transform-origin:50% 0}
+.memSheet>.kc{aspect-ratio:3/4;width:min(100%,calc(54dvh*.75))}
+.memSheet>.kc img{transform:none}
+.memSheet p{text-align:left}
+.memSheet .memDay{text-align:center;color:var(--sub);font-size:var(--fs-sm)}
+.memNew{color:var(--acc-t);font-weight:800;font-size:var(--fs-md);margin-bottom:var(--sp-2)}
+@media(prefers-reduced-motion:no-preference){
+  .memMeet>.kc img{animation:memMeet 1.6s ease-out both}
+  @keyframes memMeet{0%,25%{filter:brightness(.1) saturate(0) blur(4px);transform:scale(1.15)}60%{filter:brightness(1.7)}100%{filter:none;transform:none}}
+}

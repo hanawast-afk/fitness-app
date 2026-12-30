@@ -527,6 +527,8 @@ function viewHome() {
   var news = [], nm = mailCount();
   if (nm) news.push(homeRow("mail", homeArt("mail"), "手紙", "手紙が" + nm + "通 届いています", "開いて読む", 'data-act="mail"'));
   if (state.mon.newBuddy) news.push(homeRow("info", homeArt("den"), "カード", "新しいカード", "だれが来たか見に行く", 'data-act="newb"'));
+  var mems = memUnseen();
+  if (mems.length) news.push(homeRow("info", homeArt("den"), "カード", "新しい記念カード", mems.length > 1 ? mems.length + "枚が届いています" : "だれの思い出か見に行く", 'data-act="memNew"'));
   var cm = parse(t).getMonth() + 1, testDone = state.tests.some(function (x) { return x.date.slice(0, 7) === t.slice(0, 7) });
   var cp = chapterProgress(), card = todayCard(k, st, said);
   // 嵐の夜は、その日の筋トレが済んでいれば一番上に出す。まだなら今日の番を先に
@@ -611,6 +613,7 @@ function afterRecord(res) {
     else news();
   }
   function news() {
+    if (res.mem && res.mem.length) { showMemory(res.mem[0], true); return }
     if (res.rei && (res.rec.date !== today() || !$("view").querySelector("[data-act=reiNext]"))) snack(res.rei);
     else if (!res.rei && res.mails && res.mails.length) setTimeout(function () {
       if (!$("layer").firstChild) snack("📮 手紙が届いたよ");
@@ -1102,7 +1105,23 @@ function legendCards() {
         evoLeft(Math.max(1, LEGEND_WEEKS[rp.saved.day10 ? 1 : 0] - rp.weeks)), face:img("chara/reishia/" + REISHIA[f].img) },
     { id:"amaterasu", own:!!ap.stage, act:fresh ? "amaNew" : "amaOpen", v:Math.max(0, ap.seen - 1), name:ap.seen ? "アマテラス" : "？？？", how:"累計6日", hot:fresh,
       note:fresh ? AMA_GOAL[ap.seen] + "できます" : ap.need ? evoLeft(ap.left) : "進化ずみ", face:ap.seen ? img(amaSrc(ap.seen - 1, true)) : "" }
-  ].map(function (c) { c.r = 3; return c });
+  ].concat(memProgress(today()).map(function (p) {
+    return { id:p.id, own:!!p.day, act:"memOpen", v:p.id, name:p.card.n, how:p.card.how, hot:!p.seen, note:p.seen ? "記念カード" : "新しいカード",
+      face:memArt(p.card), left:p.count.map(function (x) { return EXK[x.k].n + " " + x.n + " / " + x.need + "日" }).join("　") };
+  })).map(function (c) { c.r = 3; return c });
+}
+// 記念カード。進化もボス戦もなく、絵と物語を楽しむ1枚
+function memArt(c) { return '<img class="' + c.id + '" src="chara/memory/' + c.art + '.webp" alt="" loading="lazy">' }
+function memUnseen() { return memProgress(today()).filter(function (p) { return p.day && !p.seen }) }
+function showMemory(id, isNew) {
+  var p = memProgress(today()).filter(function (x) { return x.id === id })[0];
+  if (!p || !p.day) return;
+  isNew = isNew || !p.seen;
+  if (isNew) { memMarkSeen(id); render(); sfx("win") }
+  cardSheet((isNew ? '<div class="memNew">' + p.card.how + '、達成！</div>' : '') + cardFace(3, memArt(p.card)) + '<h2>' + p.card.n + '</h2><small>' + p.card.who + '・記念カード</small><p>' + p.card.t + '</p>' +
+    '<p class="memDay">' + p.day.replace(/-/g, "/") + ' に出会いました</p>');
+  $("layer").querySelector(".cardSheet").classList.add("memSheet");
+  if (isNew) $("layer").querySelector(".cardSheet").classList.add("memMeet");
 }
 function monsterCards() {
   return MONSTERS.map(function (m) {
@@ -1140,7 +1159,7 @@ function cardSheet(html) { // 開いている間の姿の切り替えは、中�
 function cardLocked(id) {
   var c = allCards().filter(function (x) { return x.id === id })[0];
   if (!c) return;
-  cardSheet(cardFace(c.r, c.r === 3 ? "" : c.face, true) + '<h2>？？？</h2><p>' + (c.r === 3 ? c.how + "で必ず出会えます。" :
+  cardSheet(cardFace(c.r, c.r === 3 ? "" : c.face, true) + '<h2>？？？</h2><p>' + (c.r === 3 ? c.how + "で必ず出会えます。" + (c.left ? "<br>いま　" + c.left : "") :
     c.r === 2 ? "1週間に5日できると、超レアが1枚届きます。" : "1週間に3日できると、まだ持っていない1枚が届きます。") + '</p>');
 }
 function monDetail(id, i) {
@@ -1306,6 +1325,8 @@ var ACT = {
     if (v.paused) v.play().catch(function () { snack("動画を再生できませんでした") });
     else v.pause();
   },
+  memOpen: function (el) { showMemory(el.dataset.v) },
+  memNew: function () { var p = memUnseen()[0]; if (!p) return; ui.boxFilter = "all"; go("box"); showMemory(p.id) },
   amaOpen: function (el) { showAmaterasu(Number(el.dataset.v)) },
   amaNew: function () {
     var list = amaUnseen();

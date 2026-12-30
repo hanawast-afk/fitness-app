@@ -74,7 +74,7 @@ for (let w=0;w<20;w++) for (let d=0;d<5;d++) {
 }
 assert.equal(Object.keys(owned()).length,20);
 assert.ok(Object.values(owned()).every(o=>o.evo));
-assert.match(app.viewBox(),/22 \/ 22枚/);
+assert.match(app.viewBox(),/22 \/ 24枚/); // 腕立てだけなので、記念カード2枚はまだ
 assert.match(app.viewBox(),/全部そろいました/);
 
 // ---- 同じ週の報酬は、消して入れ直しても2回もらえない ----
@@ -123,19 +123,19 @@ assert.equal(app.amaProgress(now).stage,3);
 begin({records:recs(40),mon:{migrated:true}});
 assert.equal(app.state.mon.silver,undefined);
 
-// ---- 一覧：1キャラ1枚の22枚。区分の欄はなく、トレーナーは成長タブ ----
+// ---- 一覧：1キャラ1枚の22枚と記念カード2枚。区分の欄はなく、トレーナーは成長タブ ----
 begin();
 let html = app.viewBox();
-assert.match(html,/0 \/ 22枚/);
-assert.equal((html.match(/class="shut"/g)||[]).length,22);
+assert.match(html,/0 \/ 24枚/);
+assert.equal((html.match(/class="shut"/g)||[]).length,24);
 assert.doesNotMatch(html,/英雄|仲間モンスター|★|夜明けを運ぶ三人|chara\/dawn/);
 assert.match(app.viewGrowth(),/夜明けを運ぶ三人/);
 app.ui.boxFilter = "3";
-assert.equal((app.viewBox().match(/class="shut"/g)||[]).length,2);
+assert.equal((app.viewBox().match(/class="shut"/g)||[]).length,4);
 app.ui.boxFilter = "all";
 for (const d of [0,2,4]) workout(0,d);
 html = app.viewBox();
-assert.match(html,/2 \/ 22枚/);
+assert.match(html,/2 \/ 24枚/);
 assert.match(html,/レイシア<\/b><small>進化まで あと2週/);
 const saved = JSON.stringify(app.state);
 app.viewBox(); app.viewGrowth(); app.viewHome();
