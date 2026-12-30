@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a33">
+<base href="../">
+<title>命が宿るカードの見本｜BURN UP!</title>
+<link rel="stylesheet" href="css/app.css?v=7">
+<link rel="stylesheet" href="css/v2.css?v=27">
+<style>
+.wake{flex:1;height:auto;min-height:0}
+.wake .threads{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.wake .badge{flex:none;padding:var(--sp-1) var(--sp-3);border-radius:999px;border:1px solid #40547a;color:#c3d3ed;font-size:var(--fs-sm);font-weight:700}
+.wake .badge.on{background:#ffcb47;border-color:#ffcb47;color:#2b1d00}
+.wake footer{padding-block:var(--sp-3);min-height:128px}
+.wake footer h2{font-size:var(--fs-base);text-align:left}
+.wake footer p{min-height:0;margin-top:var(--sp-1)}
+.beads{display:flex;gap:var(--sp-2);margin:var(--sp-2) 0}
+.beads i{flex:1;height:8px;border-radius:999px;background:#2b3b66}
+.beads i.on{background:#ffcb47;box-shadow:0 0 8px #ffcb4780}
+.wake .tell{position:absolute;inset:auto 0 0;padding:var(--sp-6) var(--sp-4) var(--sp-4);background:linear-gradient(transparent,#07081ce6 60%);opacity:0;transition:opacity .7s;pointer-events:none}
+.wake .tell.on{opacity:1}
+.wake .tell b{display:block;font:700 var(--fs-2xl)/1.4 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.08em;color:#fff3c4;text-shadow:0 0 18px #ff9a3c}
+.wake .tell span{font-size:var(--fs-md)}
+.wake .skip{position:absolute;z-index:2;top:var(--sp-3);left:var(--sp-3);min-height:44px;padding:0 var(--sp-4);border-radius:999px;border:1px solid #fff8e14d;background:#050716b3;color:#fff8e1;font-size:var(--fs-md)}
+.wake .skip[hidden]{display:none}
+#ctl{flex:none;display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:var(--sp-2);padding:var(--sp-2) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--line)}
+#ctl .btn{font-size:var(--fs-md);padding:0 var(--sp-1);white-space:nowrap}
+#ctl small{grid-column:1/-1;color:var(--sub);font-size:var(--fs-sm);text-align:center}
+</style>
+<div id="app">
+  <section class="artSheet amaSheet wake" aria-label="朝焼けの天衣">
+    <header><div><h2>朝焼けの天衣</h2><small>アマテラス　中間の姿</small></div><span class="badge" id="badge"></span></header>
+    <div class="reiArt" id="art">
+      <img alt="糸巻きを掲げ、朝焼けの天衣をなびかせて舞う姿">
+      <canvas class="threads" width="1122" height="1402" aria-hidden="true"></canvas>
+      <div class="tell" id="tell"><b>命が宿った</b><span>五つの挑戦が、この姿を動かした。</span></div>
+      <button class="skip" id="skip" hidden>スキップ</button>
+    </div>
+    <footer aria-live="polite"><h2 id="goal"></h2><div class="beads" id="beads" aria-hidden="true"></div><p id="say"></p></footer>
+  </section>
+  <div id="ctl">
+    <button class="btn" id="go"></button>
+    <button class="btn sec2" id="sound"></button>
+    <button class="btn sec2" id="reset">最初から</button>
+    <small>見本です。筋トレの記録やカードは変わりません</small>
+  </div>
+  <div id="layer"></div>
+  <div class="snack" id="snack" role="status"></div>
+  <div class="pc" id="pc" aria-hidden="true"></div>
+</div>
+<script src="js/monsters.js?v=6"></script>
+<script src="js/core.js?v=17"></script>
+<script src="js/ama-fx.js?v=5"></script>
+<script src="js/ama-live.js?v=1"></script>
+<script src="js/ui.js?v=38"></script>
+<script src="mock/awaken.js?v=1"></script>
+</html>
