@@ -37,6 +37,10 @@ async function run(engine, width, height, colorScheme) {
   await shot("day5");
   await p.click("[data-act=novideo]");
   await p.click("[data-act=feel]");
+  // 週3日目・5日目に当たる曜日は、新しいカードの「やったね！」を押すと先へ進む
+  const cheer = p.locator("#layer button", { hasText:"やったね" });
+  await cheer.or(p.locator("#chapNight[open]")).first().waitFor();
+  if (await cheer.isVisible()) await cheer.click();
   await p.waitForSelector("#chapNight[open]");
   await p.waitForTimeout(1200);
   await shot("night");

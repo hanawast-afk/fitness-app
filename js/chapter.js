@@ -108,7 +108,8 @@ function chapWeather(canvas, storm) { // 嵐は横なぐりの雨、ふだんは
 function chapSceneArt(p) {
   if (p.art === "camp") return '<img src="chara/home/camp.webp" alt="">';
   if (p.art === "sun") return '<i class="sun" style="--s:' + p.size + 'px"></i>';
-  return p.art === "grown" ? trainerArt("push", 1) : trainerArt(p.art, 0);
+  if (p.home) return '<img src="chara/home/' + p.home + '.webp" alt="">';
+  return p.art === "grown" ? trainerArt("push", 1) : trainerArt(p.art, p.form || 0);
 }
 function chapPlay(pages, storm, end) {
   const box = chapDialog("chapScene", "物語");
@@ -154,17 +155,19 @@ function chapStorm(count, evolve) {
 function chapSession(type) { // 消音モードのiPhoneでも、演出の間だけ鳴らす
   if (navigator.audioSession) try { navigator.audioSession.type = type; } catch (e) {}
 }
-function chapEvolve(soundOn) {
-  const panel = chapDialog("chapEffect", "ホムラの進化"), t = trOf("push"), [before, after] = t.evolution[0];
+// k = 進化する人、bell = 演出のあとのボタン、dawn = そのあとの場面
+function chapEvolve(soundOn, k = "push", bell = "朝の鐘が鳴る", dawn = CHAP_DAWN) {
+  const t = trOf(k), panel = chapDialog("chapEffect", t.n + "の進化"), [before, after] = t.evolution[0];
   if (panel.open) return;
-  panel.className = "chap ec fire";
-  panel.innerHTML = '<div class="burst" aria-hidden="true">' + trainerArt("push", 0) + trainerArt("push", 1) + '<canvas></canvas></div>' +
+  panel.setAttribute("aria-label", t.n + "の進化");
+  panel.className = "chap ec " + EXK[k].el;
+  panel.innerHTML = '<div class="burst" aria-hidden="true">' + trainerArt(k, 0) + trainerArt(k, 1) + '<canvas></canvas></div>' +
     '<div class="speech" aria-live="polite"><div class="vow"><small>' + t.n + '</small><p>' + before + '</p></div>' +
     '<div class="finale"><small>進化</small><h2 id="newTitle">' + t.titles[1] + ' ' + t.n + '</h2><p>' + after + '</p></div></div><button class="btn gold"></button>';
   const canvas = panel.querySelector("canvas"), images = [...panel.querySelectorAll("img")], action = panel.querySelector("button");
   const vow = panel.querySelector(".vow"), finale = panel.querySelector(".finale");
   if (soundOn) chapSession("playback");
-  const sound = soundOn && (window.AudioContext || window.webkitAudioContext) ? dawnSound.prepare("push", 1) : null;
+  const sound = soundOn && (window.AudioContext || window.webkitAudioContext) ? dawnSound.prepare(k, 1) : null;
   let frame, loading, ended = false;
   function finish() {
     if (ended) return;
@@ -176,7 +179,7 @@ function chapEvolve(soundOn) {
     panel.classList.remove("play");
     canvas.remove();
     finale.removeAttribute("style");
-    action.textContent = "朝の鐘が鳴る";
+    action.textContent = bell;
     chapSession("auto");
   }
   function hide() { if (document.hidden) finish(); }
@@ -186,7 +189,7 @@ function chapEvolve(soundOn) {
   };
   panel.onclose = () => {
     finish();
-    chapPlay(CHAP_DAWN, false, () => {});
+    chapPlay(dawn, false, () => {});
   };
   panel.showModal();
   if (chapStill.matches) return finish();
@@ -197,7 +200,7 @@ function chapEvolve(soundOn) {
   Promise.all(images.map(img => img.decode())).then(() => {
     if (ended) return;
     clearTimeout(loading);
-    const paint = createDawnScene(canvas, images, "push", 1);
+    const paint = createDawnScene(canvas, images, k, 1);
     let start;
     frame = requestAnimationFrame(function tick(now) {
       if (ended) return;

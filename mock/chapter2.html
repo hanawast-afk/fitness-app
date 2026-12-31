@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1020">
+<meta name="color-scheme" content="dark light">
+<base href="../">
+<title>シズクとフタバの章 見本｜BURN UP!</title>
+<link rel="stylesheet" href="css/app.css?v=7">
+<link rel="stylesheet" href="css/v2.css?v=25">
+<link rel="stylesheet" href="css/home.css?v=2">
+<link rel="stylesheet" href="css/chapter.css?v=1">
+<style>
+main{overflow:auto;padding:calc(var(--sp-3) + env(safe-area-inset-top)) var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between}
+header b{font-size:var(--fs-md);color:var(--acc-t)}
+.tbtn{min-height:44px}
+.hint{font-size:var(--fs-sm);color:var(--sub);margin:0 0 var(--sp-2)}
+.pqd p{margin:0 0 var(--sp-3);font-size:var(--fs-base)}
+.pqd .btn{margin-top:var(--sp-3)}
+
+.hqb{cursor:default}
+.others{display:flex;align-items:center;flex-wrap:wrap;gap:0 var(--sp-3);justify-content:center;margin-top:var(--sp-3)}
+
+.next{display:grid;gap:var(--sp-3)}
+.next button{display:flex;align-items:center;gap:var(--sp-3);text-align:left;padding:var(--sp-2);min-height:76px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:var(--r-sm);background:var(--card2)}
+.next button[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 2px var(--c)}
+.next .dawnFace{flex:none;width:58px;border-radius:var(--r-sm)}
+.next small{display:block;color:var(--sub);font-size:var(--fs-sm);line-height:1.5}
+.pqd p.end{margin:var(--sp-3) 0 0;font-weight:700}
+#chapScene .words p{text-wrap:pretty}
+/* 章ごとの進み具合：船は港へ、子鹿は背中からとなりへ */
+.way{--mk:#ffd76a}.way.wood{--mk:#b9ec6a}
+.night.way .bar{margin:var(--sp-5) 0;background:linear-gradient(90deg,#0d1533,#1b3f73 60%,#7a6a3a)}
+.night.way .bar i{background:linear-gradient(90deg,#1f5fae,#8fe3ff)}
+.night.way.wood .bar{background:linear-gradient(90deg,#17231a,#2b5a3a)}
+.night.way.wood .bar i{background:linear-gradient(90deg,#3f7a3a,#c6ef6a)}
+.night.way .bar b{width:34px;height:34px;margin:-17px;border-radius:50%;background:#0d1730;box-shadow:0 0 0 2px var(--mk),0 0 14px var(--mk);display:grid;place-items:center;color:var(--mk)}
+.way .bar svg{display:block;width:22px;height:22px}
+.way .buds{position:absolute;left:2%;right:14%;bottom:100%;display:flex;justify-content:space-between;color:#6fae3a}
+.way .buds svg{width:16px;height:16px}
+.pq.water{--rim:#7fb4e8;--rim-d:#1f3f6e;--t1:#2f6cae;--t2:#1d3f70}
+.pq.wood{--rim:#9ccf74;--rim-d:#2f5a2c;--t1:#4c8a3c;--t2:#2c5726}
+.pq .pqd .hint{font-size:var(--fs-sm);margin:var(--sp-3) 0 0}
+.foot{display:flex;flex-wrap:wrap;justify-content:center;gap:0 var(--sp-3)}
+.foot .tbtn{color:var(--sub)}
+</style>
+<div id="app">
+  <main>
+    <header><b>見本　保存なし</b><button class="tbtn" id="sound"></button></header>
+    <p class="hint">ホムラの章が終わったあとの話です。1日ぶんの記録を1タップに短縮しています。本物の記録やEXPは変わりません。</p>
+    <div id="home"></div>
+    <div class="foot"><button class="tbtn" id="jump"></button><button class="tbtn" id="restart">最初から</button></div>
+  </main>
+</div>
+<script src="js/monsters.js?v=6"></script>
+<script src="js/core.js?v=15"></script>
+<script src="js/ui.js?v=35"></script>
+<script src="mock/dawn-fx.js?v=1"></script>
+<script src="mock/dawn-sound.js?v=1"></script>
+<script src="js/chapter.js?v=2"></script>
+<script src="mock/chapter2.js?v=1"></script>
+</html>
