@@ -372,40 +372,63 @@ function amaMarkSeen(i) {
   p.saved.seen = i + 1;
   save();
 }
-// トレーナーの進化の「章」（2026-12-29）。いまはホムラの1章「火を一晩、守る」だけ。
-// 筋トレした日を1夜と数える。種目は問わず、その日の最初の記録の担当が助ける。休んでも減らない。
-// mon.chapter = { since:数え始めた日, ready:嵐の夜に届いた日, evolved:進化させた日, read:始まりを読んだ }
+// トレーナーの進化の「章」（2026-12-29）。ホムラの章のあとは、次に助ける相手を自分で選ぶ（2027-01-01）。
+// 筋トレした日を1日と数える。種目は問わず、その日の最初の記録の担当が助ける。休んでも減らない。
+// mon.chapter = ホムラの章。{ since:数え始めた日, ready:最後の夜に届いた日, evolved:進化させた日, read:始まりを読んだ }
+// mon.chapters = { abs:シズク, glute:フタバ }。形は同じで、選んで始めるまでは無い
 var CHAPTER_DAYS = 6;
+function isObj(x) { return !!x && typeof x === "object" && !Array.isArray(x) }
+function chapterSince() { return recsOn(today()).length ? addDays(today(), 1) : today() } // 今日の記録がもうあれば、次の日から数える（一言を見ないまま1日進まないように）
 function normChapter(m) {
-  var c = m.chapter;
-  if (!c || typeof c !== "object" || Array.isArray(c)) c = m.chapter = {};
-  // 使い始めた日にもう記録があれば、次の日から数える（一言を見ないまま1夜進まないように）
-  if (!isDay(c.since)) c.since = recsOn(today()).length ? addDays(today(), 1) : today();
+  if (!isObj(m.chapter)) m.chapter = {};
+  if (!isDay(m.chapter.since)) m.chapter.since = chapterSince();
+  if (!isObj(m.chapters)) m.chapters = {};
 }
-function chapterProgress() {
-  var c = state.mon.chapter || {}, t = today(), first = {}, count = { push: 0, abs: 0, glute: 0 };
+function chapterOf(k) {
+  var m = state && state.mon || {}, c = k === "push" ? m.chapter : isObj(m.chapters) && m.chapters[k];
+  return isObj(c) ? c : {};
+}
+function chapterNow() { // いま進んでいる章。次を選ぶ前と、全員が終わったあとは ""
+  if (!trainerStage("push")) return "push";
+  return chapterRest(true)[0] || "";
+}
+function chapterRest(started) { // まだ終わっていない人。started なら始めた人、なければ選べる人
+  return ["abs", "glute"].filter(function (k) { return !trainerStage(k) && isDay(chapterOf(k).since) === !!started });
+}
+function startChapter(k) {
+  if (chapterNow() || chapterRest().indexOf(k) < 0) return false;
+  state.mon.chapters[k] = { since: chapterSince() };
+  save();
+  return true;
+}
+function chapterProgress(k) {
+  var c = chapterOf(k || "push"), t = today(), first = {}, count = { push: 0, abs: 0, glute: 0 };
   if (isDay(c.since)) state.records.forEach(function (r) {
-    var k = validRec(r) && exKeyOf(r.exercise);
-    if (k && r.date >= c.since && r.date <= t && !first[r.date]) first[r.date] = k;
+    var x = validRec(r) && exKeyOf(r.exercise);
+    if (x && r.date >= c.since && r.date <= t && !first[r.date]) first[r.date] = x;
   });
   var dates = Object.keys(first).sort().slice(0, CHAPTER_DAYS);
   dates.forEach(function (d) { count[first[d]]++ });
   var ready = isDay(c.ready) || dates.length >= CHAPTER_DAYS;
-  return { n: ready ? CHAPTER_DAYS : dates.length, count: count, ready: ready, done: isDay(c.evolved), read: !!c.read };
+  return { n: ready ? CHAPTER_DAYS : dates.length, count: count, ready: ready, done: isDay(c.evolved), read: !!c.read, wait: isDay(c.since) && c.since > t };
 }
-function syncChapter() { // 一度届いた嵐の夜は、記録を消しても残る
-  var p = chapterProgress();
-  if (p.ready && !isDay(state.mon.chapter.ready)) state.mon.chapter.ready = today();
+function syncChapter(k) { // 一度届いた最後の夜は、記録を消しても残る
+  var p = chapterProgress(k), c = chapterOf(k);
+  if (p.ready && !isDay(c.ready)) c.ready = today();
   return p;
 }
-function evolveChapter() { // 本人が選んだときだけ。元の姿には戻さない
-  var p = chapterProgress();
-  if (!p.ready || p.done) return false;
-  state.mon.chapter.evolved = today();
+function evolveChapter(k) { // 本人が選んだときだけ。元の姿には戻さない
+  k = k || "push";
+  var p = chapterProgress(k);
+  if (!p.ready || p.done || chapterNow() !== k) return false;
+  chapterOf(k).evolved = today();
   save();
   return true;
 }
-function trainerStage(k) { return k === "push" && state && state.mon && state.mon.chapter && isDay(state.mon.chapter.evolved) ? 1 : 0 }
+function chapterLast() { // いちばん最近終わった章
+  return ["push", "abs", "glute"].filter(trainerStage).reduce(function (a, k) { return a && chapterOf(a).evolved > chapterOf(k).evolved ? a : k }, "");
+}
+function trainerStage(k) { return isDay(chapterOf(k).evolved) ? 1 : 0 }
 function awakenReishia(i) {
   var p = reiProgress(today());
   if (!p.eligible || (i !== 1 && i !== 2) || !p.owned[i]) return false;
@@ -800,7 +823,7 @@ function recordWorkout(input) {
   var k = exKeyOf(rec.exercise);
   if (k) rec.lv = d.menus[k].lv;
   if (input.trial && firstToday && k) { rec.trial = 1; rec.done = 1; rec.plus = plusReps(k) }
-  var before = d.mon.reishia || {}, amaBefore = amaProgress(today()).stage, chBefore = chapterProgress();
+  var before = d.mon.reishia || {}, amaBefore = amaProgress(today()).stage, chNow = chapterNow(), chBefore = chapterProgress(chNow);
   var memBefore = memProgress(today()).filter(function (p) { return p.day }).map(function (p) { return p.id });
   var bt = m.battle = battleNow(today());
   d.records.push(rec);
@@ -820,14 +843,14 @@ function recordWorkout(input) {
     d.menus[k].ok = 0; d.menus[k].lv++;
     res.step.to = myPower(k); res.step.next = plusReps(k);
   }
-  var rp = syncReishia(), amaNow = syncAma(), ch = syncChapter();
+  var rp = syncReishia(), amaNow = syncAma(), ch = chNow && syncChapter(chNow);
   if (!before.day20 && rp.saved.day20) res.rei = "レイシアの全形態がそろった！";
   else if (!before.day10 && rp.choose) res.rei = "コレクションでレイシアの進化先を選ぼう";
   else if (!before.day3 && rp.saved.day3) res.rei = "聖剣の少女を獲得！ コレクションで会おう";
   else if (firstToday && date === today() && (rp.owned[1] || rp.owned[2])) res.rei = "コレクションでレイシアを覚醒させよう";
   if (amaNow.stage > amaBefore) res.ama = amaUnseen(); // 今回の記録で新しい姿に届いた
   res.mem = syncMemory().filter(function (p) { return p.day && memBefore.indexOf(p.id) < 0 }).map(function (p) { return p.id }); // 今回の記録で出会った記念カード
-  if (k && !ch.done && ch.n > chBefore.n) res.chap = { k: k, n: ch.count[k], from: chBefore.n, to: ch.n }; // 今回の記録で1夜進んだ
+  if (k && ch && ch.n > chBefore.n) res.chap = { ch: chNow, k: k, n: ch.count[k], from: chBefore.n, to: ch.n }; // 今回の記録で1日進んだ
   res.gain = recXP(rec, firstToday);
   res.lvAfter = levelInfo(computeXP(d.records)).lv; res.levelUp = res.lvAfter > lvBefore;
   function drawCard(rars) {

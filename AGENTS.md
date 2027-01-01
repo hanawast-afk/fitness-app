@@ -29,7 +29,7 @@
 
 - 2026-12-29 ホームの枠：線の箱をやめ、枠ごとに「場所」の絵（`chara/home/*.webp`）と札を持たせた。見た目は `css/home.css`、組み立ては `js/ui.js` の `todayFrame()`（今日の番。トレーナーとセリフもこの中）と `homeRow()`（手紙・力だめし・日誌・知らせ）。絵の上は両テーマとも白い文字。ホームに行を足すときは `homeRow()` を使う。成長・コレクション・設定の枠は `placePanel()`（上に場所の絵と見出し、下に中身）。成長＝修練の記録、コレクション＝仲間のいる世界、設定＝旅の拠点。新しい枠を足すときも線だけの箱にせず、場所を決めて絵を付ける。詳細は notes/2026-12-29-ホームの枠と絵.md。
 
-- 2026-12-29 トレーナーの進化は「章」で進む。本番はホムラの1章だけ。進み具合と保存は `js/core.js` の `chapterProgress` / `evolveChapter`（任意項目 `mon.chapter`：`since`/`ready`/`evolved`/`read`。筋トレした日を数え、6日で嵐の夜）。物語・一言・進化の画面は `js/chapter.js` と `css/chapter.css` で、見本 `mock/chapter.html` と共用。描画と音は `mock/dawn-fx.js`・`mock/dawn-sound.js`（本番も読む）。いまの姿は `trainerStage(k)` で決め、絵を出すときは段階を直接書かない。テストは `tests/chapter-core.cjs`・`chapter.cjs`・`chapter-app.cjs`。経緯と未決は notes/2026-12-29-進化を章にする.md。
+- 2026-12-29 トレーナーの進化は「章」で進む。最初はホムラの1章（次の章は下の 2027-01-01 の項）。進み具合と保存は `js/core.js` の `chapterProgress` / `evolveChapter`（任意項目 `mon.chapter`：`since`/`ready`/`evolved`/`read`。筋トレした日を数え、6日で嵐の夜）。物語・一言・進化の画面は `js/chapter.js` と `css/chapter.css` で、見本 `mock/chapter.html` と共用。描画と音は `mock/dawn-fx.js`・`mock/dawn-sound.js`（本番も読む）。いまの姿は `trainerStage(k)` で決め、絵を出すときは段階を直接書かない。テストは `tests/chapter-core.cjs`・`chapter.cjs`・`chapter-app.cjs`。経緯と未決は notes/2026-12-29-進化を章にする.md。
 
 - 2026-12-29 週のボス戦を本番に試験反映。**週数が入る（進化する）のは、ボス戦に連れて行った3枚だけ**（上の「持っているカード全部に入る」「記録から数える」は古い）。計算は `js/core.js` の `battleNow`（今の状態。保存しない）/ `battleAttack` / `growParty` / `setParty`、画面は `js/ui.js` の `battlePanel` / `partySheet`、攻撃の演出は `js/battle.js` の `playBattle`（保存に触れない）、見た目は `css/battle.css`。数字は `BT` / `BT_POW` にまとめてある。
   - 保存は任意項目 `mon.battle`。レジェンドの週数は `mon.battle.w`、モンスターは今までどおり `mon.owned[id].w`。攻撃ずみの日は `hit` に残し、記録を消して入れ直しても二重に攻撃しない。始まる前のデータは `fitness-app-v1-before-battle` に1回だけ写してある。
@@ -38,7 +38,9 @@
 
 - 2026-12-30 「命が宿る」の見本：`mock/awaken.html`（保存なし、本番は未反映）。「あと3回」を足した日が5日（仮）で「朝焼けの天衣」が動き出す。動く絵と音は `js/ama-live.js` と `js/ama-fx.js` を使う。テストは `tests/awaken.cjs`。詳細は notes/2026-12-30-動くカードに意味を持たせる.md。
 
-- 2026-12-31 シズクとフタバの章の見本：`mock/chapter2.html`（保存なし、本番は未反映）。章の始めに次に助ける相手を選ぶ。物語と台詞は `mock/chapter2.js` の `CHAPTERS`、背景は `chara/home/` の `cove`・`cove-empty`・`valley`、進化は本番と共用の `js/chapter.js` の `chapEvolve(音, 種目, ボタン, 場面)`。テストは `tests/chapter2.cjs`。詳細は notes/2026-12-31-シズクとフタバの章.md。
+- 2027-01-01 シズクとフタバの章を本番に反映。ホムラの章のあと「次は、誰を助ける？」で選ぶと始まり、途中では変えられない。計算と保存は `js/core.js` の `chapterNow`（いまの章。なければ ""）/ `startChapter` / `chapterProgress(k)` / `evolveChapter(k)`、物語と台詞は `js/chapter.js` の `CHAPTERS`（見本 `mock/chapter2.html` と共用）、ホームは `js/ui.js` の `chapterHome` / `chapterChoose` / `chapterPast`。
+  - 保存は任意項目 `mon.chapters`（`abs` / `glute`。形は `mon.chapter` と同じ）。ホムラの `mon.chapter` はそのまま。日数は選んだ日から数え、その日の記録がもうあれば次の日から。
+  - テストは `tests/chapter-core.cjs`・`chapter-next-app.cjs`（本番）・`chapter2.cjs`（見本）。詳細は notes/2026-12-31-シズクとフタバの章.md。
 
 
 ## 変更するときの注意

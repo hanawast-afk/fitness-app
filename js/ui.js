@@ -377,9 +377,9 @@ function go(tab) { ui.tab = tab; render(); $("view").scrollTop = 0 }
 
 // ---------- ホーム ----------
 var TRLINES = {
-  push:  { step: function (e) { return "今日は" + e + "の番！ 燃やしてこ！" }, gap: function (e) { return "おかえり！ 火は守ってたよ。今日は" + e + "！" }, back: "おかえり！ どうだった？ アツかった？", done1: "アツい！ 今日はクリア！ また明日ね！", doneN: function (n) { return n + "セットも！？ 燃えてるね！" } },
-  abs:   { step: function (e) { return "今日は" + e + "の日。ゆっくりでいいよ" }, gap: function (e) { return "おかえり。ひと呼吸おいて、" + e + "からいこう" }, back: "おかえり。どうだった？", done1: "ちゃんと続いてる。それが一番えらい", doneN: function (n) { return n + "セット。ぶれてない、いい感じ" } },
-  glute: { step: function (e) { return "今日は" + e + "の日！ 根っこから育てよっ" }, gap: function (e) { return "おかえり！ また並んで進もう。今日は" + e + "ね" }, back: "おかえり！ どうだった〜？", done1: "今日もちゃんと芽が出たね！ また明日！", doneN: function (n) { return n + "セットも！ ぐんぐん伸びてる！" } }
+  push:  { step: function (e) { return "今日は" + e + "の番！ 燃やしてこ！" }, gap: function (e) { return "おかえり！ 火は守ってたよ。今日は" + e + "！" }, back: "おかえり！ どうだった？ アツかった？", done1: "アツい！ 今日はクリア！ また明日ね！", doneN: function (n) { return n + "セットも！？ 燃えてるね！" }, grown: function (e) { return "火なら、ずっと見てたよ。さ、今日は" + e + "！" } },
+  abs:   { step: function (e) { return "今日は" + e + "の日。ゆっくりでいいよ" }, gap: function (e) { return "おかえり。ひと呼吸おいて、" + e + "からいこう" }, back: "おかえり。どうだった？", done1: "ちゃんと続いてる。それが一番えらい", doneN: function (n) { return n + "セット。ぶれてない、いい感じ" }, grown: function (e) { return "昨夜はよく眠れました。今日は" + e + "、静かに始めましょう" } },
+  glute: { step: function (e) { return "今日は" + e + "の日！ 根っこから育てよっ" }, gap: function (e) { return "おかえり！ また並んで進もう。今日は" + e + "ね" }, back: "おかえり！ どうだった〜？", done1: "今日もちゃんと芽が出たね！ また明日！", doneN: function (n) { return n + "セットも！ ぐんぐん伸びてる！" }, grown: function (e) { return "あの子はもう先に行ったよ。さあ、今日は" + e + "だ！" } }
 };
 function sayText(k, st) {
   var tk = st === "done" ? trKey() : k, L = TRLINES[tk] || TRLINES.push;
@@ -387,14 +387,15 @@ function sayText(k, st) {
   if (st === "back") return L.back;
   var lb = lastBefore(state.records, today()), name = EXK[k].em + EXK[k].n;
   if (lb && lb.gap >= 3) return L.gap(name);
-  return trainerStage(tk) ? "火なら、ずっと見てたよ。さ、今日は" + name + "！" : L.step(name);
+  return trainerStage(tk) ? L.grown(name) : L.step(name);
 }
 // ホームの枠：札（何の場所か）＋絵の帯＋情報の板。絵は chara/home/、見た目は css/home.css
 var TRIAL = { fire: "炎の試練", water: "雫の試練", wood: "双葉の試練" };
 function homeArt(n) { return '<img class="hart" src="chara/home/' + n + '.webp" alt="">' }
-// 担当のいる絵。進化したら、野営地を背に新しい姿を重ねる
+// 担当のいる絵。進化したら、その章の場所を背に新しい姿を重ねる
+var CHAP_ART = { push: "camp", abs: "cove", glute: "valley" };
 function trialArt(k, stage) {
-  return stage ? homeArt("camp").replace('"hart"', '"hart back"') + trainerArt(k, stage).replace('"dawnArt', '"grown dawnArt') : homeArt(k);
+  return stage ? homeArt(CHAP_ART[k]).replace('"hart"', '"hart back"') + trainerArt(k, stage).replace('"dawnArt', '"grown dawnArt') : homeArt(k);
 }
 function todayFrame(k, plate, said, body, cls) {
   var e = EXK[k], T = trOf(k);
@@ -462,14 +463,38 @@ function chapNightBar(n, done) {
     (done ? '火は<strong>朝の鐘</strong>まで灯っている' : 'ホムラの番で火がもった時間<br><strong>' + CHAP_NIGHTS[n] + 'まで</strong>') +
     '</div><div class="bar" aria-hidden="true"><i></i><b class="sun"></b></div><div class="ends"><span>日暮れ</span><span>朝の鐘</span></div></div>';
 }
-// 進化の章：嵐の夜までの進み具合 → 嵐の夜 → 消えない火
+// 進化の章：6日目の夜までの進み具合 → その夜 → 次に助ける相手を選ぶ
 function chapterHome() {
-  var p = chapterProgress();
-  if (p.done) return homeRow("fire", homeArt("camp"), "旅の野営地", "消えない火", "進化をもう一度見る・次の章は準備中", 'data-act="chapReplay"');
-  return placePanel("chapter " + (p.ready ? "storm" : "camp"), "camp", "ホムラの章", "火を一晩、守る", p.ready ? "嵐の夜が来た" : "嵐の夜まで あと" + (CHAPTER_DAYS - p.n) + "日", chapNightBar(p.n) +
+  var k = chapterNow(), p = chapterProgress(k), left = CHAPTER_DAYS - p.n;
+  if (k === "push") return placePanel("chapter " + (p.ready ? "storm" : "camp"), "camp", "ホムラの章", "火を一晩、守る", p.ready ? "嵐の夜が来た" : "嵐の夜まで あと" + left + "日", chapNightBar(p.n) +
     (p.ready ? '<p>風が強くなってきた。今夜の火の番は、ホムラ。</p><button class="btn gold block" data-act="chapStorm">嵐の夜へ</button>'
       : p.read ? '<button class="tbtn" data-act="chapRead">始まりを読む</button>'
       : '<button class="btn sec2 block" data-act="chapRead">物語を始める</button>'));
+  if (typeof CHAPTERS === "undefined") return "";
+  if (!k) return chapterChoose();
+  var c = CHAPTERS[k];
+  return placePanel("chapter " + (p.ready ? "storm" : EXK[k].el), !p.ready && c.before || c.art, trOf(k).n + "の章", c.title, p.ready ? c.ready : c.until + " あと" + left + "日", chapWay(k, p.n) +
+    (p.ready ? '<p>' + c.call + '</p><button class="btn gold block" data-act="chapStorm">' + c.go + '</button>'
+      : (p.wait ? '<p class="hint">今日の筋トレは記録ずみ。次に筋トレした日から進みます。</p>' : '') + '<button class="tbtn" data-act="chapRead">始まりを読む</button>'));
+}
+function chapterChoose() {
+  var rest = chapterRest(), both = rest.length > 1, sel = both ? ui.chapPick : rest[0];
+  if (!rest.length) return "";
+  return placePanel("star", "week", "次の章", both ? "次は、誰を助ける？" : "次は、" + trOf(rest[0]).n + "の番", "", '<div class="next">' + rest.map(function (k) {
+    return '<button class="ec ' + EXK[k].el + '" data-act="chapPick" data-v="' + k + '" aria-pressed="' + (sel === k) + '">' + trainerArt(k, 0, true) +
+      '<span><b>' + trOf(k).n + '「' + CHAPTERS[k].title + '」</b><small>' + CHAPTERS[k].wall + '</small></span></button>';
+  }).join("") + '</div>' + (sel ? '<button class="btn gold block" data-act="chapStart" data-v="' + sel + '">' + trOf(sel).n + 'を助ける</button>' : '') +
+    '<p class="hint">' + (both ? "選ばなかった人は、その次の章で助けられます。" : "") + '章は、始めてから筋トレした日で進みます。</p>');
+}
+// 終わった章。次の章が進んでいる間は出さない（トレーナーの画面からは、いつでも見られる）
+function chapterPast() {
+  var k = chapterLast(), c = k && k !== "push" && typeof CHAPTERS !== "undefined" && CHAPTERS[k];
+  if (!k || chapterNow() || k !== "push" && !c) return "";
+  return homeRow(EXK[k].el, homeArt(CHAP_ART[k]), "旅の思い出", c ? c.doneName : "消えない火", "進化をもう一度見る" + (chapterRest().length ? "" : "・次の章は準備中"), 'data-act="chapReplay" data-v="' + k + '"');
+}
+function chapShow(k) { // 進化の演出と、そのあとの場面
+  if (k === "push") chapEvolve(state.settings.sound);
+  else chapEvolve(state.settings.sound, k, CHAPTERS[k].bell, chapScenes(CHAPTERS[k].dawn));
 }
 // ---------- 週のボス戦（計算は core.js の battleNow、攻撃の演出は battle.js） ----------
 var BT_SKILL = {
@@ -531,12 +556,13 @@ function viewHome() {
   var mems = memUnseen();
   if (mems.length) news.push(homeRow("info", homeArt("den"), "カード", "新しい記念カード", mems.length > 1 ? mems.length + "枚が届いています" : "だれの思い出か見に行く", 'data-act="memNew"'));
   var cm = parse(t).getMonth() + 1, testDone = state.tests.some(function (x) { return x.date.slice(0, 7) === t.slice(0, 7) });
-  var cp = chapterProgress(), card = todayCard(k, st, said);
-  // 嵐の夜は、その日の筋トレが済んでいれば一番上に出す。まだなら今日の番を先に
+  var card = todayCard(k, st, said);
   card += '<section class="wkq bt">' + homeArt("week") + '<span class="hqtab">週のボス戦</span>' + battlePanel() +
     '<div class="hd"><h3>' + wtxt + '</h3><span class="wsum">' + n + '日・' + wsets + 'セット</span></div><div class="week" style="--n:' + Math.max(0, n - 1) + '">' + fl + '</div>' +
     '<div class="moon"><span class="mi">' + moonIcon(mn) + '</span><span>直近15日で' + mn + '日 <small>15日ぜんぶで満月</small></span></div></section>';
-  var h = (cp.ready && !cp.done && st === "done" ? chapterHome() + card : card + chapterHome()) +
+  // 章の最後の夜と、次の章を選ぶところは、その日の筋トレが済んでいれば一番上に出す。まだなら今日の番を先に
+  var cn = chapterNow(), chapTop = st === "done" && (!cn || chapterProgress(cn).ready);
+  var h = (chapTop ? chapterHome() + card : card + chapterHome()) + chapterPast() +
     reishiaNext(t) + amaNext() + news.join("") +
     (testDone ? "" : homeRow("test", homeArt("test"), "力だめし", "先月の自分に挑戦", cm + "月はまだ。成長タブで数字を入れる", 'data-act="tab" data-v="growth"')) +
     homeRow("log", homeArt("log"), "日誌", "詳しく記録", "時間・セット×回数×kg・別の日", 'data-act="detail"');
@@ -625,7 +651,7 @@ var RESULT_LOGO = "chara/trainer-level-up.webp";
 var resultArt = [];
 function prepareResultArt() {
   if (resultArt.length || (navigator.connection && navigator.connection.saveData)) return;
-  resultArt = [dawnSrc(0), RESULT_LOGO].concat(trainerStage("push") ? dawnSrc(1) : []).map(function (src) {
+  resultArt = [dawnSrc(0), RESULT_LOGO].concat(EXORDER.some(trainerStage) ? dawnSrc(1) : []).map(function (src) {
     var img = new Image(); img.src = src; return img;
   });
 }
@@ -1188,7 +1214,7 @@ function dawnTeam() {
     '<p>どの種目でも3人が一緒に成長します。1日の最初の記録で20 EXP、2回目からは10 EXP。週3日目はさらに100 EXP。100 EXPごとに共通レベルが上がります。</p></details>' +
     '<a class="dawnLink" href="' + dawnTrialUrl() + '">進化を体験する<span>保存なし ›</span></a>');
 }
-// 本番で進化するのは、いまはホムラの1章だけ（trainerStage）。全段階を試す体験版は記録にも設定にも書き込まない。
+// 本番で進化するのは、いまは3人とも1章まで（trainerStage）。全段階を試す体験版は記録にも設定にも書き込まない。
 function dawnProfile(k, i) {
   var t = trOf(k);
   return '<div class="dawnScene">' + trainerArt(k, i) + '</div>' +
@@ -1205,6 +1231,7 @@ function trainerDetail(k) {
     '<div class="dawnTabs" role="group" aria-label="トレーナー">' + EXORDER.map(function (key) {
       return '<button class="ec ' + EXK[key].el + '" data-act="trainerDetail" data-v="' + key + '" aria-pressed="' + (k === key) + '">' + trOf(key).n + '</button>';
     }).join("") + '</div>' + dawnProfile(k, trainerStage(k)) +
+    (trainerStage(k) ? '<button class="btn sec2 block" data-act="chapReplay" data-v="' + k + '">進化をもう一度見る</button>' : '') +
     '<a class="dawnLink" href="' + dawnTrialUrl(k) + '">' + trOf(k).n + 'の進化を体験<span>保存なし ›</span></a>';
   sheet.querySelector('[aria-pressed=true]').focus({preventScroll:true});
 }
@@ -1342,14 +1369,27 @@ var ACT = {
   cardLocked: function (el) { cardLocked(el.dataset.v) },
   trainerDetail: function (el) { trainerDetail(el.dataset.v) },
   chapRead: function () {
-    chapPlay(CHAP_OPENING, false, function () { state.mon.chapter.read = 1; save(); render() });
+    var k = chapterNow();
+    if (k === "push") chapPlay(CHAP_OPENING, false, function () { state.mon.chapter.read = 1; save(); render() });
+    else if (k) chapPlay(chapScenes(CHAPTERS[k].opening), false, function () {});
+  },
+  chapPick: function (el) {
+    ui.chapPick = el.dataset.v; renderView();
+    var b = $("view").querySelector('[data-act=chapPick][data-v="' + ui.chapPick + '"]'); if (b) b.focus({ preventScroll: true });
+  },
+  chapStart: function (el) {
+    if (!startChapter(el.dataset.v)) return;
+    ui.chapPick = ""; render(); ACT.chapRead();
   },
   chapStorm: function () {
+    var k = chapterNow(), count = chapterProgress(k).count;
     new Image().src = dawnSrc(1);
     // 先に保存する。演出の途中で閉じても、進化は残る
-    chapStorm(chapterProgress().count, function () { if (evolveChapter()) { render(); chapEvolve(state.settings.sound) } });
+    function evolve() { if (evolveChapter(k)) { render(); chapShow(k) } }
+    if (k === "push") chapStorm(count, evolve);
+    else if (k) chapPlay(chapScenes(CHAPTERS[k].climax(count)), true, evolve);
   },
-  chapReplay: function () { chapEvolve(state.settings.sound) },
+  chapReplay: function (el) { chapShow(el.dataset.v) },
   mail: function () { openMail(true) },
   mailOpen: function (el) { mailRead(el.dataset.v) },
   mailBack: function () { openMail(false) },
