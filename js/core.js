@@ -54,7 +54,7 @@ var VIDS0 = {
 // 2026-12-14 の初版で配った既定の動画。これより後に VIDS0 へ足した動画は、
 // すでに使っている人の一覧にも一度だけ足す（自分で消した動画は戻さない）。
 var VIDS_FIRST = ["sfNwsNq4ycM", "F11ExFESfck", "7E-JAyzbj7o", "Cqk-tF55ct0", "ZBZw0stRF1k"];
-var STEP0 = { push: "動画どおり。止まってもOK", abs: "動画どおり。止まってもOK", glute: "動画どおり（アンクルウェイトつき）" };
+var STEP0 = { push: "動画どおり。止まってもOK", abs: "動画どおり。止まってもOK", glute: "動画どおり。止まってもOK" };
 function cleanVid(v) {
   if (!v || typeof v.id !== "string" || !/^[A-Za-z0-9_-]{11}$/.test(v.id)) return null;
   return { id: v.id, t: String(v.t || "動画").slice(0, 80), s: String(v.s || v.t || "動画").slice(0, 12), ch: String(v.ch || "").slice(0, 40), min: Math.max(0, Math.min(60, Math.floor(+v.min || 0))) };
@@ -77,7 +77,7 @@ function normMenus(d) {
     o.lv = Math.max(1, Math.floor(+o.lv || 1));
     o.ok = o.ok > 0 && o.ok < BT.clear ? Math.floor(o.ok) : 0; // いまの「あと○回」ができた日数
     o.step = typeof o.step === "string" && o.step ? o.step.slice(0, 60) : STEP0[k];
-    if (k === "glute" && typeof o.weight !== "string") o.weight = "アンクルウェイト 片足 約10kg（あとで確かめる）";
+    if (k === "glute" && typeof o.weight !== "string") o.weight = ""; // 保存ずみの重りはそのまま
   });
 }
 function ytId(u) {

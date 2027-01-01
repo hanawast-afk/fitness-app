@@ -119,3 +119,11 @@
 .bfil .chip{white-space:nowrap}
 @media(max-width:350px){.bfil .chip{font-size:var(--fs-sm)}}
 .pqd>.bfil{gap:var(--sp-1)}.pqd>.bfil .chip{flex:1 1 auto;font-size:var(--fs-sm);min-height:44px}
+
+/* 初めて開いた人への案内 */
+.firstg .put{margin:0 0 var(--sp-3);padding:var(--sp-3);border-radius:var(--r-sm);background:var(--card2);font-size:var(--fs-base);line-height:1.6}
+.firstg .put b{display:block;color:var(--acc-t)}
+.firstg .put small{display:block;margin-top:var(--sp-1);color:var(--sub);font-size:var(--fs-sm)}
+.firstg ol{margin:0 0 var(--sp-3);padding-left:var(--sp-6);font-size:var(--fs-base);line-height:1.6}
+.firstg li+li{margin-top:var(--sp-1)}
+.firstg .pqd>.small{margin:0}

@@ -538,6 +538,16 @@ function evoGain(id, s) { // 進化で増えた力の一言
   var m = monById(id), pow = BT_POW[m ? m.r : 3];
   return '攻撃 ' + pow[s - 1] + ' → ' + pow[s] + '、' + BT_SKILL[btSkill(id, s)][1];
 }
+// 初めて開いた人への案内。最初の記録をしたら消える
+function firstGuide() {
+  var ua = navigator.userAgent, app = navigator.standalone || matchMedia("(display-mode: standalone)").matches, put = "";
+  var ios = /iPhone|iPad/.test(ua), android = /Android/.test(ua);
+  if (!app && /Line\/|FBAN|FBAV|Instagram/.test(ua)) put = "<b>先に、ブラウザで開き直す</b>いまはLINEなどのアプリの中で開いています。メニューから「ブラウザで開く」を選んでください。";
+  else if (!app && (ios || android)) put = "<b>先に、ホーム画面に追加する</b>" + (ios ? "Safariの共有ボタン（見当たらなければ「…」の中）から「ホーム画面に追加」。" : "Chromeの右上のメニューから「ホーム画面に追加」。") + "次からは、追加したアイコンで開いてください。";
+  return placePanel("camp firstg", "camp", "旅のはじまり", "はじめての方へ", "1日1種目、2〜5分から", (put ? '<p class="put">' + put + '<small>記録は開いた場所ごとに別々に残るので、始める前がおすすめです。</small></p>' : '') +
+    '<ol><li>「動画を開く」で、YouTubeを見ながら筋トレ</li><li>戻ってきて、きつさの顔を1つ選ぶ。これで記録は完了</li><li>やった日だけ物語が進み、カードが届く。休んでも減りません</li></ol>' +
+    '<p class="small">動画は設定タブで、自分に合うものに変えられます。痛みがある日は休んでください。記録はこの端末の中だけに残り、だれにも送られません。</p>');
+}
 function viewHome() {
   var t = today(), k = curEx(), tr = recsOn(t);
   var st = TS.opened && TS.opened.date === t ? "back" : (tr.length ? "done" : "step1");
@@ -562,7 +572,7 @@ function viewHome() {
     '<div class="moon"><span class="mi">' + moonIcon(mn) + '</span><span>直近15日で' + mn + '日 <small>15日ぜんぶで満月</small></span></div></section>';
   // 章の最後の夜と、次の章を選ぶところは、その日の筋トレが済んでいれば一番上に出す。まだなら今日の番を先に
   var cn = chapterNow(), chapTop = st === "done" && (!cn || chapterProgress(cn).ready);
-  var h = (chapTop ? chapterHome() + card : card + chapterHome()) + chapterPast() +
+  var h = (!state.records.length && st === "step1" ? firstGuide() : "") + (chapTop ? chapterHome() + card : card + chapterHome()) + chapterPast() +
     reishiaNext(t) + amaNext() + news.join("") +
     (testDone ? "" : homeRow("test", homeArt("test"), "力だめし", "先月の自分に挑戦", cm + "月はまだ。成長タブで数字を入れる", 'data-act="tab" data-v="growth"')) +
     homeRow("log", homeArt("log"), "日誌", "詳しく記録", "時間・セット×回数×kg・別の日", 'data-act="detail"');
@@ -1258,7 +1268,8 @@ function viewSet() {
     '<div class="sr2">音だけ確認<button class="btn sec2" style="min-height:40px;font-size:14px" data-act="soundCheck">鳴らす</button></div><p class="small" id="audioState" role="status"></p>') +
     placePanel("vault", "vault", "宝物庫", "バックアップ", "記録はこの端末の中だけ",
     '<div class="sr2">入るもの<span>記録・コレクション・トレーナー・種目と動画・力だめし</span></div><div class="row"><button class="btn sec2" style="flex:1" data-act="export">書き出す</button><button class="btn sec2" style="flex:1" data-act="import">読み込む</button></div><input type="file" id="file" accept="application/json,.json" hidden>') +
-    '<a class="linkb oldv" href="v1/">前の版の画面を開く（記録は同じものを使います）</a>';
+    // 前の版は、その頃から使っている人だけに出す
+    (state.records.some(function (r) { return r.date < "2026-12-14" }) ? '<a class="linkb oldv" href="v1/">前の版の画面を開く（記録は同じものを使います）</a>' : '');
   return h;
 }
 function addSheet(k) {
