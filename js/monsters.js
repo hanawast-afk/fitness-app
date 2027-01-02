@@ -157,7 +157,12 @@ function monArt(id, opts) {
   if (MON_IMG[id]) return '<img class="art mimg" src="' + IMG_BASE + 'chara/buddies/evo/' + id + '.webp" alt="' + monName(id, 1) + '" decoding="async">';
   return artSVG(m, { evo: opts.evo, mood: opts.mood, cls: opts.cls, label: monName(id, opts.evo) });
 }
-function enemyArt(e, opts) { opts = opts || {}; return artSVG(e, { mood: opts.mood || "normal", cls: opts.cls, label: e.n }); }
+// 週のボスは絵（chara/boss/）、道中の敵は SVG
+function enemyArt(e, opts) {
+  opts = opts || {};
+  if (e.boss) return '<img class="art mimg ' + (opts.cls || "") + '" src="' + IMG_BASE + 'chara/boss/' + e.id + '.webp" alt="' + e.n + '" decoding="async">';
+  return artSVG(e, { mood: opts.mood || "normal", cls: opts.cls, label: e.n });
+}
 
 // 卵のSVG（star=ブルー / gold=金 / diamond=水晶）
 function eggArt(kind, cls) {

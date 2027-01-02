@@ -16,8 +16,8 @@ main{flex:1;overflow:auto;padding:var(--sp-3) var(--sp-4) var(--sp-4)}
 .boss small{font-size:var(--fs-md)}
 .hp{height:14px;border-radius:var(--r-xs);background:#0009;border:1px solid #fff5;overflow:hidden;margin:var(--sp-1) 0 0}
 .hp i{display:block;height:100%;background:linear-gradient(90deg,#c2293f,#ff7a59);transition:width .35s}
-.foe{position:relative;height:130px;margin:var(--sp-2) 0}
-.foe svg{height:130px;width:100%}
+.foe{position:relative;height:260px;margin:var(--sp-2) 0}
+.foe .art.mimg{display:block;height:100%;width:100%;object-fit:contain}
 .hit{position:absolute;left:0;right:0;top:30%;text-align:center;font-weight:900;font-size:var(--fs-3xl);line-height:1.1;color:#ffe08a;text-shadow:0 2px 0 #7d1530,0 0 12px #000;pointer-events:none}
 .hit small{display:block;font-size:var(--fs-base);color:#fff}
 .party{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
@@ -54,7 +54,7 @@ dialog .btn{margin-top:var(--sp-3)}
 .pick .bc[aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px var(--acc)}
 .pick .bc i{display:block;font-style:normal;font-size:var(--fs-xs);line-height:1.35;color:#c9d4f0;padding:0 2px}
 @media(prefers-reduced-motion:no-preference){
-.foe.shake svg{animation:sh .3s}
+.foe.shake .art{animation:sh .3s}
 .hit{animation:pop .45s both}
 .bc.act{animation:jump .35s}
 .new{animation:meet .8s both}
@@ -70,6 +70,6 @@ dialog .btn{margin-top:var(--sp-3)}
   <div id="ctl"><button class="btn sec2" data-do="rest">今日は休む</button><button class="btn sec2" data-do="fast">週3日やって次の週へ</button><button class="btn sec2" data-do="reset">最初から</button></div>
 </div>
 <dialog id="ev" aria-label="できごと"></dialog>
-<script src="js/monsters.js?v=5"></script>
+<script src="js/monsters.js?v=7"></script>
 <script src="mock/boss.js?v=1"></script>
 </html>

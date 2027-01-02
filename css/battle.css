@@ -5,8 +5,9 @@
 .wkq.bt .btparty+.hd,.wkq.bt .btnote+.hd{margin:var(--sp-4) 0 var(--sp-3)}
 .bthp{height:14px;border-radius:var(--r-xs);background:#000b;border:1px solid #fff6;overflow:hidden}
 .bthp i{display:block;height:100%;background:linear-gradient(90deg,#c2293f,#ff7a59);transition:width .3s}
-.btfoe{position:relative;height:120px;margin:var(--sp-2) 0}
-.btfoe svg{height:100%;width:100%}
+/* ボスの絵は暗い無地つきの横長。四辺をぼかして広間になじませる */
+.btfoe{position:relative;height:auto;aspect-ratio:5/4;max-height:340px;margin:var(--sp-2) calc(var(--sp-3)*-1)}
+.btfoe .art.mimg{display:block;height:100%;width:100%;object-fit:contain;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(transparent,#000 7%,#000 93%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(transparent,#000 7%,#000 93%,transparent);mask-composite:intersect}
 .btrow{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:var(--fs-md);text-shadow:0 1px 3px #000}
 .btrow .chip{flex:none;width:auto;padding:0 var(--sp-4);color:var(--fg);text-shadow:none}
 .btnote{margin:var(--sp-2) 0;font-size:var(--fs-sm);line-height:1.5;text-shadow:0 1px 3px #000}
@@ -45,19 +46,19 @@
 .btScene .hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:var(--sp-2)}
 .btScene h2{margin:0;font-size:var(--fs-lg)}
 .btScene .wsum{font-size:var(--fs-md);font-weight:800}
-.btScene .btfoe{height:170px}
+.btScene .btfoe{max-height:40vh}
 .btScene .btc{padding:0}
 .btend{min-height:72px;margin:var(--sp-3) 0 0;font-size:var(--fs-md)}
 .btend b{font-size:var(--fs-2xl);color:#ffe08a}
 .btend strong{display:block;font-size:var(--fs-xl);color:#ffe08a}
 .btScene .tap{border:0;background:none;color:#cbd5ee;min-height:44px;font-size:var(--fs-sm)}
-.btScene.won .btfoe svg{filter:grayscale(1) brightness(.5);transform:rotate(12deg) translateY(12px);transition:.4s}
-.bthit{position:absolute;inset:28% 0 auto;font-weight:900;font-size:var(--fs-3xl);line-height:1.1;text-shadow:0 2px 0 #7d1530,0 0 12px #000;pointer-events:none}
+.btScene.won .btfoe .art{filter:grayscale(1) brightness(.5);transform:scale(.9);transition:.4s}
+.bthit{position:absolute;inset:58% 0 auto;font-weight:900;font-size:var(--fs-3xl);line-height:1.1;text-shadow:0 2px 0 #7d1530,0 0 12px #000;pointer-events:none}
 .bthit small{display:block;font-size:var(--fs-base)}
 .bthit.sp{color:#ffe08a;font-size:calc(var(--fs-3xl)*1.3)}
 .btc.act{box-shadow:0 0 0 3px #ffe08a}
 @media(prefers-reduced-motion:no-preference){
-  .shake svg{animation:btshake .3s}
+  .shake .art{animation:btshake .3s}
   .bthit{animation:btpop .4s both}
   .btc.act{animation:btjump .32s}
   @keyframes btshake{25%{transform:translateX(-9px)}60%{transform:translateX(8px)}}
